@@ -12,7 +12,8 @@ Design doc: https://claude.ai/artifact/AdESdS3QcVQhvFok93EbBC
 | `chess-core`: rules, FEN, SAN, PGN, game end detection | Done, unit + perft tested |
 | `ui-board`: Compose board, tap-to-move logic, cburnett pieces | Done |
 | `app`: bottom menu (Home, Play, Learn, More), profile, analysis board (portrait + landscape) | Done |
-| Stockfish engine + bots | Next |
+| `engine`: Stockfish 19 over UCI (separate process) | Done, unit + real-engine tested |
+| `bots`: 9 bots (250 to 3000), 3 styles, play vs bot screen | Done (ratings approximate) |
 | Game review, import, play style profile | Planned |
 
 ## Modules
@@ -21,7 +22,17 @@ Design doc: https://claude.ai/artifact/AdESdS3QcVQhvFok93EbBC
 app/         Android app: screens, ViewModels, theme
 ui-board/    Reusable Compose chess board (Android library)
 chess-core/  Pure Kotlin chess rules, no Android dependencies
+engine/      UCI client for Stockfish (pure Kotlin/JVM)
+bots/        Bot profiles and move selection on top of the engine (pure Kotlin/JVM)
+scripts/     build-stockfish.sh: rebuilds the bundled Stockfish binaries from source
 ```
+
+## Stockfish
+
+- Binaries: `app/src/main/jniLibs/<abi>/libstockfish.so` (arm64-v8a, x86_64), Stockfish 19,
+  built with `scripts/build-stockfish.sh` (NDK 28.2, NNUE not embedded).
+- Network: `nn-1a298aa575a0.nnue` (~98 MB) is downloaded from tests.stockfishchess.org at build
+  time (sha256 checked) and copied to app storage on first engine use. First build needs internet.
 
 ## Build
 
@@ -31,7 +42,7 @@ Requirements: Android Studio (latest stable), JDK 17 or newer, Android SDK platf
 - Command line: `./gradlew test assembleDebug` (Windows: `gradlew.bat test assembleDebug`).
   The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
-Versions: AGP 9.5.3, Gradle 9.6.0, Kotlin 2.5.0, Compose BOM 2026.12.00, minSdk 26, targetSdk 36.
+Versions: AGP 9.5.3, Gradle 9.6.0, Kotlin 2.5.0, Compose BOM 2026.12.00, minSdk 29 (app; Stockfish build needs 29), targetSdk 36.
 
 ## Screenshots
 
@@ -39,7 +50,7 @@ See `docs/screenshots/`.
 
 ## Licence
 
-GPL v3 (see `LICENSE`), matching Stockfish, which the app will bundle.
+GPL v3 (see `LICENSE`), matching Stockfish 19, which the app bundles (source: https://github.com/official-stockfish/Stockfish, tag sf_19).
 
 Chess pieces: "cburnett" set by Colin M.L. Burnett, GPLv2 or later, as distributed by lichess.org.
 This app is not affiliated with Chess.com or Lichess.

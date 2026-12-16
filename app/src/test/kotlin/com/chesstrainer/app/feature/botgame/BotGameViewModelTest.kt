@@ -1,0 +1,134 @@
+package com.chesstrainer.app.feature.botgame
+
+import com.chesstrainer.bots.BotCatalog
+import com.chesstrainer.bots.BotMoveSelector
+import com.chesstrainer.bots.BotPlayer
+import com.chesstrainer.core.model.Color
+import com.chesstrainer.core.model.Square
+import com.chesstrainer.core.position.Position
+import com.chesstrainer.engine.ChessEngine
+import com.chesstrainer.engine.EngineException
+import com.chesstrainer.engine.EngineLine
+import com.chesstrainer.engine.EngineScore
+import com.chesstrainer.engine.SearchLimit
+import com.chesstrainer.engine.SearchResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class BotGameViewModelTest {
+
+    /** Always answers with the first legal move, or fails while [failing] is set. */
+    private class FirstMoveEngine : ChessEngine {
+        var failing = false
+        override suspend fun newGame() = Unit
+        override suspend fun search(position: Position, limit: SearchLimit): SearchResult {
+            if (failing) throw EngineException("boom")
+            val move = position.legalMoves().first()
+            return SearchResult(move, listOf(EngineLine(1, 1, EngineScore.Centipawns(0), listOf(move))))
+        }
+        override fun close() = Unit
+    }
+
+    private lateinit var dispatcher: TestDispatcher
+    private val engine = FirstMoveEngine()
+    private val strongestBot = BotCatalog.all.last() // never plays random moves
+
+    @BeforeTest
+    fun setUp() {
+        dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun viewModel(userColor: Color) =
+        BotGameViewModel(strongestBot, userColor, BotPlayer(engine, BotMoveSelector(Random(0))), dispatcher)
+
+    private fun BotGameViewModel.move(from: String, to: String) {
+        onSquareTap(Square.parse(from)!!)
+        onSquareTap(Square.parse(to)!!)
+    }
+
+    @Test
+    fun botRepliesAfterUserMove() = runTest(dispatcher) {
+        val vm = viewModel(Color.WHITE)
+        advanceUntilIdle()
+        vm.move("e2", "e4")
+        assertTrue(vm.state.value.isBotThinking)
+        advanceUntilIdle()
+        assertEquals(2, vm.state.value.game.ply)
+        assertFalse(vm.state.value.isBotThinking)
+        assertEquals("Your move", vm.state.value.statusText)
+    }
+
+    @Test
+    fun botMovesFirstWhenUserIsBlack() = runTest(dispatcher) {
+        val vm = viewModel(Color.BLACK)
+        advanceUntilIdle()
+        assertEquals(1, vm.state.value.game.ply)
+        assertTrue(vm.state.value.isUsersTurn)
+    }
+
+    @Test
+    fun ignoresTapsDuringBotTurn() = runTest(dispatcher) {
+        val vm = viewModel(Color.BLACK)
+        vm.move("e2", "e4") // white is the bot
+        advanceUntilIdle()
+        assertEquals(1, vm.state.value.game.ply)
+        assertNull(vm.state.value.input.selected)
+    }
+
+    @Test
+    fun undoTakesBackUserMoveAndBotReply() = runTest(dispatcher) {
+        val vm = viewModel(Color.WHITE)
+        advanceUntilIdle()
+        vm.move("e2", "e4")
+        advanceUntilIdle()
+        vm.undo()
+        advanceUntilIdle()
+        assertEquals(0, vm.state.value.game.ply)
+    }
+
+    @Test
+    fun engineFailureShowsErrorAndRetryRecovers() = runTest(dispatcher) {
+        val vm = viewModel(Color.WHITE)
+        advanceUntilIdle()
+        engine.failing = true
+        vm.move("e2", "e4")
+        advanceUntilIdle()
+        assertNotNull(vm.state.value.engineError)
+        assertTrue(vm.state.value.statusText.startsWith("Engine problem"))
+
+        engine.failing = false
+        vm.retryEngine()
+        advanceUntilIdle()
+        assertNull(vm.state.value.engineError)
+        assertEquals(2, vm.state.value.game.ply)
+    }
+
+    @Test
+    fun resignEndsGameAsLoss() = runTest(dispatcher) {
+        val vm = viewModel(Color.WHITE)
+        advanceUntilIdle()
+        vm.resign()
+        assertTrue(vm.state.value.game.isOver)
+        assertTrue(vm.state.value.statusText.endsWith("${strongestBot.name} won"))
+    }
+}

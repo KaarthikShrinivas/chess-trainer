@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
+import com.chesstrainer.app.di.LocalAppContainer
 import com.chesstrainer.app.navigation.AppNavHost
 import com.chesstrainer.app.ui.theme.ChessTrainerTheme
 
@@ -18,8 +20,11 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         setContent {
-            ChessTrainerTheme {
-                AppNavHost()
+            val container = (application as ChessTrainerApp).container
+            CompositionLocalProvider(LocalAppContainer provides container) {
+                ChessTrainerTheme {
+                    AppNavHost()
+                }
             }
         }
     }

@@ -1,3 +1,6 @@
+import java.net.URI
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -11,10 +14,28 @@ android {
 
     defaultConfig {
         applicationId = "com.chesstrainer.app"
-        minSdk = 26
+        // Stockfish's Android build targets API 29.
+        minSdk = 29
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.2.0"
+
+        ndk {
+            // Phones (arm64) and the x86_64 emulator; see scripts/build-stockfish.sh.
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // Stockfish runs as an executable, so it must be extracted to nativeLibraryDir.
+            useLegacyPackaging = true
+        }
+    }
+
+    androidResources {
+        // The 98 MB network is already compressed data; storing it uncompressed speeds up the first-run copy.
+        noCompress += "nnue"
     }
 
     buildTypes {
@@ -31,12 +52,15 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
 dependencies {
     implementation(project(":chess-core"))
     implementation(project(":ui-board"))
+    implementation(project(":engine"))
+    implementation(project(":bots"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -53,6 +77,61 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.kotlin.test.junit5)
+    testImplementation(libs.kotlinx.coroutines.test)
+}
+
+// ---- Stockfish network -----------------------------------------------------------------------
+// The NNUE network (98 MB) is downloaded at build time instead of being committed to the repo.
+
+val stockfishNet = "nn-1a298aa575a0.nnue"
+
+abstract class DownloadStockfishNet : DefaultTask() {
+    @get:Input abstract val fileName: Property<String>
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun download() {
+        val name = fileName.get()
+        val target = outputDir.get().file(name).asFile
+        if (target.isFile && sha256Prefix(target) == hashFromName(name)) return
+        target.parentFile.mkdirs()
+        val temp = File(target.parentFile, "$name.part")
+        URI("https://tests.stockfishchess.org/api/nn/$name").toURL().openStream().use { input ->
+            temp.outputStream().use { input.copyTo(it) }
+        }
+        check(sha256Prefix(temp) == hashFromName(name)) { "Downloaded $name failed its checksum" }
+        check(temp.renameTo(target)) { "Could not move $temp to $target" }
+    }
+
+    private fun hashFromName(name: String) = name.removePrefix("nn-").removeSuffix(".nnue")
+
+    private fun sha256Prefix(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(1 shl 16)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }.take(12)
+    }
+}
+
+val downloadStockfishNet = tasks.register<DownloadStockfishNet>("downloadStockfishNet") {
+    fileName.set(stockfishNet)
+    outputDir.set(layout.buildDirectory.dir("generated/stockfish/assets"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(downloadStockfishNet, DownloadStockfishNet::outputDir)
+        variant.buildConfigFields?.put(
+            "STOCKFISH_NET",
+            com.android.build.api.variant.BuildConfigField("String", "\"$stockfishNet\"", "Stockfish network asset"),
+        )
+    }
 }
 
 tasks.withType<Test>().configureEach {

@@ -1,18 +1,18 @@
 package com.chesstrainer.app.feature.board
 
 import androidx.lifecycle.ViewModel
+import com.chesstrainer.app.feature.game.MoveInputOutcome
+import com.chesstrainer.app.feature.game.MoveInputReducer
+import com.chesstrainer.app.feature.game.MoveInputState
 import com.chesstrainer.core.game.Game
-import com.chesstrainer.core.model.Move
 import com.chesstrainer.core.model.PieceType
 import com.chesstrainer.core.model.Square
-import com.chesstrainer.ui.board.MoveInput
-import com.chesstrainer.ui.board.TapResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** Over-the-board play for both sides. Bot play will build on this once the engine is added. */
+/** Analysis board: the user plays both sides. */
 class BoardViewModel : ViewModel() {
 
     private val _state = MutableStateFlow(BoardUiState())
@@ -20,33 +20,21 @@ class BoardViewModel : ViewModel() {
 
     fun onSquareTap(square: Square) {
         val current = _state.value
-        if (current.game.isOver || current.pendingPromotion != null) return
-        when (val result = MoveInput.onTap(current.game.position, current.selected, square)) {
-            is TapResult.Selected -> select(result.square)
-            TapResult.Cleared -> clearSelection()
-            is TapResult.MoveChosen -> playMove(result.move)
-            is TapResult.NeedsPromotion -> _state.update {
-                it.copy(pendingPromotion = PendingPromotion(result.from, result.to))
-            }
-        }
+        if (current.game.isOver) return
+        apply(MoveInputReducer.onTap(current.game.position, current.input, square))
     }
 
     fun onPromotionChosen(type: PieceType) {
-        val pending = _state.value.pendingPromotion ?: return
-        val move = MoveInput.promotionMove(_state.value.game.position, pending.from, pending.to, type)
-        if (move == null) {
-            onPromotionCancelled()
-        } else {
-            playMove(move)
-        }
+        val current = _state.value
+        apply(MoveInputReducer.onPromotionChosen(current.game.position, current.input, type))
     }
 
     fun onPromotionCancelled() {
-        _state.update { it.copy(pendingPromotion = null, selected = null, legalTargets = emptySet()) }
+        _state.update { it.copy(input = MoveInputState.Idle) }
     }
 
     fun undo() {
-        _state.update { it.copy(game = it.game.undo(), selected = null, legalTargets = emptySet(), pendingPromotion = null) }
+        _state.update { it.copy(game = it.game.undo(), input = MoveInputState.Idle) }
     }
 
     fun flipBoard() {
@@ -57,19 +45,12 @@ class BoardViewModel : ViewModel() {
         _state.update { BoardUiState(game = Game.new(), orientation = it.orientation) }
     }
 
-    private fun select(square: Square) {
-        _state.update {
-            it.copy(selected = square, legalTargets = MoveInput.legalTargets(it.game.position, square))
-        }
-    }
-
-    private fun clearSelection() {
-        _state.update { it.copy(selected = null, legalTargets = emptySet()) }
-    }
-
-    private fun playMove(move: Move) {
-        _state.update {
-            it.copy(game = it.game.play(move), selected = null, legalTargets = emptySet(), pendingPromotion = null)
+    private fun apply(outcome: MoveInputOutcome) {
+        when (outcome) {
+            is MoveInputOutcome.Updated -> _state.update { it.copy(input = outcome.state) }
+            is MoveInputOutcome.Play -> _state.update {
+                it.copy(game = it.game.play(outcome.move), input = MoveInputState.Idle)
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.chesstrainer.app.navigation
 
+import android.os.Bundle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,14 +12,22 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.chesstrainer.app.di.LocalAppContainer
+import com.chesstrainer.app.feature.botgame.BotGameScreen
+import com.chesstrainer.app.feature.botgame.BotGameViewModel
+import com.chesstrainer.app.feature.bots.BotPickerScreen
 import com.chesstrainer.app.feature.board.BoardScreen
 import com.chesstrainer.app.feature.home.HomeScreen
 import com.chesstrainer.app.feature.learn.LearnScreen
@@ -27,6 +36,8 @@ import com.chesstrainer.app.feature.more.MoreScreen
 import com.chesstrainer.app.feature.play.PlayScreen
 import com.chesstrainer.app.feature.profile.ProfileScreen
 import com.chesstrainer.app.ui.theme.AppColors
+import com.chesstrainer.bots.BotCatalog
+import com.chesstrainer.core.model.Color
 
 /** App shell: bottom menu on top-level tabs, full screen for the board and detail screens. */
 @Composable
@@ -48,10 +59,29 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 composable(Routes.HOME) {
                     HomeScreen(
                         onOpenProfile = { navController.navigate(Routes.PROFILE) },
+                        onOpenBots = { navController.navigate(Routes.BOTS) },
                         onOpenBoard = { navController.navigate(Routes.BOARD) },
                     )
                 }
-                composable(Routes.PLAY) { PlayScreen(onOpenBoard = { navController.navigate(Routes.BOARD) }) }
+                composable(Routes.PLAY) {
+                    PlayScreen(
+                        onOpenBots = { navController.navigate(Routes.BOTS) },
+                        onOpenBoard = { navController.navigate(Routes.BOARD) },
+                    )
+                }
+                composable(Routes.BOTS) {
+                    BotPickerScreen(
+                        onBack = navController::popBackStack,
+                        onPlay = { botId, color -> navController.navigate(Routes.botGame(botId, color.name)) },
+                    )
+                }
+                composable(
+                    route = Routes.BOT_GAME,
+                    arguments = listOf(
+                        navArgument(Routes.ARG_BOT_ID) { type = NavType.StringType },
+                        navArgument(Routes.ARG_COLOR) { type = NavType.StringType },
+                    ),
+                ) { entry -> BotGameRoute(entry.arguments, onBack = navController::popBackStack) }
                 composable(Routes.LEARN) { LearnScreen() }
                 composable(Routes.MORE) {
                     MoreScreen(
@@ -65,6 +95,20 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             }
         }
     }
+}
+
+/** Resolves navigation arguments into a bot game; unknown arguments fall back to going back. */
+@Composable
+private fun BotGameRoute(arguments: Bundle?, onBack: () -> Unit) {
+    val bot = arguments?.getString(Routes.ARG_BOT_ID)?.let(BotCatalog::byId)
+    val color = arguments?.getString(Routes.ARG_COLOR)?.let { name -> Color.entries.firstOrNull { it.name == name } }
+    if (bot == null || color == null) {
+        LaunchedEffect(Unit) { onBack() }
+        return
+    }
+    val container = LocalAppContainer.current
+    val viewModel: BotGameViewModel = viewModel(factory = BotGameViewModel.factory(bot, color, container.botPlayer))
+    BotGameScreen(viewModel, onBack)
 }
 
 @Composable

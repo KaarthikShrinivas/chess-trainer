@@ -16,6 +16,13 @@ object Routes {
     const val PROFILE = "profile"
     const val BOARD = "board"
     const val ABOUT = "about"
+    const val BOTS = "bots"
+
+    const val ARG_BOT_ID = "botId"
+    const val ARG_COLOR = "color"
+    const val BOT_GAME = "botgame/{$ARG_BOT_ID}/{$ARG_COLOR}"
+
+    fun botGame(botId: String, userColor: String): String = "botgame/$botId/$userColor"
 }
 
 /** Tabs in the bottom menu, in display order. */

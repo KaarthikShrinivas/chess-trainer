@@ -1,0 +1,153 @@
+package com.chesstrainer.app.feature.botgame
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.chesstrainer.app.feature.game.MoveInputOutcome
+import com.chesstrainer.app.feature.game.MoveInputReducer
+import com.chesstrainer.app.feature.game.MoveInputState
+import com.chesstrainer.bots.BotPlayer
+import com.chesstrainer.bots.BotProfile
+import com.chesstrainer.core.game.Game
+import com.chesstrainer.core.model.Color
+import com.chesstrainer.core.model.Move
+import com.chesstrainer.core.model.PieceType
+import com.chesstrainer.core.model.Square
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** A game against a bot. The bot replies automatically after each user move. */
+class BotGameViewModel(
+    bot: BotProfile,
+    userColor: Color,
+    private val botPlayer: BotPlayer,
+    private val engineDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(BotGameUiState(bot = bot, userColor = userColor))
+    val state: StateFlow<BotGameUiState> = _state.asStateFlow()
+
+    private var botJob: Job? = null
+
+    init {
+        startNewGame()
+    }
+
+    // ---- User input ----------------------------------------------------------------------------
+
+    fun onSquareTap(square: Square) {
+        val current = _state.value
+        if (!current.isUsersTurn || current.isBotThinking) return
+        applyInput(MoveInputReducer.onTap(current.game.position, current.input, square))
+    }
+
+    fun onPromotionChosen(type: PieceType) {
+        val current = _state.value
+        applyInput(MoveInputReducer.onPromotionChosen(current.game.position, current.input, type))
+    }
+
+    fun onPromotionCancelled() {
+        _state.update { it.copy(input = MoveInputState.Idle) }
+    }
+
+    // ---- Game actions --------------------------------------------------------------------------
+
+    /** Takes back the user's last move and any bot reply after it. */
+    fun undo() {
+        if (!_state.value.canUndo) return
+        cancelBotMove()
+        _state.update { it.copy(game = undoToUsersTurn(it.game, it.userColor), input = MoveInputState.Idle) }
+        requestBotMoveIfDue()
+    }
+
+    fun resign() {
+        val current = _state.value
+        if (current.game.isOver) return
+        cancelBotMove()
+        _state.update { it.copy(game = it.game.resign(it.userColor), input = MoveInputState.Idle) }
+    }
+
+    fun rematch() = startNewGame()
+
+    fun retryEngine() {
+        _state.update { it.copy(engineError = null) }
+        requestBotMoveIfDue()
+    }
+
+    // ---- Internals -----------------------------------------------------------------------------
+
+    private fun startNewGame() {
+        cancelBotMove()
+        _state.update { BotGameUiState(bot = it.bot, userColor = it.userColor) }
+        viewModelScope.launch {
+            runEngine { botPlayer.newGame() }
+            requestBotMoveIfDue()
+        }
+    }
+
+    private fun applyInput(outcome: MoveInputOutcome) {
+        when (outcome) {
+            is MoveInputOutcome.Updated -> _state.update { it.copy(input = outcome.state) }
+            is MoveInputOutcome.Play -> {
+                playMove(outcome.move)
+                requestBotMoveIfDue()
+            }
+        }
+    }
+
+    private fun playMove(move: Move) {
+        _state.update { it.copy(game = it.game.play(move), input = MoveInputState.Idle) }
+    }
+
+    private fun requestBotMoveIfDue() {
+        val current = _state.value
+        val botToMove = !current.game.isOver && current.game.position.sideToMove == current.botColor
+        if (!botToMove || current.isBotThinking || current.engineError != null) return
+
+        val gameAtRequest = current.game
+        _state.update { it.copy(isBotThinking = true) }
+        botJob = viewModelScope.launch {
+            val move = runEngine { botPlayer.chooseMove(gameAtRequest.position, current.bot) }
+            _state.update { it.copy(isBotThinking = false) }
+            // Ignore a reply for a position that has since changed (undo, rematch).
+            if (move != null && _state.value.game === gameAtRequest) playMove(move)
+        }
+    }
+
+    private fun cancelBotMove() {
+        botJob?.cancel()
+        botJob = null
+        _state.update { it.copy(isBotThinking = false) }
+    }
+
+    /** Runs an engine call off the main thread; failures become a visible error instead of a crash. */
+    private suspend fun <T> runEngine(block: suspend () -> T): T? = try {
+        withContext(engineDispatcher) { block() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        _state.update { it.copy(engineError = e.message ?: e.javaClass.simpleName, isBotThinking = false) }
+        null
+    }
+
+    companion object {
+        fun undoToUsersTurn(game: Game, userColor: Color): Game {
+            var result = game.undo()
+            while (result.ply > 0 && result.position.sideToMove != userColor) result = result.undo()
+            return result
+        }
+
+        fun factory(bot: BotProfile, userColor: Color, botPlayer: BotPlayer): ViewModelProvider.Factory =
+            viewModelFactory { initializer { BotGameViewModel(bot, userColor, botPlayer) } }
+    }
+}

@@ -19,3 +19,5 @@ rootProject.name = "ChessTrainer"
 include(":app")
 include(":ui-board")
 include(":chess-core")
+include(":engine")
+include(":bots")

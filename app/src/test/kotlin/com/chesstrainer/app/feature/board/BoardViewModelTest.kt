@@ -33,7 +33,7 @@ class BoardViewModelTest {
         assertEquals(GameStatus.CHECKMATE, vm.state.value.game.status)
         assertEquals("Checkmate. Black wins", vm.state.value.statusText)
         vm.onSquareTap(sq("a2"))
-        assertNull(vm.state.value.selected)
+        assertNull(vm.state.value.input.selected)
     }
 
     @Test
@@ -56,9 +56,9 @@ class BoardViewModelTest {
         listOf("h2" to "h4", "g7" to "g5", "h4" to "g5", "h7" to "h6", "g5" to "h6", "f8" to "g7", "h6" to "g7", "e7" to "e6")
             .forEach { (from, to) -> vm.move(from, to) }
         vm.move("g7", "h8")
-        assertNotNull(vm.state.value.pendingPromotion)
+        assertNotNull(vm.state.value.input.pendingPromotion)
         vm.onPromotionChosen(PieceType.KNIGHT)
         assertEquals("gxh8=N", vm.state.value.game.sanMoves.last())
-        assertNull(vm.state.value.pendingPromotion)
+        assertNull(vm.state.value.input.pendingPromotion)
     }
 }

@@ -52,6 +52,6 @@ fun AboutScreen(onBack: () -> Unit) {
 private val ABOUT_PARAGRAPHS = listOf(
     "Chess Trainer is free software, licensed under the GNU General Public License v3.",
     "Chess pieces: the \"cburnett\" set by Colin M.L. Burnett, licensed GPLv2 or later, as distributed by lichess.org.",
-    "Chess engine (coming soon): Stockfish, licensed GPLv3.",
+    "Chess engine: Stockfish 19 (stockfishchess.org), licensed GPLv3. Build recipe: scripts/build-stockfish.sh.",
     "This app is not affiliated with Chess.com or Lichess.",
 )

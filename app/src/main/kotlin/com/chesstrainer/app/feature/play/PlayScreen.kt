@@ -15,14 +15,14 @@ import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.ui.components.SectionTitle
 import com.chesstrainer.app.ui.components.tabScreen
 
-/** Play menu: bots (next phase) and the free board. */
+/** Play menu: bots and the free analysis board. */
 @Composable
-fun PlayScreen(onOpenBoard: () -> Unit) {
+fun PlayScreen(onOpenBots: () -> Unit, onOpenBoard: () -> Unit) {
     Column(Modifier.tabScreen().verticalScroll(rememberScrollState())) {
         ScreenTopBar("Play")
         SectionTitle("PLAY")
         AppCard {
-            MenuRow(Icons.Filled.Face, "Play bots", "Pick a bot by level and style", enabled = false)
+            MenuRow(Icons.Filled.Face, "Play bots", "Pick a bot by level and style", onClick = onOpenBots)
             MenuRow(Icons.Filled.Refresh, "Continue last game", enabled = false)
         }
         SectionTitle("PRACTICE")
