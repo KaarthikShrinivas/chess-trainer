@@ -10,6 +10,7 @@ object San {
 
     private const val KING_SIDE_CASTLE = "O-O"
     private const val QUEEN_SIDE_CASTLE = "O-O-O"
+    private const val EN_PASSANT_SUFFIX = "e.p."
     private val PROMOTION_SUFFIX = Regex("=?([QRBNqrbn])$")
     private val PIECE_LETTERS = "KQRBN"
 
@@ -68,7 +69,7 @@ object San {
      * Accepts common variants: "0-0", missing "x", missing "=", trailing "+", "#", "!" and "?".
      */
     fun parse(position: Position, san: String): Move? {
-        val clean = san.trim().trimEnd('+', '#', '!', '?').replace('0', 'O')
+        val clean = san.trim().removeSuffix(EN_PASSANT_SUFFIX).trim().trimEnd('+', '#', '!', '?').replace('0', 'O')
         if (clean.isEmpty()) return null
         return when (clean) {
             KING_SIDE_CASTLE -> findCastle(position, kingSide = true)

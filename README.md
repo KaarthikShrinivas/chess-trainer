@@ -10,8 +10,8 @@ Design doc: https://claude.ai/artifact/AdESdS3QcVQhvFok93EbBC
 | Part | State |
 | --- | --- |
 | `chess-core`: rules, FEN, SAN, PGN, game end detection | Done, unit + perft tested |
-| `ui-board`: Compose board, tap-to-move logic | Done (Unicode piece glyphs for now) |
-| `app`: board screen (both sides by hand), undo, flip, promotion | Done |
+| `ui-board`: Compose board, tap-to-move logic, cburnett pieces | Done |
+| `app`: bottom menu (Home, Play, Learn, More), profile, analysis board (portrait + landscape) | Done |
 | Stockfish engine + bots | Next |
 | Game review, import, play style profile | Planned |
 
@@ -33,6 +33,13 @@ Requirements: Android Studio (latest stable), JDK 17 or newer, Android SDK platf
 
 Versions: AGP 9.5.3, Gradle 9.6.0, Kotlin 2.5.0, Compose BOM 2026.12.00, minSdk 26, targetSdk 36.
 
+## Screenshots
+
+See `docs/screenshots/`.
+
 ## Licence
 
 GPL v3 (see `LICENSE`), matching Stockfish, which the app will bundle.
+
+Chess pieces: "cburnett" set by Colin M.L. Burnett, GPLv2 or later, as distributed by lichess.org.
+This app is not affiliated with Chess.com or Lichess.

@@ -77,4 +77,12 @@ class PgnTest {
         val reread = Pgn.parse(text).games.single()
         assertEquals(game.sanMoves, reread.sanMoves)
     }
+
+    @Test
+    fun readsFileWithByteOrderMarkAndWindowsLineEndings() {
+        val text = "\uFEFF[Event \"Bom\"]\r\n\r\n1. e4 e5 *\r\n"
+        val parsed = Pgn.parse(text)
+        assertTrue(parsed.errors.isEmpty(), parsed.errors.toString())
+        assertEquals("Bom", parsed.games.single().tags["Event"])
+    }
 }

@@ -65,4 +65,10 @@ class SanTest {
         assertNull(San.parse(Position.START, "Qh5"))
         assertNull(San.parse(Position.START, "xyz"))
     }
+
+    @Test
+    fun acceptsEnPassantSuffix() {
+        val position = Position.fromFen("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2")
+        assertEquals(uci("e5d6"), San.parse(position, "exd6 e.p."))
+    }
 }

@@ -14,10 +14,6 @@ data class BoardTheme(
     val checkTint: Color,
     val coordinateOnLight: Color,
     val coordinateOnDark: Color,
-    val whitePieceFill: Color,
-    val whitePieceOutline: Color,
-    val blackPieceFill: Color,
-    val blackPieceOutline: Color,
 ) {
     companion object {
         /** Slate blue and sand: the app's own default board. */
@@ -30,10 +26,6 @@ data class BoardTheme(
             checkTint = Color(0xAAE0533D),
             coordinateOnLight = Color(0xFF5F7E96),
             coordinateOnDark = Color(0xFFE8DFCC),
-            whitePieceFill = Color(0xFFFAFAF7),
-            whitePieceOutline = Color(0xFF1B1F23),
-            blackPieceFill = Color(0xFF1B1F23),
-            blackPieceOutline = Color(0xFFBFC5CA),
         )
     }
 }

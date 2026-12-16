@@ -9,8 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -19,20 +20,16 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.sp
 import com.chesstrainer.core.model.Color as Side
 import com.chesstrainer.core.model.Move
 import com.chesstrainer.core.model.Piece
-import com.chesstrainer.core.model.PieceType
 import com.chesstrainer.core.model.Square
 import com.chesstrainer.core.position.Position
 
 private const val FILES = 8
-private const val PIECE_SCALE = 0.78f
 private const val COORD_SCALE = 0.2f
 private const val DOT_RADIUS = 0.16f
 private const val CAPTURE_RING_WIDTH = 0.08f
-private const val OUTLINE_WIDTH = 0.035f
 
 /**
  * Stateless chess board. The caller owns the selection and reacts to taps.
@@ -52,6 +49,7 @@ fun ChessBoard(
     showCoordinates: Boolean = true,
 ) {
     val textMeasurer = rememberTextMeasurer()
+    val piecePainters = rememberPiecePainters()
     val currentOnTap = rememberUpdatedState(onSquareTap)
     val currentOrientation = rememberUpdatedState(orientation)
 
@@ -69,7 +67,7 @@ fun ChessBoard(
         drawSquares(geometry, theme)
         drawHighlights(geometry, theme, position, selected, lastMove)
         if (showCoordinates) drawCoordinates(geometry, theme, textMeasurer)
-        drawPieces(geometry, theme, position, textMeasurer)
+        drawPieces(geometry, position, piecePainters)
         drawLegalTargets(geometry, theme, position, legalTargets)
     }
 }
@@ -154,27 +152,15 @@ private fun DrawScope.drawCoordinates(geometry: BoardGeometry, theme: BoardTheme
 
 private fun DrawScope.drawPieces(
     geometry: BoardGeometry,
-    theme: BoardTheme,
     position: Position,
-    measurer: TextMeasurer,
+    painters: Map<Piece, Painter>,
 ) {
-    val style = TextStyle(fontSize = (geometry.cell * PIECE_SCALE).toSp())
-    val outline = Stroke(width = geometry.cell * OUTLINE_WIDTH)
+    val cellSize = Size(geometry.cell, geometry.cell)
     position.pieces().forEach { (square, piece) ->
-        val layout = measurer.measure(PieceGlyphs.glyph(piece.type), style)
-        val topLeft = geometry.center(square) - Offset(layout.size.width / 2f, layout.size.height / 2f)
-        val (fill, stroke) = pieceColors(piece, theme)
-        drawText(layout, stroke, topLeft, drawStyle = outline)
-        drawText(layout, fill, topLeft, drawStyle = Fill)
+        val painter = painters[piece] ?: return@forEach
+        val topLeft = geometry.topLeft(square)
+        translate(topLeft.x, topLeft.y) {
+            with(painter) { draw(cellSize) }
+        }
     }
 }
-
-private fun pieceColors(piece: Piece, theme: BoardTheme) =
-    if (piece.color == Side.WHITE) {
-        theme.whitePieceFill to theme.whitePieceOutline
-    } else {
-        theme.blackPieceFill to theme.blackPieceOutline
-    }
-
-/** Symbol for a piece type, for UI outside the board (promotion picker, captured pieces). */
-fun pieceSymbol(type: PieceType): String = PieceGlyphs.glyph(type)

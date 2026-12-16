@@ -1,0 +1,32 @@
+package com.chesstrainer.app.navigation
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.ui.graphics.vector.ImageVector
+
+/** Navigation routes. */
+object Routes {
+    const val HOME = "home"
+    const val PLAY = "play"
+    const val LEARN = "learn"
+    const val MORE = "more"
+    const val PROFILE = "profile"
+    const val BOARD = "board"
+    const val ABOUT = "about"
+}
+
+/** Tabs in the bottom menu, in display order. */
+enum class TopLevelTab(val route: String, val label: String, val icon: ImageVector) {
+    HOME(Routes.HOME, "Home", Icons.Filled.Home),
+    PLAY(Routes.PLAY, "Play", Icons.Filled.PlayArrow),
+    LEARN(Routes.LEARN, "Learn", Icons.Filled.Star),
+    MORE(Routes.MORE, "More", Icons.Filled.Menu),
+    ;
+
+    companion object {
+        fun isTopLevel(route: String?): Boolean = entries.any { it.route == route }
+    }
+}

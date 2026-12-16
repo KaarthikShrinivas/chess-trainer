@@ -36,6 +36,7 @@ object Pgn {
     private val MOVE_NUMBER = Regex("""^\d+\.+""")
     private val SEVEN_TAG_ROSTER = listOf("Event", "Site", "Date", "Round", "White", "Black", "Result")
     private const val LINE_WIDTH = 80
+    private const val BYTE_ORDER_MARK = "\uFEFF"
     private const val SECONDS_PER_MINUTE = 60
     private const val SECONDS_PER_HOUR = 3600
 
@@ -72,7 +73,7 @@ object Pgn {
             movetext.clear()
         }
 
-        text.replace("\r\n", "\n").lines().forEach { rawLine ->
+        text.removePrefix(BYTE_ORDER_MARK).replace("\r\n", "\n").lines().forEach { rawLine ->
             val line = rawLine.trim()
             val isTag = line.startsWith("[") && TAG.matches(line)
             when {
@@ -176,6 +177,7 @@ object Pgn {
     private fun wordToken(word: String): Token? {
         GameResult.fromPgnToken(word)?.let { return Token.Result(it) }
         if (word.startsWith("$")) return null // NAG
+        if (word == "e.p.") return null // optional en passant marker after a capture
         val withoutNumber = word.replace(MOVE_NUMBER, "")
         return withoutNumber.takeIf { it.isNotEmpty() }?.let { Token.SanMove(it) }
     }
