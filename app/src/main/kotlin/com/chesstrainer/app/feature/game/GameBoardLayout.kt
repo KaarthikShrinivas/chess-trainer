@@ -136,8 +136,13 @@ private fun PlayerBar(player: PlayerInfo) {
     ) {
         InitialAvatar(player.name, size = 36.dp)
         Column(Modifier.padding(start = 10.dp).weight(1f)) {
-            Text(player.name, color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-            player.subtitle?.let { Text(it, color = AppColors.TextSecondary, fontSize = 12.sp) }
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(player.name, color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                player.subtitle?.let {
+                    Text(it, color = AppColors.TextSecondary, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
+                }
+            }
+            CapturedPiecesRow(player.captured, Modifier.padding(top = 2.dp))
         }
         when {
             player.isThinking -> CircularProgressIndicator(Modifier.size(18.dp), color = AppColors.Accent, strokeWidth = 2.dp)

@@ -4,11 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chesstrainer.app.feature.game.BoardCallbacks
+import com.chesstrainer.app.feature.game.CapturedInfo
 import com.chesstrainer.app.feature.game.GameAction
 import com.chesstrainer.app.feature.game.GameBoardLayout
 import com.chesstrainer.app.feature.game.GameScreenModel
 import com.chesstrainer.app.feature.game.PlayerInfo
 import com.chesstrainer.app.feature.game.shownAt
+import com.chesstrainer.core.position.MaterialBalance
 
 /** Play against a bot. */
 @Composable
@@ -30,6 +32,7 @@ fun BotGameScreen(viewModel: BotGameViewModel, onBack: () -> Unit) {
 
 private fun BotGameUiState.toScreenModel(viewModel: BotGameViewModel): GameScreenModel {
     val shown = game.shownAt(history)
+    val material = MaterialBalance.of(shown.position)
     return GameScreenModel(
         position = shown.position,
         orientation = userColor,
@@ -41,12 +44,18 @@ private fun BotGameUiState.toScreenModel(viewModel: BotGameViewModel): GameScree
         isOver = game.isOver,
         topPlayer = PlayerInfo(
             name = bot.name,
-            subtitle = "About ${bot.rating} · ${bot.style.label}",
+            subtitle = "(${bot.rating}) · ${bot.style.label}",
             isToMove = !game.isOver && game.position.sideToMove == botColor,
             isThinking = isBotThinking,
             clock = clockFor(botColor),
+            captured = CapturedInfo.of(material, botColor),
         ),
-        bottomPlayer = PlayerInfo(name = "You", isToMove = isUsersTurn, clock = clockFor(userColor)),
+        bottomPlayer = PlayerInfo(
+            name = "You",
+            isToMove = isUsersTurn,
+            clock = clockFor(userColor),
+            captured = CapturedInfo.of(material, userColor),
+        ),
         actions = actions(viewModel),
     )
 }

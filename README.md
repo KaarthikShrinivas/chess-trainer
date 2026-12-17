@@ -16,6 +16,7 @@ Design doc: https://claude.ai/artifact/AdESdS3QcVQhvFok93EbBC
 | `bots`: 9 bots (250 to 3000), 3 styles, play vs bot screen | Done (ratings approximate) |
 | Board feel: last-move highlight, pieces glide on moves, undo and history jumps | Done |
 | Move history: arrows (hold to jump to start/end), tap a move to view it | Done |
+| Captured pieces and material lead (+N) in player bars | Done |
 | Sounds: move, capture, castle, check, promote, game end; on/off in More | Done |
 | Time controls: Bullet, Blitz, Rapid (with increment) or no timer; clocks, loss on time | Done |
 | Game review, import, play style profile | Planned |

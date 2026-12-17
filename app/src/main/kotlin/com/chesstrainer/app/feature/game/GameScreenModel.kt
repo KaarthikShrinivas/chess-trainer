@@ -14,6 +14,7 @@ data class PlayerInfo(
     val isToMove: Boolean = false,
     val isThinking: Boolean = false,
     val clock: ClockDisplay? = null,
+    val captured: CapturedInfo = CapturedInfo.NONE,
 )
 
 /** A button in the bar under the board. */
