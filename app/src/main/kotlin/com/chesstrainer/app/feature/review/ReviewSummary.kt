@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color as UiColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chesstrainer.app.ui.theme.AppColors
@@ -25,6 +24,7 @@ import com.chesstrainer.core.model.Color
 import com.chesstrainer.gamestore.GameInfo
 import com.chesstrainer.review.GameReview
 import com.chesstrainer.review.MoveClass
+import com.chesstrainer.ui.board.MoveMarkIcon
 import java.util.Locale
 
 /** Accuracy for both players and how many moves of each class they played. */
@@ -94,8 +94,6 @@ private fun CountCell(count: Int, moveClass: MoveClass) {
 
 /** Round icon with the class symbol, matching the board badge. */
 @Composable
-fun ClassIcon(moveClass: MoveClass, modifier: Modifier = Modifier) {
-    Box(modifier.size(20.dp).background(moveClass.color, CircleShape), contentAlignment = Alignment.Center) {
-        Text(moveClass.symbol, color = UiColor.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-    }
+fun ClassIcon(moveClass: MoveClass, modifier: Modifier = Modifier, size: Dp = 20.dp) {
+    MoveMarkIcon(moveClass.symbol, moveClass.color, modifier, size)
 }

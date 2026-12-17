@@ -3,6 +3,7 @@ package com.chesstrainer.app.feature.game
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -36,13 +37,16 @@ private val ICON_SIZE = 18.dp
 private val OVERLAP = (-8).dp
 private val GROUP_GAP = 4.dp
 
+/** Piece images have a built-in side margin; shifting by it lines the first piece up with the name above. */
+private val IMAGE_MARGIN = 2.dp
+
 /**
  * Small captured-piece icons, grouped by type and overlapping within a group, then "+N".
  * Always takes its full height, so the board does not shift when the first capture happens.
  */
 @Composable
 fun CapturedPiecesRow(info: CapturedInfo, modifier: Modifier = Modifier) {
-    Row(modifier.height(ICON_SIZE), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.height(ICON_SIZE).offset(x = -IMAGE_MARGIN), verticalAlignment = Alignment.CenterVertically) {
         info.pieces.groupBy { it.type }.toSortedMap(compareBy<PieceType> { it.ordinal }).values.forEach { group ->
             Row(Modifier.padding(end = GROUP_GAP), horizontalArrangement = Arrangement.spacedBy(OVERLAP)) {
                 group.forEach { piece -> PieceImage(piece, contentDescription = null, modifier = Modifier.size(ICON_SIZE)) }

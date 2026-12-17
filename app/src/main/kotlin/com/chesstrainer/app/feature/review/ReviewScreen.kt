@@ -163,7 +163,7 @@ private fun CoachCard(state: ReviewUiState.Ready) {
             val opening = state.review.opening?.let { " Opening: ${it.name}." } ?: ""
             Text("Step through the game with the arrows, or tap the graph.$opening", color = AppColors.TextSecondary)
         } else {
-            ClassIcon(moveReview.moveClass, Modifier.size(28.dp))
+            ClassIcon(moveReview.moveClass, size = 28.dp)
             Column(Modifier.padding(start = 10.dp)) {
                 Text(explain(moveReview, state.review.opening), color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
                 Text(moveClassLine(moveReview.moveClass, moveReview.accuracy), color = AppColors.TextSecondary, fontSize = 12.sp)

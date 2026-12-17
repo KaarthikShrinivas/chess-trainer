@@ -6,10 +6,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.drawText
 import com.chesstrainer.core.model.Square
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -27,7 +23,7 @@ private const val ARROW_WIDTH = 0.16f
 private const val ARROW_HEAD_LENGTH = 0.42f
 private const val ARROW_HEAD_HALF_WIDTH = 0.26f
 private const val BADGE_RADIUS = 0.2f
-private const val BADGE_TEXT = 0.22f
+private const val BADGE_RIM = 1.12f
 
 /** Draws an arrow between square centres, stopping the shaft where the head begins. */
 internal fun DrawScope.drawArrow(from: Offset, to: Offset, cell: Float, color: Color) {
@@ -47,13 +43,10 @@ internal fun DrawScope.drawArrow(from: Offset, to: Offset, cell: Float, color: C
     drawPath(head, color)
 }
 
-/** Draws a badge centred on the top-right corner of the square at [topLeft]. */
-internal fun DrawScope.drawBadge(topLeft: Offset, cell: Float, badge: SquareBadge, measurer: TextMeasurer) {
+/** Draws a badge on the top-right corner of the square at [topLeft], with a white rim. */
+internal fun DrawScope.drawBadge(topLeft: Offset, cell: Float, badge: SquareBadge) {
     val radius = cell * BADGE_RADIUS
     val center = Offset(topLeft.x + cell - radius * 0.9f, topLeft.y + radius * 0.9f)
-    drawCircle(Color.White, radius * 1.12f, center)
-    drawCircle(badge.color, radius, center)
-    val style = TextStyle(color = Color.White, fontSize = (cell * BADGE_TEXT).toSp(), fontWeight = FontWeight.Bold)
-    val layout = measurer.measure(badge.text, style)
-    drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
+    drawCircle(Color.White, radius * BADGE_RIM, center)
+    drawMoveMark(center, radius, badge.text, badge.color)
 }

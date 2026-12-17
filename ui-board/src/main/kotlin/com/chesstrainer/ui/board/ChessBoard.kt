@@ -80,7 +80,7 @@ fun ChessBoard(
         drawPieces(geometry, position, piecePainters, animation)
         drawLegalTargets(geometry, theme, position, legalTargets)
         arrows.forEach { drawArrow(geometry.center(it.from), geometry.center(it.to), geometry.cell, it.color) }
-        badge?.let { drawBadge(geometry.topLeft(it.square), geometry.cell, it, textMeasurer) }
+        badge?.let { drawBadge(geometry.topLeft(it.square), geometry.cell, it) }
     }
 }
 
