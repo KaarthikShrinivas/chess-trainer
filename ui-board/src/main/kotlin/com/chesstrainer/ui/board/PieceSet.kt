@@ -1,14 +1,19 @@
 package com.chesstrainer.ui.board
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.core.model.Piece
 import com.chesstrainer.core.model.PieceType
+import androidx.compose.ui.graphics.Color as UiColor
 
 /**
  * The "cburnett" piece set by Colin M.L. Burnett, licensed GPLv2 or later
@@ -54,4 +59,27 @@ fun PieceImage(piece: Piece, contentDescription: String?, modifier: Modifier = M
         contentDescription = contentDescription,
         modifier = modifier,
     )
+}
+
+/** Outline thickness as a share of the image size. */
+private const val OUTLINE_SHARE = 0.05f
+
+/** Directions the tinted copy is shifted to build the outline (8 around the piece). */
+private val OUTLINE_DIRECTIONS = listOf(-1 to -1, 0 to -1, 1 to -1, -1 to 0, 1 to 0, -1 to 1, 0 to 1, 1 to 1)
+
+/**
+ * A piece image with a thin [outline] around it, so dark pieces stay visible on dark backgrounds.
+ * The outline is the piece drawn in [outline] colour, shifted slightly in eight directions, underneath.
+ */
+@Composable
+fun OutlinedPieceImage(piece: Piece, outline: UiColor, modifier: Modifier = Modifier) {
+    val painter = painterResource(CburnettPieces.drawable(piece))
+    val tint = remember(outline) { ColorFilter.tint(outline) }
+    Canvas(modifier) {
+        val shift = size.minDimension * OUTLINE_SHARE
+        OUTLINE_DIRECTIONS.forEach { (dx, dy) ->
+            translate(dx * shift, dy * shift) { with(painter) { draw(size, colorFilter = tint) } }
+        }
+        with(painter) { draw(size) }
+    }
 }
