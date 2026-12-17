@@ -14,7 +14,7 @@ Design doc: https://claude.ai/artifact/AdESdS3QcVQhvFok93EbBC
 | `app`: bottom menu (Home, Play, Learn, More), profile, analysis board (portrait + landscape) | Done |
 | `engine`: Stockfish 19 over UCI (separate process) | Done, unit + real-engine tested |
 | `bots`: 9 bots (250 to 3000), 3 styles, play vs bot screen | Done (ratings approximate) |
-| Board feel: last-move highlight, sliding piece animation | Done |
+| Board feel: last-move highlight, pieces glide on moves, undo and history jumps | Done |
 | Move history: arrows (hold to jump to start/end), tap a move to view it | Done |
 | Time controls: Bullet, Blitz, Rapid (with increment) or no timer; clocks, loss on time | Done |
 | Game review, import, play style profile | Planned |

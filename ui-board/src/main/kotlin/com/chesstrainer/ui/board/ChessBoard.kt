@@ -36,8 +36,9 @@ private const val CAPTURE_RING_WIDTH = 0.08f
  * Stateless chess board. The caller owns the selection and reacts to taps.
  *
  * @param orientation colour shown at the bottom.
- * @param lastMove highlighted, and animated when the position has just changed by this move.
- * @param animationMs how long a moved piece takes to glide; 0 turns animation off.
+ * @param lastMove squares highlighted as the last move.
+ * @param animationMs how long pieces take to glide to a new position (a move, undo or history
+ *   jump); 0 turns animation off.
  */
 @Composable
 fun ChessBoard(
@@ -52,7 +53,7 @@ fun ChessBoard(
     showCoordinates: Boolean = true,
     animationMs: Int = DEFAULT_MOVE_ANIMATION_MS,
 ) {
-    val animation = rememberMoveAnimation(position, lastMove, animationMs)
+    val animation = rememberMoveAnimation(position, animationMs)
     val textMeasurer = rememberTextMeasurer()
     val piecePainters = rememberPiecePainters()
     val currentOnTap = rememberUpdatedState(onSquareTap)
@@ -155,7 +156,7 @@ private fun DrawScope.drawCoordinates(geometry: BoardGeometry, theme: BoardTheme
     }
 }
 
-/** Draws resting pieces, then any gliding pieces on top so they pass over the others. */
+/** Draws resting pieces, then fading and gliding pieces on top so they pass over the others. */
 private fun DrawScope.drawPieces(
     geometry: BoardGeometry,
     position: Position,
@@ -164,20 +165,23 @@ private fun DrawScope.drawPieces(
 ) {
     val isAnimating = animation.isRunning
     position.pieces().forEach { (square, piece) ->
-        if (isAnimating && square in animation.movingTo) return@forEach
+        if (isAnimating && square in animation.animatedSquares) return@forEach
         drawPiece(painters[piece], geometry.topLeft(square), geometry.cell)
     }
     if (!isAnimating) return
     val t = animation.progress()
-    animation.slides.forEach { slide ->
+    val transition = animation.transition
+    transition.fadeOuts.forEach { drawPiece(painters[it.piece], geometry.topLeft(it.square), geometry.cell, alpha = 1f - t) }
+    transition.fadeIns.forEach { drawPiece(painters[it.piece], geometry.topLeft(it.square), geometry.cell, alpha = t) }
+    transition.slides.forEach { slide ->
         val topLeft = lerp(geometry.topLeft(slide.from), geometry.topLeft(slide.to), t)
         drawPiece(painters[slide.piece], topLeft, geometry.cell)
     }
 }
 
-private fun DrawScope.drawPiece(painter: Painter?, topLeft: Offset, cell: Float) {
+private fun DrawScope.drawPiece(painter: Painter?, topLeft: Offset, cell: Float, alpha: Float = 1f) {
     if (painter == null) return
     translate(topLeft.x, topLeft.y) {
-        with(painter) { draw(Size(cell, cell)) }
+        with(painter) { draw(Size(cell, cell), alpha = alpha.coerceIn(0f, 1f)) }
     }
 }
