@@ -1,6 +1,7 @@
 package com.chesstrainer.app.feature.botgame
 
 import com.chesstrainer.app.feature.game.ClockDisplay
+import com.chesstrainer.app.feature.game.HistoryView
 import com.chesstrainer.app.feature.game.MoveInputState
 import com.chesstrainer.app.feature.game.clockDisplay
 import com.chesstrainer.app.feature.game.describeStatus
@@ -16,6 +17,7 @@ import com.chesstrainer.core.model.Color
  *
  * @property timeControl null for an untimed game.
  * @property now time of the last clock reading, used to show remaining time.
+ * @property history which move is on screen; the game itself always continues from the latest one.
  */
 data class BotGameUiState(
     val bot: BotProfile,
@@ -27,12 +29,16 @@ data class BotGameUiState(
     val engineError: String? = null,
     val clock: ChessClock? = timeControl?.let(ChessClock::start),
     val now: Long = 0,
+    val history: HistoryView = HistoryView.LIVE,
 ) {
     val botColor: Color
         get() = userColor.opposite
 
     val isTimed: Boolean
         get() = clock != null
+
+    val isViewingHistory: Boolean
+        get() = !history.isLive(game.ply)
 
     val isUsersTurn: Boolean
         get() = !game.isOver && game.position.sideToMove == userColor

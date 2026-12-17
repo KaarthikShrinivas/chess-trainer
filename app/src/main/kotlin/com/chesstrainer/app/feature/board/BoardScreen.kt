@@ -9,7 +9,7 @@ import com.chesstrainer.app.feature.game.GameAction
 import com.chesstrainer.app.feature.game.GameBoardLayout
 import com.chesstrainer.app.feature.game.GameScreenModel
 import com.chesstrainer.app.feature.game.PlayerInfo
-import com.chesstrainer.app.feature.game.movePairs
+import com.chesstrainer.app.feature.game.shownAt
 import com.chesstrainer.core.model.Color
 
 /** Analysis board screen: both sides are moved by hand. */
@@ -19,7 +19,13 @@ fun BoardScreen(onBack: () -> Unit, viewModel: BoardViewModel = viewModel()) {
     GameBoardLayout(
         title = "Analysis board",
         model = state.toScreenModel(viewModel),
-        callbacks = BoardCallbacks(viewModel::onSquareTap, viewModel::onPromotionChosen, viewModel::onPromotionCancelled),
+        callbacks = BoardCallbacks(
+            onSquareTap = viewModel::onSquareTap,
+            onPromotionChosen = viewModel::onPromotionChosen,
+            onPromotionCancelled = viewModel::onPromotionCancelled,
+            onHistoryStep = viewModel::onHistoryStep,
+            onGoToPly = viewModel::onGoToPly,
+        ),
         onBack = onBack,
     )
 }
@@ -29,12 +35,14 @@ private fun BoardUiState.toScreenModel(viewModel: BoardViewModel): GameScreenMod
         name = if (color == Color.WHITE) "White" else "Black",
         isToMove = !game.isOver && game.position.sideToMove == color,
     )
+    val shown = game.shownAt(history)
     return GameScreenModel(
-        position = game.position,
+        position = shown.position,
         orientation = orientation,
         input = input,
-        lastMove = game.moves.lastOrNull(),
-        movePairs = game.movePairs(),
+        lastMove = shown.lastMove,
+        moves = game.sanMoves,
+        shownPly = shown.ply,
         statusText = statusText,
         isOver = game.isOver,
         topPlayer = player(orientation.opposite),

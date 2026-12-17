@@ -1,6 +1,8 @@
 package com.chesstrainer.app.feature.game
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,13 +17,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,6 +35,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -51,11 +59,13 @@ private val MIN_BOARD = 160.dp
 private const val LANDSCAPE_BOARD_SHARE = 0.6f
 private val PROMOTION_CHOICES = listOf(PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT)
 
-/** User input callbacks for a playable board. */
+/** User input callbacks for a playable board and its move history. */
 class BoardCallbacks(
     val onSquareTap: (Square) -> Unit,
     val onPromotionChosen: (PieceType) -> Unit,
     val onPromotionCancelled: () -> Unit,
+    val onHistoryStep: (HistoryStep) -> Unit,
+    val onGoToPly: (Int) -> Unit,
 )
 
 /**
@@ -69,9 +79,9 @@ fun GameBoardLayout(title: String, model: GameScreenModel, callbacks: BoardCallb
         ScreenTopBar(title, onBack = onBack)
         BoxWithConstraints(Modifier.fillMaxSize()) {
             if (maxWidth > maxHeight) {
-                LandscapeLayout(model, callbacks.onSquareTap, min(maxHeight, maxWidth * LANDSCAPE_BOARD_SHARE))
+                LandscapeLayout(model, callbacks, min(maxHeight, maxWidth * LANDSCAPE_BOARD_SHARE))
             } else {
-                PortraitLayout(model, callbacks.onSquareTap, min(maxWidth, (maxHeight - PORTRAIT_CHROME).coerceAtLeast(MIN_BOARD)))
+                PortraitLayout(model, callbacks, min(maxWidth, (maxHeight - PORTRAIT_CHROME).coerceAtLeast(MIN_BOARD)))
             }
         }
     }
@@ -85,30 +95,30 @@ fun GameBoardLayout(title: String, model: GameScreenModel, callbacks: BoardCallb
 }
 
 @Composable
-private fun PortraitLayout(model: GameScreenModel, onSquareTap: (Square) -> Unit, boardSize: Dp) {
+private fun PortraitLayout(model: GameScreenModel, callbacks: BoardCallbacks, boardSize: Dp) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        MoveStrip(model.movePairs)
+        MoveStrip(model, callbacks.onGoToPly)
         PlayerBar(model.topPlayer)
-        Board(model, onSquareTap, boardSize)
+        Board(model, callbacks.onSquareTap, boardSize)
         PlayerBar(model.bottomPlayer)
-        StatusLine(model.statusText, model.isOver)
+        StatusLine(model)
         Spacer(Modifier.weight(1f))
-        ActionBar(model.actions)
+        ActionBar(model, callbacks.onHistoryStep)
     }
 }
 
 @Composable
-private fun LandscapeLayout(model: GameScreenModel, onSquareTap: (Square) -> Unit, boardSize: Dp) {
+private fun LandscapeLayout(model: GameScreenModel, callbacks: BoardCallbacks, boardSize: Dp) {
     Row(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
-            Board(model, onSquareTap, boardSize)
+            Board(model, callbacks.onSquareTap, boardSize)
         }
         Column(Modifier.weight(1f).fillMaxHeight()) {
             PlayerBar(model.topPlayer)
-            StatusLine(model.statusText, model.isOver)
-            MoveGrid(model.movePairs, Modifier.weight(1f))
+            StatusLine(model)
+            MoveGrid(model, callbacks.onGoToPly, Modifier.weight(1f))
             PlayerBar(model.bottomPlayer)
-            ActionBar(model.actions)
+            ActionBar(model, callbacks.onHistoryStep)
         }
     }
 }
@@ -126,11 +136,12 @@ private fun Board(model: GameScreenModel, onSquareTap: (Square) -> Unit, size: D
     )
 }
 
+/** Horizontal move list above the board (portrait). Tap a move to view that position. */
 @Composable
-private fun MoveStrip(movePairs: List<String>) {
+private fun MoveStrip(model: GameScreenModel, onGoToPly: (Int) -> Unit) {
     val listState = rememberLazyListState()
-    LaunchedEffect(movePairs.size) {
-        if (movePairs.isNotEmpty()) listState.animateScrollToItem(movePairs.lastIndex)
+    LaunchedEffect(model.shownPly, model.moves.size) {
+        if (model.shownPly > 0) listState.animateScrollToItem(model.shownPly - 1)
     }
     LazyRow(
         state = listState,
@@ -139,18 +150,18 @@ private fun MoveStrip(movePairs: List<String>) {
             .height(36.dp)
             .background(AppColors.Surface)
             .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        items(movePairs) { text -> Text(text, color = AppColors.TextSecondary, fontSize = 14.sp) }
+        itemsIndexed(model.moves) { index, san -> MoveToken(index, san, model.shownPly, onGoToPly) }
     }
 }
 
-/** Wrapping move list for the landscape side panel. */
+/** Wrapping move list for the landscape side panel. Tap a move to view that position. */
 @Composable
-private fun MoveGrid(movePairs: List<String>, modifier: Modifier) {
+private fun MoveGrid(model: GameScreenModel, onGoToPly: (Int) -> Unit, modifier: Modifier) {
     val scroll = rememberScrollState()
-    LaunchedEffect(movePairs.size) { scroll.animateScrollTo(scroll.maxValue) }
+    LaunchedEffect(model.moves.size) { scroll.animateScrollTo(scroll.maxValue) }
     FlowRow(
         modifier = modifier
             .fillMaxWidth()
@@ -158,9 +169,32 @@ private fun MoveGrid(movePairs: List<String>, modifier: Modifier) {
             .background(AppColors.Surface, RoundedCornerShape(8.dp))
             .verticalScroll(scroll)
             .padding(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        movePairs.forEach { Text(it, color = AppColors.TextSecondary, fontSize = 14.sp) }
+        model.moves.forEachIndexed { index, san -> MoveToken(index, san, model.shownPly, onGoToPly) }
+    }
+}
+
+/** One move, with its number before White's moves; highlighted when it is the move on screen. */
+@Composable
+private fun MoveToken(index: Int, san: String, shownPly: Int, onGoToPly: (Int) -> Unit) {
+    val ply = index + 1
+    val isShown = ply == shownPly
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (index % 2 == 0) {
+            Text("${index / 2 + 1}.", color = AppColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
+        }
+        Text(
+            text = san,
+            color = if (isShown) AppColors.TextPrimary else AppColors.TextSecondary,
+            fontSize = 14.sp,
+            fontWeight = if (isShown) FontWeight.Bold else FontWeight.Normal,
+            modifier = Modifier
+                .background(if (isShown) AppColors.SurfaceRaised else Color.Transparent, RoundedCornerShape(4.dp))
+                .clickable { onGoToPly(ply) }
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        )
     }
 }
 
@@ -206,10 +240,12 @@ private fun ClockBox(clock: ClockDisplay, modifier: Modifier = Modifier) {
     )
 }
 
+/** Game status, or which move is on screen while browsing history. */
 @Composable
-private fun StatusLine(text: String, isOver: Boolean) {
+private fun StatusLine(model: GameScreenModel) {
+    val isOver = model.isOver && model.isLive
     Text(
-        text = text,
+        text = if (model.isLive) model.statusText else model.historyStatus(),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp),
@@ -218,18 +254,58 @@ private fun StatusLine(text: String, isOver: Boolean) {
     )
 }
 
+/** Screen actions on the left, history arrows on the right. */
 @Composable
-private fun ActionBar(actions: List<GameAction>) {
+private fun ActionBar(model: GameScreenModel, onHistoryStep: (HistoryStep) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(AppColors.Surface)
             .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        actions.forEach { action ->
+        model.actions.forEach { action ->
             TextButton(onClick = action.onClick, enabled = action.enabled) { Text(action.label) }
         }
+        HistoryButton(
+            icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+            description = "Previous move. Hold for the start",
+            enabled = model.shownPly > 0,
+            onClick = { onHistoryStep(HistoryStep.BACK) },
+            onLongClick = { onHistoryStep(HistoryStep.FIRST) },
+        )
+        HistoryButton(
+            icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            description = "Next move. Hold for the latest",
+            enabled = !model.isLive,
+            onClick = { onHistoryStep(HistoryStep.FORWARD) },
+            onLongClick = { onHistoryStep(HistoryStep.LAST) },
+        )
+    }
+}
+
+/** Arrow button: tap steps one move, a long press jumps to the start or the end. */
+@Composable
+private fun HistoryButton(
+    icon: ImageVector,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onLongClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            modifier = Modifier.size(32.dp),
+            tint = if (enabled) AppColors.TextPrimary else AppColors.TextSecondary.copy(alpha = 0.4f),
+        )
     }
 }
 

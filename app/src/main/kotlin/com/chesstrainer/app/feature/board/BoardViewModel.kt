@@ -1,6 +1,8 @@
 package com.chesstrainer.app.feature.board
 
 import androidx.lifecycle.ViewModel
+import com.chesstrainer.app.feature.game.HistoryStep
+import com.chesstrainer.app.feature.game.HistoryView
 import com.chesstrainer.app.feature.game.MoveInputOutcome
 import com.chesstrainer.app.feature.game.MoveInputReducer
 import com.chesstrainer.app.feature.game.MoveInputState
@@ -18,15 +20,26 @@ class BoardViewModel : ViewModel() {
     private val _state = MutableStateFlow(BoardUiState())
     val state: StateFlow<BoardUiState> = _state.asStateFlow()
 
+    /** Taps act on the position on screen, which may be an earlier one. */
     fun onSquareTap(square: Square) {
         val current = _state.value
-        if (current.game.isOver) return
-        apply(MoveInputReducer.onTap(current.game.position, current.input, square))
+        val base = current.shownGame
+        if (base.isOver) return
+        apply(base, MoveInputReducer.onTap(base.position, current.input, square))
     }
 
     fun onPromotionChosen(type: PieceType) {
         val current = _state.value
-        apply(MoveInputReducer.onPromotionChosen(current.game.position, current.input, type))
+        val base = current.shownGame
+        apply(base, MoveInputReducer.onPromotionChosen(base.position, current.input, type))
+    }
+
+    fun onHistoryStep(step: HistoryStep) {
+        _state.update { it.copy(history = it.history.step(step, it.game.ply), input = MoveInputState.Idle) }
+    }
+
+    fun onGoToPly(ply: Int) {
+        _state.update { it.copy(history = it.history.goTo(ply, it.game.ply), input = MoveInputState.Idle) }
     }
 
     fun onPromotionCancelled() {
@@ -34,7 +47,7 @@ class BoardViewModel : ViewModel() {
     }
 
     fun undo() {
-        _state.update { it.copy(game = it.game.undo(), input = MoveInputState.Idle) }
+        _state.update { it.copy(game = it.game.undo(), input = MoveInputState.Idle, history = HistoryView.LIVE) }
     }
 
     fun flipBoard() {
@@ -45,11 +58,12 @@ class BoardViewModel : ViewModel() {
         _state.update { BoardUiState(game = Game.new(), orientation = it.orientation) }
     }
 
-    private fun apply(outcome: MoveInputOutcome) {
+    /** Applies input made on [base]; a played move continues from [base] and returns to live. */
+    private fun apply(base: Game, outcome: MoveInputOutcome) {
         when (outcome) {
             is MoveInputOutcome.Updated -> _state.update { it.copy(input = outcome.state) }
             is MoveInputOutcome.Play -> _state.update {
-                it.copy(game = it.game.play(outcome.move), input = MoveInputState.Idle)
+                it.copy(game = base.play(outcome.move), input = MoveInputState.Idle, history = HistoryView.LIVE)
             }
         }
     }

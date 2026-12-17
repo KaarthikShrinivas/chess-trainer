@@ -8,7 +8,7 @@ import com.chesstrainer.app.feature.game.GameAction
 import com.chesstrainer.app.feature.game.GameBoardLayout
 import com.chesstrainer.app.feature.game.GameScreenModel
 import com.chesstrainer.app.feature.game.PlayerInfo
-import com.chesstrainer.app.feature.game.movePairs
+import com.chesstrainer.app.feature.game.shownAt
 
 /** Play against a bot. */
 @Composable
@@ -17,29 +17,39 @@ fun BotGameScreen(viewModel: BotGameViewModel, onBack: () -> Unit) {
     GameBoardLayout(
         title = state.title(),
         model = state.toScreenModel(viewModel),
-        callbacks = BoardCallbacks(viewModel::onSquareTap, viewModel::onPromotionChosen, viewModel::onPromotionCancelled),
+        callbacks = BoardCallbacks(
+            onSquareTap = viewModel::onSquareTap,
+            onPromotionChosen = viewModel::onPromotionChosen,
+            onPromotionCancelled = viewModel::onPromotionCancelled,
+            onHistoryStep = viewModel::onHistoryStep,
+            onGoToPly = viewModel::onGoToPly,
+        ),
         onBack = onBack,
     )
 }
 
-private fun BotGameUiState.toScreenModel(viewModel: BotGameViewModel): GameScreenModel = GameScreenModel(
-    position = game.position,
-    orientation = userColor,
-    input = input,
-    lastMove = game.moves.lastOrNull(),
-    movePairs = game.movePairs(),
-    statusText = statusText,
-    isOver = game.isOver,
-    topPlayer = PlayerInfo(
-        name = bot.name,
-        subtitle = "About ${bot.rating} · ${bot.style.label}",
-        isToMove = !game.isOver && game.position.sideToMove == botColor,
-        isThinking = isBotThinking,
-        clock = clockFor(botColor),
-    ),
-    bottomPlayer = PlayerInfo(name = "You", isToMove = isUsersTurn, clock = clockFor(userColor)),
-    actions = actions(viewModel),
-)
+private fun BotGameUiState.toScreenModel(viewModel: BotGameViewModel): GameScreenModel {
+    val shown = game.shownAt(history)
+    return GameScreenModel(
+        position = shown.position,
+        orientation = userColor,
+        input = input,
+        lastMove = shown.lastMove,
+        moves = game.sanMoves,
+        shownPly = shown.ply,
+        statusText = statusText,
+        isOver = game.isOver,
+        topPlayer = PlayerInfo(
+            name = bot.name,
+            subtitle = "About ${bot.rating} · ${bot.style.label}",
+            isToMove = !game.isOver && game.position.sideToMove == botColor,
+            isThinking = isBotThinking,
+            clock = clockFor(botColor),
+        ),
+        bottomPlayer = PlayerInfo(name = "You", isToMove = isUsersTurn, clock = clockFor(userColor)),
+        actions = actions(viewModel),
+    )
+}
 
 /** "vs Mira · 3 | 2" for timed games, "vs Mira" otherwise. */
 private fun BotGameUiState.title(): String =

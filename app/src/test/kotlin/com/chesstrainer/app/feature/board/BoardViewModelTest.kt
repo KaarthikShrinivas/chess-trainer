@@ -1,5 +1,7 @@
 package com.chesstrainer.app.feature.board
 
+import com.chesstrainer.app.feature.game.HistoryStep
+import com.chesstrainer.app.feature.game.HistoryView
 import com.chesstrainer.core.game.GameStatus
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.core.model.PieceType
@@ -60,5 +62,17 @@ class BoardViewModelTest {
         vm.onPromotionChosen(PieceType.KNIGHT)
         assertEquals("gxh8=N", vm.state.value.game.sanMoves.last())
         assertNull(vm.state.value.input.pendingPromotion)
+    }
+
+    @Test
+    fun browsingHistoryAndPlayingFromEarlierPositionReplacesLaterMoves() {
+        val vm = BoardViewModel()
+        vm.move("e2", "e4"); vm.move("e7", "e5"); vm.move("g1", "f3")
+        vm.onHistoryStep(HistoryStep.BACK)
+        vm.onHistoryStep(HistoryStep.BACK)
+        assertEquals(1, vm.state.value.shownGame.ply)
+        vm.move("c7", "c5") // Sicilian instead of 1...e5
+        assertEquals(listOf("e4", "c5"), vm.state.value.game.sanMoves)
+        assertEquals(HistoryView.LIVE, vm.state.value.history)
     }
 }

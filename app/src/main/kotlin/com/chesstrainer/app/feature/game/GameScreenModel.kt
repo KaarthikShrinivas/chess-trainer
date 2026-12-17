@@ -19,13 +19,20 @@ data class PlayerInfo(
 /** A button in the bar under the board. */
 data class GameAction(val label: String, val enabled: Boolean = true, val onClick: () -> Unit)
 
-/** Everything [GameBoardLayout] draws. Screens build this from their own state. */
+/**
+ * Everything [GameBoardLayout] draws. Screens build this from their own state.
+ *
+ * @property position the position on screen, which is an earlier one while browsing history.
+ * @property moves every move of the game in SAN, so the list can be tapped to jump to a move.
+ * @property shownPly how many moves are applied in [position]; equals moves.size when live.
+ */
 data class GameScreenModel(
     val position: Position,
     val orientation: Color,
     val input: MoveInputState,
     val lastMove: Move?,
-    val movePairs: List<String>,
+    val moves: List<String>,
+    val shownPly: Int,
     val statusText: String,
     val isOver: Boolean,
     val topPlayer: PlayerInfo,
@@ -33,9 +40,17 @@ data class GameScreenModel(
     val actions: List<GameAction>,
 )
 
-/** "1. e4 e5" pairs for the move list. */
-fun Game.movePairs(): List<String> =
-    sanMoves.chunked(2).mapIndexed { index, pair -> "${index + 1}. ${pair.joinToString(" ")}" }
+/** True when the latest position is on screen rather than an earlier one. */
+val GameScreenModel.isLive: Boolean
+    get() = shownPly == moves.size
+
+/** Status shown while browsing, e.g. "Viewing move 12... e5 of 30". */
+fun GameScreenModel.historyStatus(): String {
+    if (shownPly == 0) return "Viewing the start position"
+    val moveNumber = (shownPly + 1) / 2
+    val dots = if (shownPly % 2 == 1) "." else "..."
+    return "Viewing $moveNumber$dots ${moves[shownPly - 1]} (move $shownPly of ${moves.size})"
+}
 
 /** Human-readable status line for a game. */
 fun describeStatus(game: Game): String {

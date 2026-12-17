@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.chesstrainer.app.feature.game.HistoryStep
+import com.chesstrainer.app.feature.game.HistoryView
 import com.chesstrainer.app.feature.game.MoveInputOutcome
 import com.chesstrainer.app.feature.game.MoveInputReducer
 import com.chesstrainer.app.feature.game.MoveInputState
@@ -56,8 +58,13 @@ class BotGameViewModel(
 
     // ---- User input ----------------------------------------------------------------------------
 
+    /** While an earlier move is on screen, a tap only returns to the live position. */
     fun onSquareTap(square: Square) {
         val current = _state.value
+        if (current.isViewingHistory) {
+            showHistory(HistoryView.LIVE)
+            return
+        }
         if (!current.isUsersTurn || current.isBotThinking) return
         applyInput(MoveInputReducer.onTap(current.game.position, current.input, square))
     }
@@ -71,13 +78,31 @@ class BotGameViewModel(
         _state.update { it.copy(input = MoveInputState.Idle) }
     }
 
+    // ---- History -------------------------------------------------------------------------------
+
+    fun onHistoryStep(step: HistoryStep) {
+        val current = _state.value
+        showHistory(current.history.step(step, current.game.ply))
+    }
+
+    fun onGoToPly(ply: Int) {
+        val current = _state.value
+        showHistory(current.history.goTo(ply, current.game.ply))
+    }
+
+    private fun showHistory(view: HistoryView) {
+        _state.update { it.copy(history = view, input = MoveInputState.Idle) }
+    }
+
     // ---- Game actions --------------------------------------------------------------------------
 
     /** Takes back the user's last move and any bot reply after it (untimed games only). */
     fun undo() {
         if (!_state.value.canUndo) return
         cancelBotMove()
-        _state.update { it.copy(game = undoToUsersTurn(it.game, it.userColor), input = MoveInputState.Idle) }
+        _state.update {
+            it.copy(game = undoToUsersTurn(it.game, it.userColor), input = MoveInputState.Idle, history = HistoryView.LIVE)
+        }
         requestBotMoveIfDue()
     }
 

@@ -1,5 +1,6 @@
 package com.chesstrainer.app.feature.botgame
 
+import com.chesstrainer.app.feature.game.HistoryStep
 import com.chesstrainer.bots.BotCatalog
 import com.chesstrainer.bots.BotMoveSelector
 import com.chesstrainer.bots.BotPlayer
@@ -177,5 +178,25 @@ class BotGameViewModelTest {
         assertEquals(500, BotGameViewModel.minReplyMillis(null))
         assertEquals(250, BotGameViewModel.minReplyMillis(TimeControl(60)))
         assertEquals(500, BotGameViewModel.minReplyMillis(TimeControl(600)))
+    }
+
+    @Test
+    fun browsingHistoryKeepsGameAndTapReturnsToLive() = runTest(dispatcher) {
+        val vm = viewModel(Color.WHITE)
+        advanceUntilIdle()
+        vm.move("e2", "e4")
+        advanceUntilIdle()
+        vm.onGoToPly(1)
+        assertTrue(vm.state.value.isViewingHistory)
+        assertEquals(2, vm.state.value.game.ply)
+
+        vm.onSquareTap(Square.parse("d2")!!) // only returns to live, does not select
+        assertFalse(vm.state.value.isViewingHistory)
+        assertNull(vm.state.value.input.selected)
+
+        vm.onHistoryStep(HistoryStep.FIRST)
+        assertEquals(0, vm.state.value.history.shownPly(vm.state.value.game.ply))
+        vm.onHistoryStep(HistoryStep.LAST)
+        assertFalse(vm.state.value.isViewingHistory)
     }
 }
