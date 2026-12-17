@@ -18,7 +18,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = 1
-        versionName = "0.2.0"
+        versionName = "0.3.0"
 
         ndk {
             // Phones (arm64) and the x86_64 emulator; see scripts/build-stockfish.sh.

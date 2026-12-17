@@ -3,6 +3,9 @@ package com.chesstrainer.app.feature.botgame
 import com.chesstrainer.bots.BotCatalog
 import com.chesstrainer.bots.BotMoveSelector
 import com.chesstrainer.bots.BotPlayer
+import com.chesstrainer.core.clock.TimeControl
+import com.chesstrainer.core.game.GameResult
+import com.chesstrainer.core.game.GameStatus
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.core.model.Square
 import com.chesstrainer.core.position.Position
@@ -15,7 +18,9 @@ import com.chesstrainer.engine.SearchResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -58,8 +63,14 @@ class BotGameViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(userColor: Color) =
-        BotGameViewModel(strongestBot, userColor, BotPlayer(engine, BotMoveSelector(Random(0))), dispatcher)
+    private fun viewModel(userColor: Color, timeControl: TimeControl? = null) = BotGameViewModel(
+        bot = strongestBot,
+        userColor = userColor,
+        timeControl = timeControl,
+        botPlayer = BotPlayer(engine, BotMoveSelector(Random(0))),
+        engineDispatcher = dispatcher,
+        timeSource = { dispatcher.scheduler.currentTime },
+    )
 
     private fun BotGameViewModel.move(from: String, to: String) {
         onSquareTap(Square.parse(from)!!)
@@ -130,5 +141,41 @@ class BotGameViewModelTest {
         vm.resign()
         assertTrue(vm.state.value.game.isOver)
         assertTrue(vm.state.value.statusText.endsWith("${strongestBot.name} won"))
+    }
+
+    @Test
+    fun timedGameRunsClocksAndDisablesUndo() = runTest(dispatcher) {
+        val vm = viewModel(Color.WHITE, TimeControl(60))
+        advanceUntilIdle()
+        vm.move("e2", "e4")
+        advanceTimeBy(1_000) // bot replies after its short pause
+        runCurrent()
+        val state = vm.state.value
+        assertEquals(2, state.game.ply)
+        assertFalse(state.canUndo)
+        assertEquals(Color.WHITE, state.clock?.running)
+        assertEquals("0:59", state.clockFor(Color.BLACK)?.text)
+        vm.resign() // stops the ticker so the test can finish
+    }
+
+    @Test
+    fun userLosesOnTime() = runTest(dispatcher) {
+        val vm = viewModel(Color.WHITE, TimeControl(60))
+        advanceUntilIdle()
+        vm.move("e2", "e4")
+        advanceTimeBy(61_000)
+        runCurrent()
+        val state = vm.state.value
+        assertEquals(GameStatus.TIMEOUT, state.game.status)
+        assertEquals(GameResult.BLACK_WINS, state.game.result)
+        assertNull(state.clock?.running)
+        assertTrue(state.statusText.endsWith("${strongestBot.name} won"))
+    }
+
+    @Test
+    fun botReplyPauseIsShortInFastGames() {
+        assertEquals(500, BotGameViewModel.minReplyMillis(null))
+        assertEquals(250, BotGameViewModel.minReplyMillis(TimeControl(60)))
+        assertEquals(500, BotGameViewModel.minReplyMillis(TimeControl(600)))
     }
 }

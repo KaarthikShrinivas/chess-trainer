@@ -20,7 +20,7 @@ data class BoardTheme(
         val Default = BoardTheme(
             lightSquare = Color(0xFFE8DFCC),
             darkSquare = Color(0xFF5F7E96),
-            lastMoveTint = Color(0x66F2C14E),
+            lastMoveTint = Color(0xA6F4D35A),
             selectedTint = Color(0x8862B6CB),
             legalTargetDot = Color(0x55101418),
             checkTint = Color(0xAAE0533D),

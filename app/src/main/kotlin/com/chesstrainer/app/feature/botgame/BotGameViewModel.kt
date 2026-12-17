@@ -10,6 +10,7 @@ import com.chesstrainer.app.feature.game.MoveInputReducer
 import com.chesstrainer.app.feature.game.MoveInputState
 import com.chesstrainer.bots.BotPlayer
 import com.chesstrainer.bots.BotProfile
+import com.chesstrainer.core.clock.TimeControl
 import com.chesstrainer.core.game.Game
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.core.model.Move
@@ -19,25 +20,35 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** A game against a bot. The bot replies automatically after each user move. */
+/**
+ * A game against a bot. The bot replies automatically after each user move.
+ *
+ * @param timeControl null for an untimed game.
+ * @param timeSource monotonic milliseconds; injectable so tests can control the clock.
+ */
 class BotGameViewModel(
     bot: BotProfile,
     userColor: Color,
+    timeControl: TimeControl?,
     private val botPlayer: BotPlayer,
     private val engineDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val timeSource: () -> Long = ::monotonicMillis,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(BotGameUiState(bot = bot, userColor = userColor))
+    private val _state = MutableStateFlow(BotGameUiState(bot = bot, userColor = userColor, timeControl = timeControl))
     val state: StateFlow<BotGameUiState> = _state.asStateFlow()
 
     private var botJob: Job? = null
+    private var tickerJob: Job? = null
 
     init {
         startNewGame()
@@ -62,7 +73,7 @@ class BotGameViewModel(
 
     // ---- Game actions --------------------------------------------------------------------------
 
-    /** Takes back the user's last move and any bot reply after it. */
+    /** Takes back the user's last move and any bot reply after it (untimed games only). */
     fun undo() {
         if (!_state.value.canUndo) return
         cancelBotMove()
@@ -71,10 +82,9 @@ class BotGameViewModel(
     }
 
     fun resign() {
-        val current = _state.value
-        if (current.game.isOver) return
+        if (_state.value.game.isOver) return
         cancelBotMove()
-        _state.update { it.copy(game = it.game.resign(it.userColor), input = MoveInputState.Idle) }
+        endGame { it.resign(_state.value.userColor) }
     }
 
     fun rematch() = startNewGame()
@@ -84,11 +94,12 @@ class BotGameViewModel(
         requestBotMoveIfDue()
     }
 
-    // ---- Internals -----------------------------------------------------------------------------
+    // ---- Game flow -----------------------------------------------------------------------------
 
     private fun startNewGame() {
         cancelBotMove()
-        _state.update { BotGameUiState(bot = it.bot, userColor = it.userColor) }
+        stopTicker()
+        _state.update { BotGameUiState(bot = it.bot, userColor = it.userColor, timeControl = it.timeControl) }
         viewModelScope.launch {
             runEngine { botPlayer.newGame() }
             requestBotMoveIfDue()
@@ -105,9 +116,25 @@ class BotGameViewModel(
         }
     }
 
+    /** Plays [move], presses the clock, and stops the clock if the move ended the game. */
     private fun playMove(move: Move) {
-        _state.update { it.copy(game = it.game.play(move), input = MoveInputState.Idle) }
+        val now = timeSource()
+        _state.update {
+            val game = it.game.play(move)
+            val clock = it.clock?.afterMove(mover = it.game.position.sideToMove, now = now)
+            it.copy(game = game, clock = if (game.isOver) clock?.stop(now) else clock, now = now, input = MoveInputState.Idle)
+        }
+        if (_state.value.game.isOver) stopTicker() else ensureTicker()
     }
+
+    /** Ends the game through [end] (resign, timeout) and freezes the clock. */
+    private fun endGame(end: (Game) -> Game) {
+        val now = timeSource()
+        stopTicker()
+        _state.update { it.copy(game = end(it.game), clock = it.clock?.stop(now), now = now, input = MoveInputState.Idle) }
+    }
+
+    // ---- Bot -----------------------------------------------------------------------------------
 
     private fun requestBotMoveIfDue() {
         val current = _state.value
@@ -115,11 +142,15 @@ class BotGameViewModel(
         if (!botToMove || current.isBotThinking || current.engineError != null) return
 
         val gameAtRequest = current.game
+        val thinkBudget = botThinkBudget(current)
         _state.update { it.copy(isBotThinking = true) }
         botJob = viewModelScope.launch {
-            val move = runEngine { botPlayer.chooseMove(gameAtRequest.position, current.bot) }
+            val startedAt = timeSource()
+            val move = runEngine { botPlayer.chooseMove(gameAtRequest.position, current.bot, thinkBudget) }
+            // A short pause so the reply feels like a person moving, not an instant snap.
+            delay((minReplyMillis(current.timeControl) - (timeSource() - startedAt)).coerceAtLeast(0))
             _state.update { it.copy(isBotThinking = false) }
-            // Ignore a reply for a position that has since changed (undo, rematch).
+            // Ignore a reply for a position that has since changed (undo, rematch, timeout).
             if (move != null && _state.value.game === gameAtRequest) playMove(move)
         }
     }
@@ -140,14 +171,67 @@ class BotGameViewModel(
         null
     }
 
+    // ---- Clock ---------------------------------------------------------------------------------
+
+    private fun ensureTicker() {
+        if (tickerJob?.isActive == true || _state.value.clock?.running == null) return
+        tickerJob = viewModelScope.launch {
+            while (isActive) {
+                delay(TICK_MILLIS)
+                onTick()
+            }
+        }
+    }
+
+    private fun stopTicker() {
+        tickerJob?.cancel()
+        tickerJob = null
+    }
+
+    /** Refreshes the displayed time and ends the game when a flag falls. */
+    private fun onTick() {
+        val now = timeSource()
+        val flagged = _state.value.clock?.flagged(now)
+        if (flagged == null) {
+            _state.update { it.copy(now = now) }
+            return
+        }
+        cancelBotMove()
+        endGame { it.timeout(flagged) }
+    }
+
     companion object {
+        private const val TICK_MILLIS = 100L
+        private const val UNTIMED_MIN_REPLY_MILLIS = 500L
+
+        /** In timed games the pause is at most 1/240 of the starting time (0.25 s in a 1-minute game). */
+        private const val REPLY_PAUSE_DIVISOR = 240
+
+        /** Assume this many moves are still to come when budgeting the bot's clock. */
+        private const val EXPECTED_MOVES_LEFT = 30
+        private const val MIN_THINK_MILLIS = 50L
+
+        /** Bot pause before replying: half a second, shorter in fast games so it costs little clock. */
+        internal fun minReplyMillis(timeControl: TimeControl?): Long =
+            if (timeControl == null) UNTIMED_MIN_REPLY_MILLIS
+            else minOf(UNTIMED_MIN_REPLY_MILLIS, timeControl.initialMillis / REPLY_PAUSE_DIVISOR)
+
+        /** Search time cap for timed games: a share of the bot's remaining time plus its increment. */
+        internal fun botThinkBudget(state: BotGameUiState): Long? {
+            val clock = state.clock ?: return null
+            val remaining = clock.remaining(state.botColor, state.now)
+            return (remaining / EXPECTED_MOVES_LEFT + clock.control.incrementMillis / 2).coerceAtLeast(MIN_THINK_MILLIS)
+        }
+
         fun undoToUsersTurn(game: Game, userColor: Color): Game {
             var result = game.undo()
             while (result.ply > 0 && result.position.sideToMove != userColor) result = result.undo()
             return result
         }
 
-        fun factory(bot: BotProfile, userColor: Color, botPlayer: BotPlayer): ViewModelProvider.Factory =
-            viewModelFactory { initializer { BotGameViewModel(bot, userColor, botPlayer) } }
+        fun factory(bot: BotProfile, userColor: Color, timeControl: TimeControl?, botPlayer: BotPlayer): ViewModelProvider.Factory =
+            viewModelFactory { initializer { BotGameViewModel(bot, userColor, timeControl, botPlayer) } }
     }
 }
+
+private fun monotonicMillis(): Long = System.nanoTime() / 1_000_000

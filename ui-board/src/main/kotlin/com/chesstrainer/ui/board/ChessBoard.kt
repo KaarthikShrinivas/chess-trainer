@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -35,6 +36,8 @@ private const val CAPTURE_RING_WIDTH = 0.08f
  * Stateless chess board. The caller owns the selection and reacts to taps.
  *
  * @param orientation colour shown at the bottom.
+ * @param lastMove highlighted, and animated when the position has just changed by this move.
+ * @param animationMs how long a moved piece takes to glide; 0 turns animation off.
  */
 @Composable
 fun ChessBoard(
@@ -47,7 +50,9 @@ fun ChessBoard(
     lastMove: Move? = null,
     theme: BoardTheme = BoardTheme.Default,
     showCoordinates: Boolean = true,
+    animationMs: Int = DEFAULT_MOVE_ANIMATION_MS,
 ) {
+    val animation = rememberMoveAnimation(position, lastMove, animationMs)
     val textMeasurer = rememberTextMeasurer()
     val piecePainters = rememberPiecePainters()
     val currentOnTap = rememberUpdatedState(onSquareTap)
@@ -67,7 +72,7 @@ fun ChessBoard(
         drawSquares(geometry, theme)
         drawHighlights(geometry, theme, position, selected, lastMove)
         if (showCoordinates) drawCoordinates(geometry, theme, textMeasurer)
-        drawPieces(geometry, position, piecePainters)
+        drawPieces(geometry, position, piecePainters, animation)
         drawLegalTargets(geometry, theme, position, legalTargets)
     }
 }
@@ -150,17 +155,29 @@ private fun DrawScope.drawCoordinates(geometry: BoardGeometry, theme: BoardTheme
     }
 }
 
+/** Draws resting pieces, then any gliding pieces on top so they pass over the others. */
 private fun DrawScope.drawPieces(
     geometry: BoardGeometry,
     position: Position,
     painters: Map<Piece, Painter>,
+    animation: MoveAnimationState,
 ) {
-    val cellSize = Size(geometry.cell, geometry.cell)
+    val isAnimating = animation.isRunning
     position.pieces().forEach { (square, piece) ->
-        val painter = painters[piece] ?: return@forEach
-        val topLeft = geometry.topLeft(square)
-        translate(topLeft.x, topLeft.y) {
-            with(painter) { draw(cellSize) }
-        }
+        if (isAnimating && square in animation.movingTo) return@forEach
+        drawPiece(painters[piece], geometry.topLeft(square), geometry.cell)
+    }
+    if (!isAnimating) return
+    val t = animation.progress()
+    animation.slides.forEach { slide ->
+        val topLeft = lerp(geometry.topLeft(slide.from), geometry.topLeft(slide.to), t)
+        drawPiece(painters[slide.piece], topLeft, geometry.cell)
+    }
+}
+
+private fun DrawScope.drawPiece(painter: Painter?, topLeft: Offset, cell: Float) {
+    if (painter == null) return
+    translate(topLeft.x, topLeft.y) {
+        with(painter) { draw(Size(cell, cell)) }
     }
 }

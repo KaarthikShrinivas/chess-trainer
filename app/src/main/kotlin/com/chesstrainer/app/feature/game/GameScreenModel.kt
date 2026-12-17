@@ -13,6 +13,7 @@ data class PlayerInfo(
     val subtitle: String? = null,
     val isToMove: Boolean = false,
     val isThinking: Boolean = false,
+    val clock: ClockDisplay? = null,
 )
 
 /** A button in the bar under the board. */

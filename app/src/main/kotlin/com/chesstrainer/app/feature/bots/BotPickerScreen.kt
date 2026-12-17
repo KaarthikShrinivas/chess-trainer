@@ -35,13 +35,17 @@ import com.chesstrainer.app.ui.components.fullScreen
 import com.chesstrainer.app.ui.theme.AppColors
 import com.chesstrainer.bots.BotCatalog
 import com.chesstrainer.bots.BotProfile
+import com.chesstrainer.core.clock.TimeControl
 import com.chesstrainer.core.model.Color as Side
 
-/** Choose a bot and a colour, then start the game. */
+/** Choose a bot, a colour and a time control, then start the game. */
 @Composable
-fun BotPickerScreen(onBack: () -> Unit, onPlay: (botId: String, userColor: Side) -> Unit) {
+fun BotPickerScreen(onBack: () -> Unit, onPlay: (botId: String, userColor: Side, timeControl: TimeControl?) -> Unit) {
     var selectedId by rememberSaveable { mutableStateOf(BotCatalog.all.first().id) }
     var colorChoice by rememberSaveable { mutableStateOf(ColorChoice.WHITE) }
+    // Saved as its id so it survives rotation; null means untimed.
+    var timeControlId by rememberSaveable { mutableStateOf<String?>(null) }
+    val timeControl = timeControlId?.let(TimeControl::parse)
 
     Column(Modifier.fullScreen()) {
         ScreenTopBar("Play bots", onBack = onBack)
@@ -53,9 +57,10 @@ fun BotPickerScreen(onBack: () -> Unit, onPlay: (botId: String, userColor: Side)
                 }
             }
         }
+        TimeControlSelector(timeControl, onSelect = { timeControlId = it?.id })
         ColorPicker(colorChoice) { colorChoice = it }
         Button(
-            onClick = { onPlay(selectedId, colorChoice.resolve()) },
+            onClick = { onPlay(selectedId, colorChoice.resolve(), timeControl) },
             modifier = Modifier
                 .padding(12.dp)
                 .fillMaxWidth()

@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -178,9 +179,31 @@ private fun PlayerBar(player: PlayerInfo) {
         }
         when {
             player.isThinking -> CircularProgressIndicator(Modifier.size(18.dp), color = AppColors.Accent, strokeWidth = 2.dp)
-            player.isToMove -> Box(Modifier.size(10.dp).background(AppColors.Accent, CircleShape))
+            player.isToMove && player.clock == null -> Box(Modifier.size(10.dp).background(AppColors.Accent, CircleShape))
         }
+        player.clock?.let { ClockBox(it, Modifier.padding(start = 10.dp)) }
     }
+}
+
+/** Clock on the right of a player bar: bright while running, red when low. */
+@Composable
+private fun ClockBox(clock: ClockDisplay, modifier: Modifier = Modifier) {
+    val background = when {
+        clock.isRunning && clock.isLow -> AppColors.Danger
+        clock.isRunning -> AppColors.TextPrimary
+        else -> AppColors.SurfaceRaised
+    }
+    val textColor = if (clock.isRunning && !clock.isLow) AppColors.Background else AppColors.TextPrimary
+    Text(
+        text = clock.text,
+        modifier = modifier
+            .background(background, RoundedCornerShape(6.dp))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        color = textColor,
+        fontSize = 20.sp,
+        fontWeight = FontWeight.Bold,
+        fontFamily = FontFamily.Monospace,
+    )
 }
 
 @Composable

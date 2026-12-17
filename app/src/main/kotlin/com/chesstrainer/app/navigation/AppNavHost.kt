@@ -37,6 +37,7 @@ import com.chesstrainer.app.feature.play.PlayScreen
 import com.chesstrainer.app.feature.profile.ProfileScreen
 import com.chesstrainer.app.ui.theme.AppColors
 import com.chesstrainer.bots.BotCatalog
+import com.chesstrainer.core.clock.TimeControl
 import com.chesstrainer.core.model.Color
 
 /** App shell: bottom menu on top-level tabs, full screen for the board and detail screens. */
@@ -72,7 +73,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 composable(Routes.BOTS) {
                     BotPickerScreen(
                         onBack = navController::popBackStack,
-                        onPlay = { botId, color -> navController.navigate(Routes.botGame(botId, color.name)) },
+                        onPlay = { botId, color, time -> navController.navigate(Routes.botGame(botId, color.name, time?.id)) },
                     )
                 }
                 composable(
@@ -80,6 +81,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     arguments = listOf(
                         navArgument(Routes.ARG_BOT_ID) { type = NavType.StringType },
                         navArgument(Routes.ARG_COLOR) { type = NavType.StringType },
+                        navArgument(Routes.ARG_TIME) { type = NavType.StringType },
                     ),
                 ) { entry -> BotGameRoute(entry.arguments, onBack = navController::popBackStack) }
                 composable(Routes.LEARN) { LearnScreen() }
@@ -102,12 +104,16 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
 private fun BotGameRoute(arguments: Bundle?, onBack: () -> Unit) {
     val bot = arguments?.getString(Routes.ARG_BOT_ID)?.let(BotCatalog::byId)
     val color = arguments?.getString(Routes.ARG_COLOR)?.let { name -> Color.entries.firstOrNull { it.name == name } }
-    if (bot == null || color == null) {
+    val timeArg = arguments?.getString(Routes.ARG_TIME)
+    val timeControl = timeArg?.takeUnless { it == Routes.UNTIMED }?.let(TimeControl::parse)
+    val timeIsValid = timeArg == Routes.UNTIMED || timeControl != null
+    if (bot == null || color == null || !timeIsValid) {
         LaunchedEffect(Unit) { onBack() }
         return
     }
     val container = LocalAppContainer.current
-    val viewModel: BotGameViewModel = viewModel(factory = BotGameViewModel.factory(bot, color, container.botPlayer))
+    val viewModel: BotGameViewModel =
+        viewModel(factory = BotGameViewModel.factory(bot, color, timeControl, container.botPlayer))
     BotGameScreen(viewModel, onBack)
 }
 

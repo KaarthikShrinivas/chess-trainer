@@ -15,7 +15,7 @@ import com.chesstrainer.app.feature.game.movePairs
 fun BotGameScreen(viewModel: BotGameViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     GameBoardLayout(
-        title = "vs ${state.bot.name}",
+        title = state.title(),
         model = state.toScreenModel(viewModel),
         callbacks = BoardCallbacks(viewModel::onSquareTap, viewModel::onPromotionChosen, viewModel::onPromotionCancelled),
         onBack = onBack,
@@ -35,19 +35,20 @@ private fun BotGameUiState.toScreenModel(viewModel: BotGameViewModel): GameScree
         subtitle = "About ${bot.rating} · ${bot.style.label}",
         isToMove = !game.isOver && game.position.sideToMove == botColor,
         isThinking = isBotThinking,
+        clock = clockFor(botColor),
     ),
-    bottomPlayer = PlayerInfo(name = "You", isToMove = isUsersTurn),
+    bottomPlayer = PlayerInfo(name = "You", isToMove = isUsersTurn, clock = clockFor(userColor)),
     actions = actions(viewModel),
 )
 
-private fun BotGameUiState.actions(viewModel: BotGameViewModel): List<GameAction> = when {
-    engineError != null -> listOf(GameAction("Retry", onClick = viewModel::retryEngine))
-    game.isOver -> listOf(
-        GameAction("Undo", enabled = canUndo, onClick = viewModel::undo),
-        GameAction("Rematch", onClick = viewModel::rematch),
-    )
-    else -> listOf(
-        GameAction("Undo", enabled = canUndo, onClick = viewModel::undo),
-        GameAction("Resign", onClick = viewModel::resign),
-    )
+/** "vs Mira · 3 | 2" for timed games, "vs Mira" otherwise. */
+private fun BotGameUiState.title(): String =
+    listOfNotNull("vs ${bot.name}", timeControl?.label).joinToString(" · ")
+
+/** Undo is offered only in untimed games, as in timed play takebacks would be unfair. */
+private fun BotGameUiState.actions(viewModel: BotGameViewModel): List<GameAction> {
+    if (engineError != null) return listOf(GameAction("Retry", onClick = viewModel::retryEngine))
+    val undo = GameAction("Undo", enabled = canUndo, onClick = viewModel::undo).takeUnless { isTimed }
+    val finish = if (game.isOver) GameAction("Rematch", onClick = viewModel::rematch) else GameAction("Resign", onClick = viewModel::resign)
+    return listOfNotNull(undo, finish)
 }

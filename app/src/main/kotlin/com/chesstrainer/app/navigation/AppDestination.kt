@@ -1,5 +1,6 @@
 package com.chesstrainer.app.navigation
 
+import android.net.Uri
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
@@ -20,9 +21,14 @@ object Routes {
 
     const val ARG_BOT_ID = "botId"
     const val ARG_COLOR = "color"
-    const val BOT_GAME = "botgame/{$ARG_BOT_ID}/{$ARG_COLOR}"
+    const val ARG_TIME = "time"
+    const val BOT_GAME = "botgame/{$ARG_BOT_ID}/{$ARG_COLOR}/{$ARG_TIME}"
 
-    fun botGame(botId: String, userColor: String): String = "botgame/$botId/$userColor"
+    /** Route value for an untimed game. */
+    const val UNTIMED = "none"
+
+    fun botGame(botId: String, userColor: String, timeControlId: String?): String =
+        "botgame/$botId/$userColor/${Uri.encode(timeControlId ?: UNTIMED)}"
 }
 
 /** Tabs in the bottom menu, in display order. */

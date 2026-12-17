@@ -56,7 +56,12 @@ class Game private constructor(
 
     fun resign(color: Color): Game = endManually(GameStatus.RESIGNATION, GameResult.winFor(color.opposite))
 
-    fun timeout(color: Color): Game = endManually(GameStatus.TIMEOUT, GameResult.winFor(color.opposite))
+    /** [color] ran out of time. It is a draw when the opponent has only a king left and so cannot win. */
+    fun timeout(color: Color): Game {
+        val opponentHasOnlyKing = position.pieces(color.opposite).all { it.second.type == PieceType.KING }
+        val result = if (opponentHasOnlyKing) GameResult.DRAW else GameResult.winFor(color.opposite)
+        return endManually(GameStatus.TIMEOUT, result)
+    }
 
     fun agreeDraw(): Game = endManually(GameStatus.DRAW_AGREED, GameResult.DRAW)
 

@@ -1,30 +1,49 @@
 package com.chesstrainer.app.feature.botgame
 
+import com.chesstrainer.app.feature.game.ClockDisplay
 import com.chesstrainer.app.feature.game.MoveInputState
+import com.chesstrainer.app.feature.game.clockDisplay
 import com.chesstrainer.app.feature.game.describeStatus
 import com.chesstrainer.bots.BotProfile
+import com.chesstrainer.core.clock.ChessClock
+import com.chesstrainer.core.clock.TimeControl
 import com.chesstrainer.core.game.Game
 import com.chesstrainer.core.game.GameResult
 import com.chesstrainer.core.model.Color
 
-/** State of a game against a bot. */
+/**
+ * State of a game against a bot.
+ *
+ * @property timeControl null for an untimed game.
+ * @property now time of the last clock reading, used to show remaining time.
+ */
 data class BotGameUiState(
     val bot: BotProfile,
     val userColor: Color,
+    val timeControl: TimeControl? = null,
     val game: Game = Game.new(),
     val input: MoveInputState = MoveInputState.Idle,
     val isBotThinking: Boolean = false,
     val engineError: String? = null,
+    val clock: ChessClock? = timeControl?.let(ChessClock::start),
+    val now: Long = 0,
 ) {
     val botColor: Color
         get() = userColor.opposite
 
+    val isTimed: Boolean
+        get() = clock != null
+
     val isUsersTurn: Boolean
         get() = !game.isOver && game.position.sideToMove == userColor
 
-    /** True when at least one of the user's own moves can be taken back. */
+    /** Takebacks are only allowed in untimed games, and only once the user has moved. */
     val canUndo: Boolean
-        get() = !isBotThinking && game.ply >= if (userColor == Color.WHITE) 1 else 2
+        get() = !isTimed && !isBotThinking && game.ply >= if (userColor == Color.WHITE) 1 else 2
+
+    /** Clock shown in a player bar, or null in untimed games. */
+    fun clockFor(color: Color): ClockDisplay? =
+        clock?.let { clockDisplay(it.remaining(color, now), isRunning = it.running == color) }
 
     val statusText: String
         get() = when {
