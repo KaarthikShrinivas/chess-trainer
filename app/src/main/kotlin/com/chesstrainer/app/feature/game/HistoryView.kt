@@ -47,10 +47,3 @@ fun Game.shownAt(view: HistoryView): ShownPosition {
     val shown = view.shownPly(ply)
     return ShownPosition(positionAt(shown), moves.getOrNull(shown - 1), shown, isLive = shown == ply)
 }
-
-/** Takes moves back until the game ends at [targetPly]; used to play on from an earlier position. */
-fun Game.truncatedTo(targetPly: Int): Game {
-    var result = this
-    while (result.ply > targetPly.coerceAtLeast(0)) result = result.undo()
-    return result
-}

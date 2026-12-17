@@ -41,6 +41,5 @@ class HistoryViewTest {
         assertEquals("e7e5", afterE5.lastMove?.toUci())
         assertFalse(afterE5.isLive)
         assertTrue(game.shownAt(HistoryView.LIVE).isLive)
-        assertEquals(1, game.truncatedTo(1).ply)
     }
 }

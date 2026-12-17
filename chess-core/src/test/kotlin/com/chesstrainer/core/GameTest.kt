@@ -8,6 +8,7 @@ import com.chesstrainer.core.model.Square
 import com.chesstrainer.core.position.Position
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -65,5 +66,16 @@ class GameTest {
     fun enPassantCaptureRemovesPawn() {
         val game = play("e4", "a6", "e5", "d5", "exd6")
         assertEquals(null, game.position.pieceAt(Square.parse("d5")!!))
+    }
+
+    @Test
+    fun atPlyCutsTheGameInOneStep() {
+        var game = Game.new()
+        listOf("e4", "e5", "Nf3").forEach { game = game.playSan(it)!! }
+        val cut = game.atPly(1)
+        assertEquals(listOf("e4"), cut.sanMoves)
+        assertEquals(game.positionAt(1), cut.position)
+        assertEquals(0, game.atPly(-5).ply)
+        assertSame(game, game.atPly(99))
     }
 }

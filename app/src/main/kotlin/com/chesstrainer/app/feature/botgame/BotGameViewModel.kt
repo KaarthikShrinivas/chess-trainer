@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.chesstrainer.app.feature.game.HistoryStep
+import com.chesstrainer.app.feature.game.formatClock
 import com.chesstrainer.app.feature.game.HistoryView
 import com.chesstrainer.app.feature.game.MoveInputOutcome
 import com.chesstrainer.app.feature.game.MoveInputReducer
@@ -213,16 +214,24 @@ class BotGameViewModel(
         tickerJob = null
     }
 
-    /** Refreshes the displayed time and ends the game when a flag falls. */
+    /**
+     * Ends the game when a flag falls; otherwise refreshes the clock, but only when the shown
+     * text changes (once a second, or every tenth under 20 s) to avoid needless redraws.
+     */
     private fun onTick() {
         val now = timeSource()
-        val flagged = _state.value.clock?.flagged(now)
-        if (flagged == null) {
-            _state.update { it.copy(now = now) }
+        val current = _state.value
+        val clock = current.clock ?: return
+        val flagged = clock.flagged(now)
+        if (flagged != null) {
+            cancelBotMove()
+            endGame { it.timeout(flagged) }
             return
         }
-        cancelBotMove()
-        endGame { it.timeout(flagged) }
+        val running = clock.running ?: return
+        if (formatClock(clock.remaining(running, now)) != formatClock(clock.remaining(running, current.now))) {
+            _state.update { it.copy(now = now) }
+        }
     }
 
     companion object {

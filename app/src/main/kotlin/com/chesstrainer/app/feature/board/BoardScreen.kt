@@ -31,11 +31,13 @@ fun BoardScreen(onBack: () -> Unit, viewModel: BoardViewModel = viewModel()) {
 }
 
 private fun BoardUiState.toScreenModel(viewModel: BoardViewModel): GameScreenModel {
+    // While browsing, moves are played from the shown position, so its side is the one to move.
+    val shown = game.shownAt(history)
+    val shownIsOver = shownGame.isOver
     fun player(color: Color) = PlayerInfo(
         name = if (color == Color.WHITE) "White" else "Black",
-        isToMove = !game.isOver && game.position.sideToMove == color,
+        isToMove = !shownIsOver && shown.position.sideToMove == color,
     )
-    val shown = game.shownAt(history)
     return GameScreenModel(
         position = shown.position,
         orientation = orientation,

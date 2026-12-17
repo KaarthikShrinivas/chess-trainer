@@ -29,6 +29,11 @@ class Position internal constructor(
 
     private val legalMovesCache: List<Move> by lazy { MoveGenerator.legalMoves(this) }
 
+    // Positions are immutable, so derived values are computed once. Equality and UI checks
+    // (animation, sounds, status) ask for these many times per position.
+    private val fen: String by lazy { Fen.write(this) }
+    private val sideToMoveInCheck: Boolean by lazy { computeInCheck(sideToMove) }
+
     // ---- Queries -------------------------------------------------------------------------------
 
     fun pieceAt(square: Square): Piece? = board[square.index]
@@ -42,7 +47,10 @@ class Position internal constructor(
     fun kingSquare(color: Color): Square? =
         Square.ALL.firstOrNull { board[it.index] == Piece(color, PieceType.KING) }
 
-    fun isInCheck(color: Color = sideToMove): Boolean {
+    fun isInCheck(color: Color = sideToMove): Boolean =
+        if (color == sideToMove) sideToMoveInCheck else computeInCheck(color)
+
+    private fun computeInCheck(color: Color): Boolean {
         val king = kingSquare(color) ?: return false
         return Attacks.isSquareAttacked(this, king, color.opposite)
     }
@@ -126,7 +134,7 @@ class Position internal constructor(
 
     // ---- Identity ------------------------------------------------------------------------------
 
-    fun toFen(): String = Fen.write(this)
+    fun toFen(): String = fen
 
     /**
      * Key for repetition detection: placement, side, castling, and the en passant square
@@ -142,9 +150,9 @@ class Position internal constructor(
         ).joinToString(" ")
     }
 
-    override fun equals(other: Any?): Boolean = other is Position && other.toFen() == toFen()
+    override fun equals(other: Any?): Boolean = this === other || (other is Position && other.fen == fen)
 
-    override fun hashCode(): Int = toFen().hashCode()
+    override fun hashCode(): Int = fen.hashCode()
 
     override fun toString(): String = toFen()
 

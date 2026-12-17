@@ -48,6 +48,16 @@ class Game private constructor(
     /** Plays a SAN move; returns null when it is not legal here. */
     fun playSan(san: String): Game? = San.parse(position, san)?.let { play(it) }
 
+    /**
+     * The game as it was after [targetPly] moves (clamped to 0..ply), in one step.
+     * Used to play on from an earlier position.
+     */
+    fun atPly(targetPly: Int): Game {
+        val keep = targetPly.coerceIn(0, ply)
+        if (keep == ply) return this
+        return Game(startPosition, positions.take(keep + 1), moves.take(keep), sanMoves.take(keep), null)
+    }
+
     /** Takes back the last move; returns this game when there is nothing to undo. */
     fun undo(): Game {
         if (moves.isEmpty()) return this
