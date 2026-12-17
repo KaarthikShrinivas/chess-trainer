@@ -16,6 +16,7 @@ Design doc: https://claude.ai/artifact/AdESdS3QcVQhvFok93EbBC
 | `bots`: 9 bots (250 to 3000), 3 styles, play vs bot screen | Done (ratings approximate) |
 | Board feel: last-move highlight, pieces glide on moves, undo and history jumps | Done |
 | Move history: arrows (hold to jump to start/end), tap a move to view it | Done |
+| Sounds: move, capture, castle, check, promote, game end; on/off in More | Done |
 | Time controls: Bullet, Blitz, Rapid (with increment) or no timer; clocks, loss on time | Done |
 | Game review, import, play style profile | Planned |
 
@@ -56,4 +57,5 @@ See `docs/screenshots/`.
 GPL v3 (see `LICENSE`), matching Stockfish 19, which the app bundles (source: https://github.com/official-stockfish/Stockfish, tag sf_19).
 
 Chess pieces: "cburnett" set by Colin M.L. Burnett, GPLv2 or later, as distributed by lichess.org.
+Sounds: original, synthesised by `scripts/generate-sounds.py` (GPL v3).
 This app is not affiliated with Chess.com or Lichess.

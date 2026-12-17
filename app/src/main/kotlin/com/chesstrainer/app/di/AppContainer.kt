@@ -4,6 +4,9 @@ import android.content.Context
 import com.chesstrainer.app.BuildConfig
 import com.chesstrainer.app.engine.EngineFactory
 import com.chesstrainer.app.engine.StockfishInstaller
+import com.chesstrainer.app.sound.SoundPlayer
+import com.chesstrainer.app.sound.SoundPoolPlayer
+import com.chesstrainer.app.sound.SoundSettings
 import com.chesstrainer.bots.BotPlayer
 import com.chesstrainer.engine.ChessEngine
 
@@ -20,4 +23,8 @@ class AppContainer(context: Context) {
     }
 
     val botPlayer: BotPlayer by lazy { BotPlayer(engine) }
+
+    val soundSettings: SoundSettings by lazy { SoundSettings(appContext) }
+
+    val soundPlayer: SoundPlayer by lazy { SoundPoolPlayer(appContext, soundSettings) }
 }

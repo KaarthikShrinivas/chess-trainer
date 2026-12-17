@@ -65,6 +65,7 @@ class BoardCallbacks(
  */
 @Composable
 fun GameBoardLayout(title: String, model: GameScreenModel, callbacks: BoardCallbacks, onBack: () -> Unit) {
+    GameSoundEffect(model)
     Column(Modifier.fullScreen()) {
         ScreenTopBar(title, onBack = onBack)
         BoxWithConstraints(Modifier.fillMaxSize()) {

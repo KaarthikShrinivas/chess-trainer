@@ -15,8 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -25,10 +26,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.chesstrainer.app.di.LocalAppContainer
+import com.chesstrainer.app.feature.board.BoardScreen
 import com.chesstrainer.app.feature.botgame.BotGameScreen
 import com.chesstrainer.app.feature.botgame.BotGameViewModel
 import com.chesstrainer.app.feature.bots.BotPickerScreen
-import com.chesstrainer.app.feature.board.BoardScreen
 import com.chesstrainer.app.feature.home.HomeScreen
 import com.chesstrainer.app.feature.learn.LearnScreen
 import com.chesstrainer.app.feature.more.AboutScreen
@@ -86,7 +87,11 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 ) { entry -> BotGameRoute(entry.arguments, onBack = navController::popBackStack) }
                 composable(Routes.LEARN) { LearnScreen() }
                 composable(Routes.MORE) {
+                    val soundSettings = LocalAppContainer.current.soundSettings
+                    val soundsEnabled by soundSettings.enabled.collectAsStateWithLifecycle()
                     MoreScreen(
+                        soundsEnabled = soundsEnabled,
+                        onSoundsChanged = soundSettings::setEnabled,
                         onOpenProfile = { navController.navigate(Routes.PROFILE) },
                         onOpenAbout = { navController.navigate(Routes.ABOUT) },
                     )

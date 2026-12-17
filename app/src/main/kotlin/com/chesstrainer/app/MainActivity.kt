@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import com.chesstrainer.app.di.LocalAppContainer
 import com.chesstrainer.app.navigation.AppNavHost
+import com.chesstrainer.app.sound.LocalSoundPlayer
 import com.chesstrainer.app.ui.theme.ChessTrainerTheme
 
 class MainActivity : ComponentActivity() {
@@ -21,7 +22,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val container = (application as ChessTrainerApp).container
-            CompositionLocalProvider(LocalAppContainer provides container) {
+            CompositionLocalProvider(
+                LocalAppContainer provides container,
+                LocalSoundPlayer provides container.soundPlayer,
+            ) {
                 ChessTrainerTheme {
                     AppNavHost()
                 }

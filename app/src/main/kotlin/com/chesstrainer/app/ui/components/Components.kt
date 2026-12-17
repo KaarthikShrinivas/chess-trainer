@@ -16,6 +16,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -113,6 +115,29 @@ fun MenuRow(
         if (!enabled) {
             Text("Coming soon", color = AppColors.TextSecondary, fontSize = 12.sp)
         }
+    }
+}
+
+/** Menu row with an on/off switch; the whole row toggles. */
+@Composable
+fun SwitchRow(icon: ImageVector, title: String, subtitle: String?, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(24.dp))
+        Column(Modifier.padding(start = 16.dp).weight(1f)) {
+            Text(title, color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+            subtitle?.let { Text(it, color = AppColors.TextSecondary, fontSize = 13.sp) }
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(checkedTrackColor = AppColors.Accent, checkedThumbColor = AppColors.OnAccent),
+        )
     }
 }
 
