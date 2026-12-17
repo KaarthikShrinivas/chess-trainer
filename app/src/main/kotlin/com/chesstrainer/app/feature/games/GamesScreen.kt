@@ -1,0 +1,114 @@
+package com.chesstrainer.app.feature.games
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.chesstrainer.app.ui.components.InitialAvatar
+import com.chesstrainer.app.ui.components.ScreenTopBar
+import com.chesstrainer.app.ui.components.fullScreen
+import com.chesstrainer.app.ui.theme.AppColors
+import com.chesstrainer.core.clock.TimeControl
+import com.chesstrainer.core.game.GameResult
+import com.chesstrainer.gamestore.StoredGame
+import java.text.DateFormat
+import java.util.Date
+
+/** Outcome of a saved game from the user's side. */
+enum class Outcome(val label: String, val color: Color) {
+    WON("Won", Color(0xFF7DB43A)),
+    LOST("Lost", Color(0xFFD9413B)),
+    DRAW("Draw", Color(0xFFA7B0B8)),
+    UNFINISHED("-", Color(0xFFA7B0B8)),
+}
+
+fun StoredGame.outcome(): Outcome {
+    val user = info.userColor
+    return when {
+        result == GameResult.DRAW -> Outcome.DRAW
+        result == GameResult.UNKNOWN || user == null -> Outcome.UNFINISHED
+        result == GameResult.winFor(user) -> Outcome.WON
+        else -> Outcome.LOST
+    }
+}
+
+/** Saved games, newest first. Tap one to review it. */
+@Composable
+fun GamesScreen(viewModel: GamesViewModel, onBack: () -> Unit, onOpenGame: (id: String) -> Unit) {
+    val games by viewModel.games.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.refresh() }
+    Column(Modifier.fullScreen()) {
+        ScreenTopBar("Game review", onBack = onBack)
+        val list = games
+        when {
+            list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = AppColors.Accent)
+            }
+            list.isEmpty() -> Text(
+                "No games yet. Finished games against bots are saved here for review.",
+                color = AppColors.TextSecondary,
+                modifier = Modifier.padding(16.dp),
+            )
+            else -> LazyColumn {
+                item {
+                    Text(
+                        "Your last ${viewModel.capacity} games are kept; older ones are removed automatically.",
+                        color = AppColors.TextSecondary,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
+                items(list, key = { it.id }) { game -> GameRow(game) { onOpenGame(game.id) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GameRow(game: StoredGame, onClick: () -> Unit) {
+    val opponent = if (game.info.userColor == com.chesstrainer.core.model.Color.BLACK) game.info.white else game.info.black
+    val outcome = game.outcome()
+    val details = listOfNotNull(
+        game.termination.takeIf { it.isNotBlank() },
+        game.info.timeControl?.let(TimeControl::parse)?.label ?: "No timer",
+        DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(game.savedAtMillis)),
+    ).joinToString(" · ")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .background(AppColors.Surface, RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        InitialAvatar(opponent, size = 40.dp)
+        Column(Modifier.padding(start = 12.dp).weight(1f)) {
+            Text("vs $opponent", color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+            Text(details, color = AppColors.TextSecondary, fontSize = 12.sp)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(outcome.label, color = outcome.color, fontWeight = FontWeight.Bold)
+            Text(if (game.hasReview) "Reviewed" else "Not reviewed", color = AppColors.TextSecondary, fontSize = 11.sp)
+        }
+    }
+}

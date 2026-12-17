@@ -75,3 +75,16 @@ private fun winnerText(result: GameResult): String = when (result) {
     GameResult.DRAW -> "Draw"
     GameResult.UNKNOWN -> ""
 }
+
+/** Short reason a game ended, saved with the game, e.g. "Checkmate". */
+fun terminationLabel(status: GameStatus): String = when (status) {
+    GameStatus.ONGOING -> "Unfinished"
+    GameStatus.CHECKMATE -> "Checkmate"
+    GameStatus.STALEMATE -> "Stalemate"
+    GameStatus.INSUFFICIENT_MATERIAL -> "Insufficient material"
+    GameStatus.FIFTY_MOVE_RULE -> "50-move rule"
+    GameStatus.THREEFOLD_REPETITION -> "Repetition"
+    GameStatus.RESIGNATION -> "Resignation"
+    GameStatus.TIMEOUT -> "Time out"
+    GameStatus.DRAW_AGREED -> "Draw agreed"
+}

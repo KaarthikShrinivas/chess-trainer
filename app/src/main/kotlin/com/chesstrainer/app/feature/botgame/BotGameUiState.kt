@@ -30,6 +30,8 @@ data class BotGameUiState(
     val clock: ChessClock? = timeControl?.let(ChessClock::start),
     val now: Long = 0,
     val history: HistoryView = HistoryView.LIVE,
+    /** Id of this game in the saved games, once it has ended and been saved. */
+    val savedGameId: String? = null,
 ) {
     val botColor: Color
         get() = userColor.opposite

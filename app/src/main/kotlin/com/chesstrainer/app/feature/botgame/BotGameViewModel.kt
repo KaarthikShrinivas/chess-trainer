@@ -9,6 +9,8 @@ import com.chesstrainer.app.feature.game.HistoryStep
 import com.chesstrainer.app.feature.game.formatClock
 import com.chesstrainer.app.feature.game.HistoryView
 import com.chesstrainer.app.feature.game.MoveInputOutcome
+import com.chesstrainer.app.feature.game.terminationLabel
+import com.chesstrainer.app.feature.games.FinishedGameSaver
 import com.chesstrainer.app.feature.game.MoveInputReducer
 import com.chesstrainer.app.feature.game.MoveInputState
 import com.chesstrainer.bots.BotPlayer
@@ -19,6 +21,7 @@ import com.chesstrainer.core.model.Color
 import com.chesstrainer.core.model.Move
 import com.chesstrainer.core.model.PieceType
 import com.chesstrainer.core.model.Square
+import com.chesstrainer.gamestore.GameInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +39,7 @@ import kotlinx.coroutines.withContext
  * A game against a bot. The bot replies automatically after each user move.
  *
  * @param timeControl null for an untimed game.
+ * @param saver stores each finished game so it can be reviewed later.
  * @param timeSource monotonic milliseconds; injectable so tests can control the clock.
  */
 class BotGameViewModel(
@@ -43,6 +47,7 @@ class BotGameViewModel(
     userColor: Color,
     timeControl: TimeControl?,
     private val botPlayer: BotPlayer,
+    private val saver: FinishedGameSaver = FinishedGameSaver.NONE,
     private val engineDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val timeSource: () -> Long = ::monotonicMillis,
 ) : ViewModel() {
@@ -52,6 +57,9 @@ class BotGameViewModel(
 
     private var botJob: Job? = null
     private var tickerJob: Job? = null
+
+    /** The finished game already handed to [saver], so each game is saved once. */
+    private var lastSavedGame: Game? = null
 
     init {
         startNewGame()
@@ -102,7 +110,12 @@ class BotGameViewModel(
         if (!_state.value.canUndo) return
         cancelBotMove()
         _state.update {
-            it.copy(game = undoToUsersTurn(it.game, it.userColor), input = MoveInputState.Idle, history = HistoryView.LIVE)
+            it.copy(
+                game = undoToUsersTurn(it.game, it.userColor),
+                input = MoveInputState.Idle,
+                history = HistoryView.LIVE,
+                savedGameId = null,
+            )
         }
         requestBotMoveIfDue()
     }
@@ -150,7 +163,12 @@ class BotGameViewModel(
             val clock = it.clock?.afterMove(mover = it.game.position.sideToMove, now = now)
             it.copy(game = game, clock = if (game.isOver) clock?.stop(now) else clock, now = now, input = MoveInputState.Idle)
         }
-        if (_state.value.game.isOver) stopTicker() else ensureTicker()
+        if (_state.value.game.isOver) {
+            stopTicker()
+            saveIfFinished()
+        } else {
+            ensureTicker()
+        }
     }
 
     /** Ends the game through [end] (resign, timeout) and freezes the clock. */
@@ -158,6 +176,25 @@ class BotGameViewModel(
         val now = timeSource()
         stopTicker()
         _state.update { it.copy(game = end(it.game), clock = it.clock?.stop(now), now = now, input = MoveInputState.Idle) }
+        saveIfFinished()
+    }
+
+    /** Saves a finished game once, then records its id so the screen can offer a review. */
+    private fun saveIfFinished() {
+        val current = _state.value
+        val game = current.game
+        if (!game.isOver || lastSavedGame === game) return
+        lastSavedGame = game
+        viewModelScope.launch {
+            val id = saver.save(game, gameInfo(current), terminationLabel(game.status))
+            _state.update { if (it.game === game) it.copy(savedGameId = id) else it }
+        }
+    }
+
+    private fun gameInfo(state: BotGameUiState): GameInfo {
+        val you = "You"
+        val (white, black) = if (state.userColor == Color.WHITE) you to state.bot.name else state.bot.name to you
+        return GameInfo(white = white, black = black, userColor = state.userColor, timeControl = state.timeControl?.id)
     }
 
     // ---- Bot -----------------------------------------------------------------------------------
@@ -263,8 +300,14 @@ class BotGameViewModel(
             return result
         }
 
-        fun factory(bot: BotProfile, userColor: Color, timeControl: TimeControl?, botPlayer: BotPlayer): ViewModelProvider.Factory =
-            viewModelFactory { initializer { BotGameViewModel(bot, userColor, timeControl, botPlayer) } }
+        fun factory(
+            bot: BotProfile,
+            userColor: Color,
+            timeControl: TimeControl?,
+            botPlayer: BotPlayer,
+            saver: FinishedGameSaver,
+        ): ViewModelProvider.Factory =
+            viewModelFactory { initializer { BotGameViewModel(bot, userColor, timeControl, botPlayer, saver) } }
     }
 }
 

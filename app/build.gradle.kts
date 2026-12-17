@@ -62,6 +62,8 @@ dependencies {
     implementation(project(":ui-board"))
     implementation(project(":engine"))
     implementation(project(":bots"))
+    implementation(project(":gamestore"))
+    implementation(project(":review"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

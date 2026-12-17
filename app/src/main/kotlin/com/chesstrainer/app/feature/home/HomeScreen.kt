@@ -34,7 +34,7 @@ import com.chesstrainer.app.ui.theme.AppColors
 
 /** Home: profile header, the main play button, and shortcuts to training features. */
 @Composable
-fun HomeScreen(onOpenProfile: () -> Unit, onOpenBots: () -> Unit, onOpenBoard: () -> Unit) {
+fun HomeScreen(onOpenProfile: () -> Unit, onOpenBots: () -> Unit, onOpenBoard: () -> Unit, onOpenGames: () -> Unit) {
     val profile = LocalProfile.current
     Column(Modifier.tabScreen().verticalScroll(rememberScrollState())) {
         Row(
@@ -66,7 +66,7 @@ fun HomeScreen(onOpenProfile: () -> Unit, onOpenBots: () -> Unit, onOpenBoard: (
         SectionTitle("TRAIN")
         AppCard {
             MenuRow(Icons.Filled.Edit, "Analysis board", "Move both sides freely", onClick = onOpenBoard)
-            MenuRow(Icons.Filled.Search, "Game review", "Find your mistakes and best moves", enabled = false)
+            MenuRow(Icons.Filled.Search, "Game review", "Find your mistakes and best moves", onClick = onOpenGames)
             MenuRow(Icons.Filled.Add, "Import games", "PGN file or chess.com username", enabled = false)
         }
 

@@ -14,11 +14,11 @@ import com.chesstrainer.core.position.MaterialBalance
 
 /** Play against a bot. */
 @Composable
-fun BotGameScreen(viewModel: BotGameViewModel, onBack: () -> Unit) {
+fun BotGameScreen(viewModel: BotGameViewModel, onBack: () -> Unit, onOpenReview: (gameId: String) -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     GameBoardLayout(
         title = state.title(),
-        model = state.toScreenModel(viewModel),
+        model = state.toScreenModel(viewModel, onOpenReview),
         callbacks = BoardCallbacks(
             onSquareTap = viewModel::onSquareTap,
             onPromotionChosen = viewModel::onPromotionChosen,
@@ -30,7 +30,7 @@ fun BotGameScreen(viewModel: BotGameViewModel, onBack: () -> Unit) {
     )
 }
 
-private fun BotGameUiState.toScreenModel(viewModel: BotGameViewModel): GameScreenModel {
+private fun BotGameUiState.toScreenModel(viewModel: BotGameViewModel, onOpenReview: (String) -> Unit): GameScreenModel {
     val shown = game.shownAt(history)
     val material = MaterialBalance.of(shown.position)
     return GameScreenModel(
@@ -56,7 +56,7 @@ private fun BotGameUiState.toScreenModel(viewModel: BotGameViewModel): GameScree
             clock = clockFor(userColor),
             captured = CapturedInfo.of(material, userColor),
         ),
-        actions = actions(viewModel),
+        actions = actions(viewModel, onOpenReview),
     )
 }
 
@@ -64,10 +64,18 @@ private fun BotGameUiState.toScreenModel(viewModel: BotGameViewModel): GameScree
 private fun BotGameUiState.title(): String =
     listOfNotNull("vs ${bot.name}", timeControl?.label).joinToString(" · ")
 
-/** Undo is offered only in untimed games, as in timed play takebacks would be unfair. */
-private fun BotGameUiState.actions(viewModel: BotGameViewModel): List<GameAction> {
+/**
+ * Undo is offered only in untimed games, as in timed play takebacks would be unfair.
+ * A finished game offers its review once it has been saved.
+ */
+private fun BotGameUiState.actions(viewModel: BotGameViewModel, onOpenReview: (String) -> Unit): List<GameAction> {
     if (engineError != null) return listOf(GameAction("Retry", onClick = viewModel::retryEngine))
     val undo = GameAction("Undo", enabled = canUndo, onClick = viewModel::undo).takeUnless { isTimed }
-    val finish = if (game.isOver) GameAction("Rematch", onClick = viewModel::rematch) else GameAction("Resign", onClick = viewModel::resign)
-    return listOfNotNull(undo, finish)
+    if (!game.isOver) return listOfNotNull(undo, GameAction("Resign", onClick = viewModel::resign))
+    val reviewId = savedGameId
+    return listOfNotNull(
+        GameAction("Review", enabled = reviewId != null) { reviewId?.let(onOpenReview) },
+        GameAction("Rematch", onClick = viewModel::rematch),
+        undo,
+    )
 }

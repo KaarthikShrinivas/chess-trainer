@@ -39,6 +39,8 @@ private const val CAPTURE_RING_WIDTH = 0.08f
  * @param lastMove squares highlighted as the last move.
  * @param animationMs how long pieces take to glide to a new position (a move, undo or history
  *   jump); 0 turns animation off.
+ * @param arrows drawn over the pieces, e.g. the engine's best move in a review.
+ * @param badge a mark on one square, e.g. the class of the last move in a review.
  */
 @Composable
 fun ChessBoard(
@@ -52,6 +54,8 @@ fun ChessBoard(
     theme: BoardTheme = BoardTheme.Default,
     showCoordinates: Boolean = true,
     animationMs: Int = DEFAULT_MOVE_ANIMATION_MS,
+    arrows: List<BoardArrow> = emptyList(),
+    badge: SquareBadge? = null,
 ) {
     val animation = rememberMoveAnimation(position, animationMs)
     val textMeasurer = rememberTextMeasurer()
@@ -75,6 +79,8 @@ fun ChessBoard(
         if (showCoordinates) drawCoordinates(geometry, theme, textMeasurer)
         drawPieces(geometry, position, piecePainters, animation)
         drawLegalTargets(geometry, theme, position, legalTargets)
+        arrows.forEach { drawArrow(geometry.center(it.from), geometry.center(it.to), geometry.cell, it.color) }
+        badge?.let { drawBadge(geometry.topLeft(it.square), geometry.cell, it, textMeasurer) }
     }
 }
 

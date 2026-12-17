@@ -19,7 +19,9 @@ Design doc: https://claude.ai/artifact/AdESdS3QcVQhvFok93EbBC
 | Captured pieces and material lead (+N) in player bars | Done |
 | Sounds: move, capture, castle, check, promote, game end; on/off in More | Done |
 | Time controls: Bullet, Blitz, Rapid (with increment) or no timer; clocks, loss on time | Done |
-| Game review, import, play style profile | Planned |
+| Game review: accuracy, move classes (Brilliant to Blunder), eval bar and graph, best-move arrow, opening name | Done |
+| Saved games: newest 100 kept on the phone (with their reviews); older ones deleted automatically | Done |
+| Import, play style profile | Planned |
 
 ## Modules
 
@@ -29,6 +31,8 @@ ui-board/    Reusable Compose chess board (Android library)
 chess-core/  Pure Kotlin chess rules, no Android dependencies
 engine/      UCI client for Stockfish (pure Kotlin/JVM)
 bots/        Bot profiles and move selection on top of the engine (pure Kotlin/JVM)
+gamestore/   Saved games as PGN files, capped at the newest 100 (pure Kotlin/JVM)
+review/      Game analysis: win chance, accuracy, move classes, opening book (pure Kotlin/JVM)
 scripts/     build-stockfish.sh: rebuilds the bundled Stockfish binaries from source
 ```
 
@@ -58,5 +62,7 @@ See `docs/screenshots/`.
 GPL v3 (see `LICENSE`), matching Stockfish 19, which the app bundles (source: https://github.com/official-stockfish/Stockfish, tag sf_19).
 
 Chess pieces: "cburnett" set by Colin M.L. Burnett, GPLv2 or later, as distributed by lichess.org.
+Opening names: lichess-org/chess-openings (CC0), bundled in `review/src/main/resources/openings.tsv`.
+Move classes and accuracy use the app's own thresholds (win-chance based), not Chess.com's formulas.
 Sounds: original, synthesised by `scripts/generate-sounds.py` (GPL v3).
 This app is not affiliated with Chess.com or Lichess.

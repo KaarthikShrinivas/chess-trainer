@@ -1,6 +1,7 @@
 package com.chesstrainer.app.feature.botgame
 
 import com.chesstrainer.app.feature.game.HistoryStep
+import com.chesstrainer.app.feature.games.FinishedGameSaver
 import com.chesstrainer.bots.BotCatalog
 import com.chesstrainer.bots.BotMoveSelector
 import com.chesstrainer.bots.BotPlayer
@@ -64,11 +65,15 @@ class BotGameViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
+    private val savedGames = mutableListOf<String>()
+    private val saver = FinishedGameSaver { _, _, termination -> savedGames += termination; "id-${savedGames.size}" }
+
     private fun viewModel(userColor: Color, timeControl: TimeControl? = null) = BotGameViewModel(
         bot = strongestBot,
         userColor = userColor,
         timeControl = timeControl,
         botPlayer = BotPlayer(engine, BotMoveSelector(Random(0))),
+        saver = saver,
         engineDispatcher = dispatcher,
         timeSource = { dispatcher.scheduler.currentTime },
     )
@@ -198,5 +203,18 @@ class BotGameViewModelTest {
         assertEquals(0, vm.state.value.history.shownPly(vm.state.value.game.ply))
         vm.onHistoryStep(HistoryStep.LAST)
         assertFalse(vm.state.value.isViewingHistory)
+    }
+
+    @Test
+    fun finishedGameIsSavedOnceAndOffersReview() = runTest(dispatcher) {
+        val vm = viewModel(Color.WHITE)
+        advanceUntilIdle()
+        vm.resign()
+        advanceUntilIdle()
+        assertEquals(listOf("Resignation"), savedGames)
+        assertEquals("id-1", vm.state.value.savedGameId)
+        vm.resign() // already over: nothing new is saved
+        advanceUntilIdle()
+        assertEquals(1, savedGames.size)
     }
 }

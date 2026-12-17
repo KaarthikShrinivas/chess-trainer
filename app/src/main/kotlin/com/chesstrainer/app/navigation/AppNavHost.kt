@@ -30,12 +30,16 @@ import com.chesstrainer.app.feature.board.BoardScreen
 import com.chesstrainer.app.feature.botgame.BotGameScreen
 import com.chesstrainer.app.feature.botgame.BotGameViewModel
 import com.chesstrainer.app.feature.bots.BotPickerScreen
+import com.chesstrainer.app.feature.games.GamesScreen
+import com.chesstrainer.app.feature.games.GamesViewModel
 import com.chesstrainer.app.feature.home.HomeScreen
 import com.chesstrainer.app.feature.learn.LearnScreen
 import com.chesstrainer.app.feature.more.AboutScreen
 import com.chesstrainer.app.feature.more.MoreScreen
 import com.chesstrainer.app.feature.play.PlayScreen
 import com.chesstrainer.app.feature.profile.ProfileScreen
+import com.chesstrainer.app.feature.review.ReviewScreen
+import com.chesstrainer.app.feature.review.ReviewViewModel
 import com.chesstrainer.app.ui.theme.AppColors
 import com.chesstrainer.bots.BotCatalog
 import com.chesstrainer.core.clock.TimeControl
@@ -63,8 +67,21 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                         onOpenProfile = { navController.navigate(Routes.PROFILE) },
                         onOpenBots = { navController.navigate(Routes.BOTS) },
                         onOpenBoard = { navController.navigate(Routes.BOARD) },
+                        onOpenGames = { navController.navigate(Routes.GAMES) },
                     )
                 }
+                composable(Routes.GAMES) {
+                    val container = LocalAppContainer.current
+                    GamesScreen(
+                        viewModel = viewModel(factory = GamesViewModel.factory(container.gameStore)),
+                        onBack = navController::popBackStack,
+                        onOpenGame = { id -> navController.navigate(Routes.review(id)) },
+                    )
+                }
+                composable(
+                    route = Routes.REVIEW,
+                    arguments = listOf(navArgument(Routes.ARG_GAME_ID) { type = NavType.StringType }),
+                ) { entry -> ReviewRoute(entry.arguments, onBack = navController::popBackStack) }
                 composable(Routes.PLAY) {
                     PlayScreen(
                         onOpenBots = { navController.navigate(Routes.BOTS) },
@@ -84,7 +101,13 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                         navArgument(Routes.ARG_COLOR) { type = NavType.StringType },
                         navArgument(Routes.ARG_TIME) { type = NavType.StringType },
                     ),
-                ) { entry -> BotGameRoute(entry.arguments, onBack = navController::popBackStack) }
+                ) { entry ->
+                    BotGameRoute(
+                        arguments = entry.arguments,
+                        onBack = navController::popBackStack,
+                        onOpenReview = { id -> navController.navigate(Routes.review(id)) },
+                    )
+                }
                 composable(Routes.LEARN) { LearnScreen() }
                 composable(Routes.MORE) {
                     val soundSettings = LocalAppContainer.current.soundSettings
@@ -106,7 +129,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
 
 /** Resolves navigation arguments into a bot game; unknown arguments fall back to going back. */
 @Composable
-private fun BotGameRoute(arguments: Bundle?, onBack: () -> Unit) {
+private fun BotGameRoute(arguments: Bundle?, onBack: () -> Unit, onOpenReview: (String) -> Unit) {
     val bot = arguments?.getString(Routes.ARG_BOT_ID)?.let(BotCatalog::byId)
     val color = arguments?.getString(Routes.ARG_COLOR)?.let { name -> Color.entries.firstOrNull { it.name == name } }
     val timeArg = arguments?.getString(Routes.ARG_TIME)
@@ -118,8 +141,22 @@ private fun BotGameRoute(arguments: Bundle?, onBack: () -> Unit) {
     }
     val container = LocalAppContainer.current
     val viewModel: BotGameViewModel =
-        viewModel(factory = BotGameViewModel.factory(bot, color, timeControl, container.botPlayer))
-    BotGameScreen(viewModel, onBack)
+        viewModel(factory = BotGameViewModel.factory(bot, color, timeControl, container.botPlayer, container.gameSaver))
+    BotGameScreen(viewModel, onBack, onOpenReview)
+}
+
+@Composable
+private fun ReviewRoute(arguments: Bundle?, onBack: () -> Unit) {
+    val gameId = arguments?.getString(Routes.ARG_GAME_ID)
+    if (gameId == null) {
+        LaunchedEffect(Unit) { onBack() }
+        return
+    }
+    val container = LocalAppContainer.current
+    val viewModel: ReviewViewModel = viewModel(
+        factory = ReviewViewModel.factory(gameId, container.gameStore, container.gameAnalyzer) { container.openingBook },
+    )
+    ReviewScreen(viewModel, onBack)
 }
 
 @Composable

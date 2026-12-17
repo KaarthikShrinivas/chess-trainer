@@ -1,14 +1,22 @@
 package com.chesstrainer.app.di
 
 import android.content.Context
+import android.util.Log
 import com.chesstrainer.app.BuildConfig
 import com.chesstrainer.app.engine.EngineFactory
 import com.chesstrainer.app.engine.StockfishInstaller
+import com.chesstrainer.app.feature.games.FinishedGameSaver
 import com.chesstrainer.app.sound.SoundPlayer
 import com.chesstrainer.app.sound.SoundPoolPlayer
 import com.chesstrainer.app.sound.SoundSettings
 import com.chesstrainer.bots.BotPlayer
 import com.chesstrainer.engine.ChessEngine
+import com.chesstrainer.gamestore.GameStore
+import com.chesstrainer.review.GameAnalyzer
+import com.chesstrainer.review.OpeningBook
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * Manual dependency container: one instance per app process.
@@ -24,7 +32,28 @@ class AppContainer(context: Context) {
 
     val botPlayer: BotPlayer by lazy { BotPlayer(engine) }
 
+    /** Newest saved games and their reviews, in app storage. */
+    val gameStore: GameStore by lazy { GameStore(File(appContext.filesDir, GAMES_DIRECTORY)) }
+
+    /** Loads the opening names on first use; access it off the main thread. */
+    val openingBook: OpeningBook by lazy { OpeningBook.loadBundled() }
+
+    val gameAnalyzer: GameAnalyzer by lazy { GameAnalyzer(engine) }
+
+    val gameSaver: FinishedGameSaver = FinishedGameSaver { game, info, termination ->
+        withContext(Dispatchers.IO) {
+            runCatching { gameStore.save(game, info, termination).id }
+                .onFailure { Log.w(TAG, "Could not save game", it) }
+                .getOrNull()
+        }
+    }
+
     val soundSettings: SoundSettings by lazy { SoundSettings(appContext) }
 
     val soundPlayer: SoundPlayer by lazy { SoundPoolPlayer(appContext, soundSettings) }
+
+    private companion object {
+        const val TAG = "AppContainer"
+        const val GAMES_DIRECTORY = "games"
+    }
 }

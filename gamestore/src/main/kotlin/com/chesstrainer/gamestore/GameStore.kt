@@ -1,0 +1,185 @@
+package com.chesstrainer.gamestore
+
+import com.chesstrainer.core.game.Game
+import com.chesstrainer.core.game.GameResult
+import com.chesstrainer.core.model.Color
+import com.chesstrainer.core.notation.Pgn
+import java.io.File
+import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+
+/** Details saved with a game, beyond its moves. */
+data class GameInfo(
+    val white: String,
+    val black: String,
+    /** Side the user played, or null when the user played both (analysis board). */
+    val userColor: Color?,
+    /** e.g. "180+2"; null when untimed. */
+    val timeControl: String? = null,
+)
+
+/** A saved game as listed and loaded from the store. */
+data class StoredGame(
+    val id: String,
+    val savedAtMillis: Long,
+    val info: GameInfo,
+    val result: GameResult,
+    /** Why the game ended, e.g. "Checkmate", "Time out". */
+    val termination: String,
+    val pgn: String,
+    val hasReview: Boolean,
+)
+
+/**
+ * Keeps the newest [capacity] games on disk, one PGN file each, plus an optional review file.
+ * Saving a game beyond the limit deletes the oldest games together with their reviews, so the
+ * space used stays bounded. File-based and pure Kotlin, so it is easy to test.
+ *
+ * Calls block on disk IO: run them off the main thread. Methods are synchronised, so one store
+ * instance can be shared.
+ */
+class GameStore(
+    private val directory: File,
+    val capacity: Int = DEFAULT_CAPACITY,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    init {
+        require(capacity >= 1) { "capacity must be >= 1" }
+    }
+
+    /** Saves a finished (or abandoned) game and trims the store to [capacity]. */
+    @Synchronized
+    fun save(game: Game, info: GameInfo, termination: String): StoredGame {
+        ensureDirectory()
+        val savedAt = clock()
+        val id = newId(savedAt)
+        val pgn = Pgn.write(game, tagsFor(info, savedAt, termination))
+        writeAtomically(pgnFile(id), pgn)
+        prune()
+        return StoredGame(id, savedAt, info, game.result, termination, pgn, hasReview = false)
+    }
+
+    /** All saved games, newest first. Unreadable files are skipped. */
+    @Synchronized
+    fun list(): List<StoredGame> = gameIds().sortedDescending().mapNotNull(::readGame)
+
+    @Synchronized
+    fun load(id: String): StoredGame? = if (isValidId(id)) readGame(id) else null
+
+    /** Stores review data for a saved game; ignored when the game no longer exists. */
+    @Synchronized
+    fun saveReview(id: String, review: String): Boolean {
+        if (!isValidId(id) || !pgnFile(id).exists()) return false
+        writeAtomically(reviewFile(id), review)
+        return true
+    }
+
+    @Synchronized
+    fun loadReview(id: String): String? =
+        reviewFile(id).takeIf { isValidId(id) && it.exists() }?.let { runCatching { it.readText() }.getOrNull() }
+
+    @Synchronized
+    fun delete(id: String) {
+        if (!isValidId(id)) return
+        pgnFile(id).delete()
+        reviewFile(id).delete()
+    }
+
+    // ---- Internals -----------------------------------------------------------------------------
+
+    /** Deletes the oldest games beyond capacity, and reviews whose game is gone. */
+    private fun prune() {
+        gameIds().sortedDescending().drop(capacity).forEach { id ->
+            pgnFile(id).delete()
+            reviewFile(id).delete()
+        }
+        val ids = gameIds().toSet()
+        directory.listFiles { f -> f.name.endsWith(REVIEW_SUFFIX) }
+            ?.filter { it.name.removeSuffix(REVIEW_SUFFIX) !in ids }
+            ?.forEach { it.delete() }
+    }
+
+    private fun gameIds(): List<String> =
+        directory.listFiles { f -> f.isFile && f.name.endsWith(PGN_SUFFIX) }
+            ?.map { it.name.removeSuffix(PGN_SUFFIX) }
+            ?.filter(::isValidId)
+            .orEmpty()
+
+    private fun readGame(id: String): StoredGame? {
+        val text = runCatching { pgnFile(id).readText() }.getOrNull() ?: return null
+        val parsed = Pgn.parse(text).games.firstOrNull() ?: return null
+        val tags = parsed.tags
+        val info = GameInfo(
+            white = tags["White"] ?: "?",
+            black = tags["Black"] ?: "?",
+            userColor = tags[TAG_USER_COLOR]?.let { name -> Color.entries.firstOrNull { it.name == name } },
+            timeControl = tags["TimeControl"]?.takeUnless { it == "-" },
+        )
+        return StoredGame(
+            id = id,
+            savedAtMillis = tags[TAG_SAVED_AT]?.toLongOrNull() ?: 0L,
+            info = info,
+            result = parsed.result,
+            termination = tags["Termination"] ?: "",
+            pgn = text,
+            hasReview = reviewFile(id).exists(),
+        )
+    }
+
+    private fun tagsFor(info: GameInfo, savedAt: Long, termination: String): Map<String, String> = buildMap {
+        put("Event", "Chess Trainer game")
+        put("Site", "Chess Trainer app")
+        put("Date", PGN_DATE.get().format(Date(savedAt)))
+        put("White", info.white)
+        put("Black", info.black)
+        put("TimeControl", info.timeControl ?: "-")
+        put("Termination", termination)
+        put(TAG_SAVED_AT, savedAt.toString())
+        info.userColor?.let { put(TAG_USER_COLOR, it.name) }
+    }
+
+    /** Sortable id: save time, zero-padded, plus a counter so two saves in one millisecond differ. */
+    private fun newId(savedAt: Long): String {
+        var counter = 0
+        while (true) {
+            val id = "%015d-%02d".format(Locale.ROOT, savedAt, counter)
+            if (!pgnFile(id).exists()) return id
+            counter++
+        }
+    }
+
+    private fun isValidId(id: String): Boolean = ID_PATTERN.matches(id)
+
+    private fun pgnFile(id: String) = File(directory, id + PGN_SUFFIX)
+
+    private fun reviewFile(id: String) = File(directory, id + REVIEW_SUFFIX)
+
+    private fun ensureDirectory() {
+        if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Cannot create $directory")
+    }
+
+    /** Writes to a temp file and renames it, so a crash never leaves a half-written file. */
+    private fun writeAtomically(target: File, text: String) {
+        val temp = File(target.parentFile, target.name + ".tmp")
+        temp.writeText(text)
+        if (!temp.renameTo(target)) {
+            target.delete()
+            if (!temp.renameTo(target)) throw IOException("Cannot write $target")
+        }
+    }
+
+    companion object {
+        const val DEFAULT_CAPACITY = 100
+        private const val PGN_SUFFIX = ".pgn"
+        private const val REVIEW_SUFFIX = ".review"
+        private const val TAG_SAVED_AT = "SavedAt"
+        private const val TAG_USER_COLOR = "UserColor"
+        private val ID_PATTERN = Regex("""\d{15}-\d{2,}""")
+        private val PGN_DATE = ThreadLocal.withInitial {
+            SimpleDateFormat("yyyy.MM.dd", Locale.ROOT).apply { timeZone = TimeZone.getDefault() }
+        }
+    }
+}

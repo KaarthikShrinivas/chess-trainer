@@ -1,0 +1,101 @@
+package com.chesstrainer.app.feature.review
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color as UiColor
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.chesstrainer.app.ui.theme.AppColors
+import com.chesstrainer.core.model.Color
+import com.chesstrainer.gamestore.GameInfo
+import com.chesstrainer.review.GameReview
+import com.chesstrainer.review.MoveClass
+import java.util.Locale
+
+/** Accuracy for both players and how many moves of each class they played. */
+@Composable
+fun ReviewSummary(review: GameReview, info: GameInfo, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .background(AppColors.Surface, RoundedCornerShape(12.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        review.opening?.let { Text("${it.eco} · ${it.name}", color = AppColors.TextSecondary, fontSize = 13.sp) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("", modifier = Modifier.weight(1f))
+            PlayerHeader(info.white)
+            PlayerHeader(info.black)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Accuracy", color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            AccuracyBox(review.accuracy(Color.WHITE), UiColor.White, AppColors.Background)
+            AccuracyBox(review.accuracy(Color.BLACK), AppColors.SurfaceRaised, AppColors.TextPrimary)
+        }
+        MoveClass.entries.forEach { moveClass -> ClassRow(review, moveClass) }
+    }
+}
+
+private val COLUMN = 72.dp
+
+@Composable
+private fun PlayerHeader(name: String) {
+    Text(name, color = AppColors.TextSecondary, fontSize = 13.sp, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.width(COLUMN))
+}
+
+@Composable
+private fun AccuracyBox(accuracy: Double?, background: UiColor, text: UiColor) {
+    Box(Modifier.width(COLUMN), contentAlignment = Alignment.Center) {
+        Text(
+            text = accuracy?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "-",
+            color = text,
+            fontWeight = FontWeight.Bold,
+            fontSize = 18.sp,
+            modifier = Modifier
+                .background(background, RoundedCornerShape(6.dp))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun ClassRow(review: GameReview, moveClass: MoveClass) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(moveClass.label, color = AppColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        CountCell(review.count(Color.WHITE, moveClass), moveClass)
+        CountCell(review.count(Color.BLACK, moveClass), moveClass)
+    }
+}
+
+@Composable
+private fun CountCell(count: Int, moveClass: MoveClass) {
+    Row(Modifier.width(COLUMN), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Text("$count", color = if (count > 0) moveClass.color else AppColors.TextSecondary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        ClassIcon(moveClass, Modifier.padding(start = 6.dp))
+    }
+}
+
+/** Round icon with the class symbol, matching the board badge. */
+@Composable
+fun ClassIcon(moveClass: MoveClass, modifier: Modifier = Modifier) {
+    Box(modifier.size(20.dp).background(moveClass.color, CircleShape), contentAlignment = Alignment.Center) {
+        Text(moveClass.symbol, color = UiColor.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    }
+}

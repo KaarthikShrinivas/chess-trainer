@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import com.chesstrainer.app.sound.GameSound
 import com.chesstrainer.app.sound.LocalSoundPlayer
 import com.chesstrainer.app.sound.soundForMove
+import com.chesstrainer.core.model.Move
 import com.chesstrainer.core.position.Position
 
 /** What was on screen last time, to tell a one-move step forward from a jump. */
@@ -17,20 +18,29 @@ private class ShownSnapshot(var position: Position? = null, var ply: Int = 0, va
  */
 @Composable
 fun GameSoundEffect(model: GameScreenModel) {
+    MoveSoundEffect(model.position, model.lastMove, model.shownPly, isGameOver = model.isOver, isLive = model.isLive)
+}
+
+/**
+ * Lower-level form of [GameSoundEffect] for screens without a [GameScreenModel], e.g. review.
+ *
+ * @param ply number of moves applied in [position].
+ * @param isGameOver whether the game has ended; the end sound plays when this turns true.
+ * @param isLive whether the latest position is on screen (no end sound while browsing).
+ */
+@Composable
+fun MoveSoundEffect(position: Position, lastMove: Move?, ply: Int, isGameOver: Boolean = false, isLive: Boolean = true) {
     val player = LocalSoundPlayer.current
     val previous = remember { ShownSnapshot() }
-    LaunchedEffect(model.position, model.shownPly, model.isOver) {
+    LaunchedEffect(position, ply, isGameOver) {
         val before = previous.position
-        val move = model.lastMove
-        val steppedForward = before != null && move != null && model.shownPly == previous.ply + 1 &&
-            before.isLegal(move) && before.play(move) == model.position
-        if (steppedForward) player.play(soundForMove(before!!, move!!, model.position))
+        val steppedForward = before != null && lastMove != null && ply == previous.ply + 1 &&
+            before.isLegal(lastMove) && before.play(lastMove) == position
+        if (steppedForward) player.play(soundForMove(before!!, lastMove!!, position))
+        if (before != null && isGameOver && !previous.isOver && isLive) player.play(GameSound.GAME_END)
 
-        val justEnded = before != null && model.isOver && !previous.isOver && model.isLive
-        if (justEnded) player.play(GameSound.GAME_END)
-
-        previous.position = model.position
-        previous.ply = model.shownPly
-        previous.isOver = model.isOver
+        previous.position = position
+        previous.ply = ply
+        previous.isOver = isGameOver
     }
 }

@@ -19,6 +19,12 @@ object Routes {
     const val ABOUT = "about"
     const val BOTS = "bots"
 
+    const val GAMES = "games"
+    const val ARG_GAME_ID = "gameId"
+    const val REVIEW = "review/{$ARG_GAME_ID}"
+
+    fun review(gameId: String): String = "review/${Uri.encode(gameId)}"
+
     const val ARG_BOT_ID = "botId"
     const val ARG_COLOR = "color"
     const val ARG_TIME = "time"
