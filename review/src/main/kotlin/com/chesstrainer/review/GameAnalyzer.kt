@@ -35,11 +35,12 @@ class GameAnalyzer(private val engine: ChessEngine, private val settings: Analys
     }
 
     private suspend fun evaluatePosition(position: Position, finalStatus: GameStatus?): PositionEval {
-        if (position.legalMoves().isEmpty()) {
+        val legalMoveCount = position.legalMoves().size
+        if (legalMoveCount == 0) {
             return if (position.isInCheck()) PositionEval.CHECKMATED else PositionEval.DRAWN
         }
         if (finalStatus in RULE_DRAWS) return PositionEval.DRAWN
-        val candidates = minOf(2, position.legalMoves().size)
+        val candidates = minOf(MAX_CANDIDATES, legalMoveCount)
         val limit = SearchLimit(depth = settings.depth, moveTimeMs = settings.maxMillisPerPosition, multiPv = candidates)
         val lines = engine.search(position, limit).lines
         val best = lines.firstOrNull() ?: return PositionEval.DRAWN
@@ -47,11 +48,14 @@ class GameAnalyzer(private val engine: ChessEngine, private val settings: Analys
     }
 
     private companion object {
+        /** Best and second-best lines: the gap between them identifies "Great" (only) moves. */
+        const val MAX_CANDIDATES = 2
+
+        /** Final positions that are drawn by rule whatever the engine thinks of them. */
         val RULE_DRAWS = setOf(
             GameStatus.INSUFFICIENT_MATERIAL,
             GameStatus.FIFTY_MOVE_RULE,
             GameStatus.THREEFOLD_REPETITION,
-            GameStatus.DRAW_AGREED,
         )
     }
 }

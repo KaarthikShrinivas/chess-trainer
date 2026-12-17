@@ -19,21 +19,28 @@ data class MoveReview(
     val bestSan: String?,
 )
 
-/** A full game review: per-move verdicts, accuracy per player and the opening played. */
+/**
+ * A full game review: per-move verdicts, accuracy per player and the opening played.
+ * [startSide] is the side to move in the first position (Black for some set-up positions).
+ */
 data class GameReview(
     val evals: List<PositionEval>,
     val moves: List<MoveReview>,
     val opening: Opening?,
+    val startSide: Color = Color.WHITE,
 ) {
     fun accuracy(color: Color): Double? = WinChance.gameAccuracy(moves.filter { it.color == color }.map { it.accuracy })
 
     fun count(color: Color, moveClass: MoveClass): Int = moves.count { it.color == color && it.moveClass == moveClass }
 
+    /** Side to move after [ply] moves. */
+    fun sideToMove(ply: Int): Color = if (ply % 2 == 0) startSide else startSide.opposite
+
     /** White's winning chance (0..1) after [ply] moves, for the evaluation bar and graph. */
     fun whiteWinChance(ply: Int): Double {
-        val eval = evals[ply.coerceIn(0, evals.lastIndex)]
-        val whiteToMove = ply % 2 == 0
-        return if (whiteToMove) eval.winChance else 1 - eval.winChance
+        val clamped = ply.coerceIn(0, evals.lastIndex)
+        val eval = evals[clamped]
+        return if (sideToMove(clamped) == Color.WHITE) eval.winChance else 1 - eval.winChance
     }
 }
 
@@ -83,7 +90,7 @@ object ReviewBuilder {
                 bestSan = best?.let { San.write(before, it) },
             )
         }
-        return GameReview(evals, reviews, opening)
+        return GameReview(evals, reviews, opening, startSide = game.positionAt(0).sideToMove)
     }
 
     private val PUNISHABLE = setOf(MoveClass.MISTAKE, MoveClass.BLUNDER)

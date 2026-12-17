@@ -3,6 +3,7 @@ package com.chesstrainer.gamestore
 import com.chesstrainer.core.game.Game
 import com.chesstrainer.core.game.GameResult
 import com.chesstrainer.core.model.Color
+import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,6 +46,14 @@ class GameStoreTest {
         assertNull(store.loadReview(first.id))
         assertEquals(ids.sortedDescending(), ids) // newest first
         assertEquals(3, dir.listFiles()!!.size) // no stray review or temp files
+    }
+
+    @Test
+    fun saveRemovesTempFilesLeftByACrash() {
+        dir.mkdirs()
+        File(dir, "000000000000001-00.pgn.tmp").writeText("half written")
+        store().save(Game.new(), info, "Abandoned")
+        assertTrue(dir.listFiles()!!.none { it.name.endsWith(".tmp") })
     }
 
     @Test

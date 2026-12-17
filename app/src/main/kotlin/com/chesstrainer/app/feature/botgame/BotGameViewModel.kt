@@ -6,13 +6,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.chesstrainer.app.feature.game.HistoryStep
-import com.chesstrainer.app.feature.game.formatClock
 import com.chesstrainer.app.feature.game.HistoryView
 import com.chesstrainer.app.feature.game.MoveInputOutcome
-import com.chesstrainer.app.feature.game.terminationLabel
-import com.chesstrainer.app.feature.games.FinishedGameSaver
 import com.chesstrainer.app.feature.game.MoveInputReducer
 import com.chesstrainer.app.feature.game.MoveInputState
+import com.chesstrainer.app.feature.game.formatClock
+import com.chesstrainer.app.feature.game.terminationLabel
+import com.chesstrainer.app.feature.games.FinishedGameSaver
 import com.chesstrainer.bots.BotPlayer
 import com.chesstrainer.bots.BotProfile
 import com.chesstrainer.core.clock.TimeControl

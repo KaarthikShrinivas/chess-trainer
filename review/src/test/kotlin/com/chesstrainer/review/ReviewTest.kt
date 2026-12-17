@@ -42,6 +42,19 @@ class ReviewTest {
     }
 
     @Test
+    fun winChanceFollowsSideToMoveWhenBlackStarts() {
+        val start = Position.fromFen("4k3/8/8/8/8/8/4P3/4K3 b - - 0 1")
+        val game = Game.new(start).playSan("Kd7")!!
+        // Black to move at ply 0 and is losing (20%); White to move at ply 1 and is winning (80%).
+        val evals = listOf(PositionEval(EngineScore.Centipawns(-377), null), PositionEval(EngineScore.Centipawns(377), null))
+        val review = ReviewBuilder.build(game, evals, book = null)
+        assertEquals(Color.BLACK, review.sideToMove(0))
+        assertTrue(review.whiteWinChance(0) > 0.5)
+        assertTrue(review.whiteWinChance(1) > 0.5)
+        assertEquals(Color.BLACK, review.moves.single().color)
+    }
+
+    @Test
     fun codecRoundTrips() {
         val text = ReviewCodec.encode(evals)
         assertEquals(evals, ReviewCodec.decode(text, evals.size))

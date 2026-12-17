@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chesstrainer.app.ui.theme.AppColors
+import com.chesstrainer.ui.board.MoveMarkIcon
 
 /** One numbered row of the move table: White's move and, if played, Black's reply. */
 data class MoveRow(val number: Int, val white: String, val black: String?) {
@@ -28,6 +29,9 @@ data class MoveRow(val number: Int, val white: String, val black: String?) {
     val whitePly: Int get() = number * 2 - 1
     val blackPly: Int get() = number * 2
 }
+
+/** A small round mark shown after a move, e.g. the review verdict "??" in red. */
+data class MoveTag(val symbol: String, val color: Color)
 
 /** Groups SAN moves into numbered rows: ["e4", "e5", "Nf3"] -> 1. e4 e5, 2. Nf3. */
 fun moveRows(moves: List<String>): List<MoveRow> =
@@ -39,9 +43,17 @@ fun rowIndexOfPly(ply: Int): Int = ((ply - 1) / 2).coerceAtLeast(0)
 /**
  * Vertical move list: number, White, Black per row, striped, scrolling to the move on screen.
  * Tapping a move shows the position after it.
+ *
+ * @param tagOf optional mark for the move that reaches a ply (null for none).
  */
 @Composable
-fun MoveTable(moves: List<String>, shownPly: Int, onGoToPly: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun MoveTable(
+    moves: List<String>,
+    shownPly: Int,
+    onGoToPly: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    tagOf: (ply: Int) -> MoveTag? = { null },
+) {
     val rows = moveRows(moves)
     val listState = rememberLazyListState()
     LaunchedEffect(shownPly, rows.size) {
@@ -54,13 +66,19 @@ fun MoveTable(moves: List<String>, shownPly: Int, onGoToPly: (Int) -> Unit, modi
             .background(AppColors.Surface),
     ) {
         itemsIndexed(rows, key = { _, row -> row.number }) { index, row ->
-            MoveTableRow(row, isStriped = index % 2 == 1, shownPly = shownPly, onGoToPly = onGoToPly)
+            MoveTableRow(row, isStriped = index % 2 == 1, shownPly = shownPly, onGoToPly = onGoToPly, tagOf = tagOf)
         }
     }
 }
 
 @Composable
-private fun MoveTableRow(row: MoveRow, isStriped: Boolean, shownPly: Int, onGoToPly: (Int) -> Unit) {
+private fun MoveTableRow(
+    row: MoveRow,
+    isStriped: Boolean,
+    shownPly: Int,
+    onGoToPly: (Int) -> Unit,
+    tagOf: (ply: Int) -> MoveTag?,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -69,17 +87,24 @@ private fun MoveTableRow(row: MoveRow, isStriped: Boolean, shownPly: Int, onGoTo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("${row.number}.", color = AppColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.width(40.dp))
-        MoveCell(row.white, row.whitePly, shownPly, onGoToPly, Modifier.weight(1f))
+        MoveCell(row.white, row.whitePly, shownPly, onGoToPly, tagOf(row.whitePly), Modifier.weight(1f))
         Box(Modifier.weight(1f)) {
-            row.black?.let { MoveCell(it, row.blackPly, shownPly, onGoToPly) }
+            row.black?.let { MoveCell(it, row.blackPly, shownPly, onGoToPly, tagOf(row.blackPly)) }
         }
     }
 }
 
 @Composable
-private fun MoveCell(san: String, ply: Int, shownPly: Int, onGoToPly: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun MoveCell(
+    san: String,
+    ply: Int,
+    shownPly: Int,
+    onGoToPly: (Int) -> Unit,
+    tag: MoveTag?,
+    modifier: Modifier = Modifier,
+) {
     val isShown = ply == shownPly
-    Box(modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = san,
             color = if (isShown) AppColors.TextPrimary else AppColors.TextSecondary,
@@ -90,5 +115,8 @@ private fun MoveCell(san: String, ply: Int, shownPly: Int, onGoToPly: (Int) -> U
                 .clickable { onGoToPly(ply) }
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         )
+        tag?.let { MoveMarkIcon(it.symbol, it.color, size = TAG_SIZE) }
     }
 }
+
+private val TAG_SIZE = 14.dp

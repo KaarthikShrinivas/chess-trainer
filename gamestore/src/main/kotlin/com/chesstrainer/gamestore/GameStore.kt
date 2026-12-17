@@ -90,7 +90,7 @@ class GameStore(
 
     // ---- Internals -----------------------------------------------------------------------------
 
-    /** Deletes the oldest games beyond capacity, and reviews whose game is gone. */
+    /** Deletes the oldest games beyond capacity, reviews whose game is gone, and leftover temp files. */
     private fun prune() {
         gameIds().sortedDescending().drop(capacity).forEach { id ->
             pgnFile(id).delete()
@@ -100,6 +100,7 @@ class GameStore(
         directory.listFiles { f -> f.name.endsWith(REVIEW_SUFFIX) }
             ?.filter { it.name.removeSuffix(REVIEW_SUFFIX) !in ids }
             ?.forEach { it.delete() }
+        directory.listFiles { f -> f.name.endsWith(TEMP_SUFFIX) }?.forEach { it.delete() }
     }
 
     private fun gameIds(): List<String> =
@@ -163,7 +164,7 @@ class GameStore(
 
     /** Writes to a temp file and renames it, so a crash never leaves a half-written file. */
     private fun writeAtomically(target: File, text: String) {
-        val temp = File(target.parentFile, target.name + ".tmp")
+        val temp = File(target.parentFile, target.name + TEMP_SUFFIX)
         temp.writeText(text)
         if (!temp.renameTo(target)) {
             target.delete()
@@ -175,6 +176,7 @@ class GameStore(
         const val DEFAULT_CAPACITY = 100
         private const val PGN_SUFFIX = ".pgn"
         private const val REVIEW_SUFFIX = ".review"
+        private const val TEMP_SUFFIX = ".tmp"
         private const val TAG_SAVED_AT = "SavedAt"
         private const val TAG_USER_COLOR = "UserColor"
         private val ID_PATTERN = Regex("""\d{15}-\d{2,}""")

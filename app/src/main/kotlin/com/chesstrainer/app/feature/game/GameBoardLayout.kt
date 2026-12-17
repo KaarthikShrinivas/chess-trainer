@@ -1,7 +1,6 @@
 package com.chesstrainer.app.feature.game
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,18 +14,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -201,44 +195,7 @@ private fun ActionBar(model: GameScreenModel, onHistoryStep: (HistoryStep) -> Un
         model.actions.forEach { action ->
             TextButton(onClick = action.onClick, enabled = action.enabled) { Text(action.label) }
         }
-        HistoryButton(
-            icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-            description = "Previous move. Hold for the start",
-            enabled = model.shownPly > 0,
-            onClick = { onHistoryStep(HistoryStep.BACK) },
-            onLongClick = { onHistoryStep(HistoryStep.FIRST) },
-        )
-        HistoryButton(
-            icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            description = "Next move. Hold for the latest",
-            enabled = !model.isLive,
-            onClick = { onHistoryStep(HistoryStep.FORWARD) },
-            onLongClick = { onHistoryStep(HistoryStep.LAST) },
-        )
-    }
-}
-
-/** Arrow button: tap steps one move, a long press jumps to the start or the end. */
-@Composable
-private fun HistoryButton(
-    icon: ImageVector,
-    description: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onLongClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = description,
-            modifier = Modifier.size(32.dp),
-            tint = if (enabled) AppColors.TextPrimary else AppColors.TextSecondary.copy(alpha = 0.4f),
-        )
+        HistoryArrows(model.shownPly, model.moves.size, onHistoryStep)
     }
 }
 

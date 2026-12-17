@@ -14,6 +14,9 @@ object AppColors {
     val OnAccent = Color(0xFF0E1A18)
     val TextPrimary = Color(0xFFEDEFF1)
     val TextSecondary = Color(0xFFA7B0B8)
+
+    /** Icons and text of controls that cannot be used right now. */
+    val TextDisabled = Color(0x66A7B0B8)
     val Danger = Color(0xFFE0533D)
 }
 

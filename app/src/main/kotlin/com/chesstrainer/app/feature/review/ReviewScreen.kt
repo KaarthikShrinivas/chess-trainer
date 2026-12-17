@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,8 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -33,7 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.chesstrainer.app.feature.game.HistoryStep
+import com.chesstrainer.app.feature.game.HistoryArrows
+import com.chesstrainer.app.feature.game.MoveTable
+import com.chesstrainer.app.feature.game.MoveTag
 import com.chesstrainer.app.feature.game.MoveSoundEffect
 import com.chesstrainer.app.feature.game.shownAt
 import com.chesstrainer.app.ui.components.ScreenTopBar
@@ -47,6 +48,9 @@ import com.chesstrainer.ui.board.SquareBadge
 import androidx.compose.ui.graphics.Color as UiColor
 
 private val EVAL_BAR_SPACE = 22.dp
+
+/** About five rows; the list scrolls inside the scrolling panel, so it needs a fixed height. */
+private val MOVE_LIST_HEIGHT = 170.dp
 private const val LANDSCAPE_BOARD_SHARE = 0.55f
 private val BEST_MOVE_ARROW = UiColor(0xCC7DB43A)
 
@@ -121,7 +125,7 @@ private fun BoardWithBar(state: ReviewUiState.Ready, boardSize: Dp) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         EvalBar(
             whiteWin = state.review.whiteWinChance(ply),
-            label = evalText(eval, whiteToMove = ply % 2 == 0),
+            label = evalText(eval, whiteToMove = shown.position.sideToMove == Color.WHITE),
             whiteAtBottom = state.orientation == Color.WHITE,
             height = boardSize,
             modifier = Modifier.padding(start = 2.dp, end = 2.dp),
@@ -142,6 +146,7 @@ private fun BoardWithBar(state: ReviewUiState.Ready, boardSize: Dp) {
 private fun ReviewPanel(state: ReviewUiState.Ready, viewModel: ReviewViewModel) {
     CoachCard(state)
     NavigationRow(state, viewModel)
+    ReviewMoveList(state, viewModel)
     EvalGraph(state.review, state.shownPly, viewModel::onGoToPly, Modifier.padding(horizontal = 12.dp))
     ReviewSummary(state.review, state.stored.info)
 }
@@ -175,21 +180,28 @@ private fun CoachCard(state: ReviewUiState.Ready) {
 private fun moveClassLine(moveClass: MoveClass, accuracy: Double): String =
     "${moveClass.label} · move accuracy ${accuracy.toInt()}%"
 
+/** Flip on the left, history arrows on the right (tap: one move, hold: start or end). */
 @Composable
 private fun NavigationRow(state: ReviewUiState.Ready, viewModel: ReviewViewModel) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         IconButton(onClick = viewModel::flipBoard) { Icon(Icons.Filled.Refresh, "Flip board", tint = AppColors.TextPrimary) }
-        IconButton(onClick = { viewModel.onHistoryStep(HistoryStep.FIRST) }, enabled = state.shownPly > 0) {
-            Text("|◀", color = AppColors.TextPrimary, fontWeight = FontWeight.Bold)
-        }
-        IconButton(onClick = { viewModel.onHistoryStep(HistoryStep.BACK) }, enabled = state.shownPly > 0) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous move", tint = AppColors.TextPrimary, modifier = Modifier.size(32.dp))
-        }
-        IconButton(onClick = { viewModel.onHistoryStep(HistoryStep.FORWARD) }, enabled = state.shownPly < state.game.ply) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next move", tint = AppColors.TextPrimary, modifier = Modifier.size(32.dp))
-        }
-        IconButton(onClick = { viewModel.onHistoryStep(HistoryStep.LAST) }, enabled = state.shownPly < state.game.ply) {
-            Text("▶|", color = AppColors.TextPrimary, fontWeight = FontWeight.Bold)
-        }
+        HistoryArrows(state.shownPly, state.game.ply, viewModel::onHistoryStep)
     }
+}
+
+/** Move list with each move's verdict, scrolled to the move on screen. */
+@Composable
+private fun ReviewMoveList(state: ReviewUiState.Ready, viewModel: ReviewViewModel) {
+    val moves = state.review.moves
+    MoveTable(
+        moves = state.game.sanMoves,
+        shownPly = state.shownPly,
+        onGoToPly = viewModel::onGoToPly,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).height(MOVE_LIST_HEIGHT),
+        tagOf = { ply -> moves.getOrNull(ply - 1)?.moveClass?.let { MoveTag(it.symbol, it.color) } },
+    )
 }

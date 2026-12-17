@@ -38,6 +38,9 @@ class UciChessEngine(
 ) : ChessEngine {
 
     private val startMutex = Mutex()
+
+    /** Keeps "set MultiPV" and the search that needs it together when callers overlap (bot + review). */
+    private val searchMutex = Mutex()
     private var client: UciClient? = null
     private var currentMultiPv = 1
 
@@ -52,11 +55,13 @@ class UciChessEngine(
     override suspend fun search(position: Position, limit: SearchLimit): SearchResult {
         if (position.legalMoves().isEmpty()) return SearchResult(bestMove = null, lines = emptyList())
         val uci = ensureStarted()
-        if (limit.multiPv != currentMultiPv) {
-            uci.setOption("MultiPV", limit.multiPv.toString())
-            currentMultiPv = limit.multiPv
+        return searchMutex.withLock {
+            if (limit.multiPv != currentMultiPv) {
+                uci.setOption("MultiPV", limit.multiPv.toString())
+                currentMultiPv = limit.multiPv
+            }
+            uci.search(position.toFen(), limit, searchTimeout(limit))
         }
-        return uci.search(position.toFen(), limit, searchTimeout(limit))
     }
 
     override fun close() {
