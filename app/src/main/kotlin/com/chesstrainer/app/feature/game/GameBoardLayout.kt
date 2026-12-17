@@ -1,28 +1,20 @@
 package com.chesstrainer.app.feature.game
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -32,10 +24,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -53,8 +43,8 @@ import com.chesstrainer.core.model.Square
 import com.chesstrainer.ui.board.ChessBoard
 import com.chesstrainer.ui.board.PieceImage
 
-/** Height kept free around the board in portrait: two player bars, moves, status, actions. */
-private val PORTRAIT_CHROME = 260.dp
+/** Height kept free around the board in portrait: two player bars, status, actions and a few move rows. */
+private val PORTRAIT_CHROME = 300.dp
 private val MIN_BOARD = 160.dp
 private const val LANDSCAPE_BOARD_SHARE = 0.6f
 private val PROMOTION_CHOICES = listOf(PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT)
@@ -97,12 +87,11 @@ fun GameBoardLayout(title: String, model: GameScreenModel, callbacks: BoardCallb
 @Composable
 private fun PortraitLayout(model: GameScreenModel, callbacks: BoardCallbacks, boardSize: Dp) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        MoveStrip(model, callbacks.onGoToPly)
         PlayerBar(model.topPlayer)
         Board(model, callbacks.onSquareTap, boardSize)
         PlayerBar(model.bottomPlayer)
         StatusLine(model)
-        Spacer(Modifier.weight(1f))
+        MoveTable(model.moves, model.shownPly, callbacks.onGoToPly, Modifier.weight(1f))
         ActionBar(model, callbacks.onHistoryStep)
     }
 }
@@ -116,7 +105,7 @@ private fun LandscapeLayout(model: GameScreenModel, callbacks: BoardCallbacks, b
         Column(Modifier.weight(1f).fillMaxHeight()) {
             PlayerBar(model.topPlayer)
             StatusLine(model)
-            MoveGrid(model, callbacks.onGoToPly, Modifier.weight(1f))
+            MoveTable(model.moves, model.shownPly, callbacks.onGoToPly, Modifier.weight(1f))
             PlayerBar(model.bottomPlayer)
             ActionBar(model, callbacks.onHistoryStep)
         }
@@ -134,68 +123,6 @@ private fun Board(model: GameScreenModel, onSquareTap: (Square) -> Unit, size: D
         legalTargets = model.input.legalTargets,
         lastMove = model.lastMove,
     )
-}
-
-/** Horizontal move list above the board (portrait). Tap a move to view that position. */
-@Composable
-private fun MoveStrip(model: GameScreenModel, onGoToPly: (Int) -> Unit) {
-    val listState = rememberLazyListState()
-    LaunchedEffect(model.shownPly, model.moves.size) {
-        if (model.shownPly > 0) listState.animateScrollToItem(model.shownPly - 1)
-    }
-    LazyRow(
-        state = listState,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(36.dp)
-            .background(AppColors.Surface)
-            .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        itemsIndexed(model.moves) { index, san -> MoveToken(index, san, model.shownPly, onGoToPly) }
-    }
-}
-
-/** Wrapping move list for the landscape side panel. Tap a move to view that position. */
-@Composable
-private fun MoveGrid(model: GameScreenModel, onGoToPly: (Int) -> Unit, modifier: Modifier) {
-    val scroll = rememberScrollState()
-    LaunchedEffect(model.moves.size) { scroll.animateScrollTo(scroll.maxValue) }
-    FlowRow(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp)
-            .background(AppColors.Surface, RoundedCornerShape(8.dp))
-            .verticalScroll(scroll)
-            .padding(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        model.moves.forEachIndexed { index, san -> MoveToken(index, san, model.shownPly, onGoToPly) }
-    }
-}
-
-/** One move, with its number before White's moves; highlighted when it is the move on screen. */
-@Composable
-private fun MoveToken(index: Int, san: String, shownPly: Int, onGoToPly: (Int) -> Unit) {
-    val ply = index + 1
-    val isShown = ply == shownPly
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        if (index % 2 == 0) {
-            Text("${index / 2 + 1}.", color = AppColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
-        }
-        Text(
-            text = san,
-            color = if (isShown) AppColors.TextPrimary else AppColors.TextSecondary,
-            fontSize = 14.sp,
-            fontWeight = if (isShown) FontWeight.Bold else FontWeight.Normal,
-            modifier = Modifier
-                .background(if (isShown) AppColors.SurfaceRaised else Color.Transparent, RoundedCornerShape(4.dp))
-                .clickable { onGoToPly(ply) }
-                .padding(horizontal = 6.dp, vertical = 2.dp),
-        )
-    }
 }
 
 @Composable
