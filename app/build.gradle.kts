@@ -64,6 +64,7 @@ dependencies {
     implementation(project(":bots"))
     implementation(project(":gamestore"))
     implementation(project(":review"))
+    implementation(project(":importer"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

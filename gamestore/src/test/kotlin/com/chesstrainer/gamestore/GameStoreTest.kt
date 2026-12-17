@@ -49,6 +49,21 @@ class GameStoreTest {
     }
 
     @Test
+    fun importKeepsNewestByPlayTimeAndSkipsDuplicates() {
+        val store = store(capacity = 3)
+        fun imported(source: String, playedAt: Long) =
+            ImportedGame(Game.new(), info.copy(sourceId = source), "Abandoned", playedAt)
+
+        val first = store.saveAll(listOf(imported("a", 10), imported("b", 30), imported("c", 20)))
+        assertEquals(ImportOutcome(added = 3, alreadySaved = 0, tooOld = 0), first)
+        assertEquals(listOf("b", "c", "a"), store.list().map { it.info.sourceId }) // newest played first
+
+        val second = store.saveAll(listOf(imported("b", 30), imported("d", 40), imported("old", 1)))
+        assertEquals(ImportOutcome(added = 1, alreadySaved = 1, tooOld = 1), second)
+        assertEquals(listOf("d", "b", "c"), store.list().map { it.info.sourceId })
+    }
+
+    @Test
     fun saveRemovesTempFilesLeftByACrash() {
         dir.mkdirs()
         File(dir, "000000000000001-00.pgn.tmp").writeText("half written")

@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -33,6 +34,9 @@ import com.chesstrainer.app.feature.bots.BotPickerScreen
 import com.chesstrainer.app.feature.games.GamesScreen
 import com.chesstrainer.app.feature.games.GamesViewModel
 import com.chesstrainer.app.feature.home.HomeScreen
+import com.chesstrainer.app.feature.importer.DocumentTextReader
+import com.chesstrainer.app.feature.importer.ImportScreen
+import com.chesstrainer.app.feature.importer.ImportViewModel
 import com.chesstrainer.app.feature.learn.LearnScreen
 import com.chesstrainer.app.feature.more.AboutScreen
 import com.chesstrainer.app.feature.more.MoreScreen
@@ -68,6 +72,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                         onOpenBots = { navController.navigate(Routes.BOTS) },
                         onOpenBoard = { navController.navigate(Routes.BOARD) },
                         onOpenGames = { navController.navigate(Routes.GAMES) },
+                        onOpenImport = { navController.navigate(Routes.IMPORT) },
                     )
                 }
                 composable(Routes.GAMES) {
@@ -76,8 +81,10 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                         viewModel = viewModel(factory = GamesViewModel.factory(container.gameStore)),
                         onBack = navController::popBackStack,
                         onOpenGame = { id -> navController.navigate(Routes.review(id)) },
+                        onOpenImport = { navController.navigate(Routes.IMPORT) },
                     )
                 }
+                composable(Routes.IMPORT) { ImportRoute(navController) }
                 composable(
                     route = Routes.REVIEW,
                     arguments = listOf(navArgument(Routes.ARG_GAME_ID) { type = NavType.StringType }),
@@ -143,6 +150,20 @@ private fun BotGameRoute(arguments: Bundle?, onBack: () -> Unit, onOpenReview: (
     val viewModel: BotGameViewModel =
         viewModel(factory = BotGameViewModel.factory(bot, color, timeControl, container.botPlayer, container.gameSaver))
     BotGameScreen(viewModel, onBack, onOpenReview)
+}
+
+@Composable
+private fun ImportRoute(navController: NavHostController) {
+    val container = LocalAppContainer.current
+    val reader = DocumentTextReader(LocalContext.current.contentResolver)
+    ImportScreen(
+        viewModel = viewModel(factory = ImportViewModel.factory(container.gameStore, container.chessComClient, container.importSettings)),
+        readDocument = reader::read,
+        onBack = navController::popBackStack,
+        onOpenGames = {
+            navController.navigate(Routes.GAMES) { popUpTo(Routes.IMPORT) { inclusive = true } }
+        },
+    )
 }
 
 @Composable

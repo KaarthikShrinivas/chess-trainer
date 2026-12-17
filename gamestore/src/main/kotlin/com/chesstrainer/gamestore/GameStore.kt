@@ -17,14 +17,29 @@ data class GameInfo(
     val black: String,
     /** Side the user played, or null when the user played both (analysis board). */
     val userColor: Color?,
-    /** e.g. "180+2"; null when untimed. */
+    /** e.g. "180+2" or "Daily"; null when untimed. */
     val timeControl: String? = null,
+    /** Where an imported game came from (e.g. its chess.com link), used to skip duplicates. */
+    val sourceId: String? = null,
 )
+
+/** A game from outside the app (PGN file, chess.com) waiting to be saved. */
+data class ImportedGame(
+    val game: Game,
+    val info: GameInfo,
+    val termination: String,
+    /** When the game was played; null if unknown (then the import time is used). */
+    val playedAtMillis: Long?,
+)
+
+/** What a batch import did. [tooOld] games were older than every kept game, so not kept. */
+data class ImportOutcome(val added: Int, val alreadySaved: Int, val tooOld: Int)
 
 /** A saved game as listed and loaded from the store. */
 data class StoredGame(
     val id: String,
-    val savedAtMillis: Long,
+    /** When the game was played (import) or finished (in-app); games are ordered by it. */
+    val playedAtMillis: Long,
     val info: GameInfo,
     val result: GameResult,
     /** Why the game ended, e.g. "Checkmate", "Time out". */
@@ -50,16 +65,40 @@ class GameStore(
         require(capacity >= 1) { "capacity must be >= 1" }
     }
 
-    /** Saves a finished (or abandoned) game and trims the store to [capacity]. */
+    /** Saves a game just finished in the app and trims the store to [capacity]. */
     @Synchronized
     fun save(game: Game, info: GameInfo, termination: String): StoredGame {
         ensureDirectory()
-        val savedAt = clock()
-        val id = newId(savedAt)
-        val pgn = Pgn.write(game, tagsFor(info, savedAt, termination))
-        writeAtomically(pgnFile(id), pgn)
+        val stored = write(game, info, termination, playedAt = clock())
         prune()
-        return StoredGame(id, savedAt, info, game.result, termination, pgn, hasReview = false)
+        return stored
+    }
+
+    /**
+     * Saves imported games, skipping ones already saved (same [GameInfo.sourceId]).
+     * Games are ordered by when they were played, so only the newest [capacity] games overall
+     * are kept: importing old games never pushes out newer ones.
+     */
+    @Synchronized
+    fun saveAll(games: List<ImportedGame>): ImportOutcome {
+        ensureDirectory()
+        val knownSources = gameIds().mapNotNull { readGame(it)?.info?.sourceId }.toMutableSet()
+        val fallbackTime = clock()
+        val writtenIds = mutableListOf<String>()
+        var alreadySaved = 0
+        games.forEach { imported ->
+            val source = imported.info.sourceId
+            if (source != null && !knownSources.add(source)) {
+                alreadySaved++
+                return@forEach
+            }
+            val playedAt = imported.playedAtMillis ?: fallbackTime
+            writtenIds += write(imported.game, imported.info, imported.termination, playedAt).id
+        }
+        prune()
+        val kept = gameIds().toSet()
+        val added = writtenIds.count { it in kept }
+        return ImportOutcome(added = added, alreadySaved = alreadySaved, tooOld = writtenIds.size - added)
     }
 
     /** All saved games, newest first. Unreadable files are skipped. */
@@ -90,6 +129,13 @@ class GameStore(
 
     // ---- Internals -----------------------------------------------------------------------------
 
+    private fun write(game: Game, info: GameInfo, termination: String, playedAt: Long): StoredGame {
+        val id = newId(playedAt)
+        val pgn = Pgn.write(game, tagsFor(info, playedAt, termination))
+        writeAtomically(pgnFile(id), pgn)
+        return StoredGame(id, playedAt, info, game.result, termination, pgn, hasReview = false)
+    }
+
     /** Deletes the oldest games beyond capacity, reviews whose game is gone, and leftover temp files. */
     private fun prune() {
         gameIds().sortedDescending().drop(capacity).forEach { id ->
@@ -118,10 +164,11 @@ class GameStore(
             black = tags["Black"] ?: "?",
             userColor = tags[TAG_USER_COLOR]?.let { name -> Color.entries.firstOrNull { it.name == name } },
             timeControl = tags["TimeControl"]?.takeUnless { it == "-" },
+            sourceId = tags[TAG_SOURCE],
         )
         return StoredGame(
             id = id,
-            savedAtMillis = tags[TAG_SAVED_AT]?.toLongOrNull() ?: 0L,
+            playedAtMillis = (tags[TAG_PLAYED_AT] ?: tags[TAG_PLAYED_AT_OLD])?.toLongOrNull() ?: 0L,
             info = info,
             result = parsed.result,
             termination = tags["Termination"] ?: "",
@@ -130,23 +177,24 @@ class GameStore(
         )
     }
 
-    private fun tagsFor(info: GameInfo, savedAt: Long, termination: String): Map<String, String> = buildMap {
+    private fun tagsFor(info: GameInfo, playedAt: Long, termination: String): Map<String, String> = buildMap {
         put("Event", "Chess Trainer game")
         put("Site", "Chess Trainer app")
-        put("Date", PGN_DATE.get().format(Date(savedAt)))
+        put("Date", PGN_DATE.get().format(Date(playedAt)))
         put("White", info.white)
         put("Black", info.black)
         put("TimeControl", info.timeControl ?: "-")
         put("Termination", termination)
-        put(TAG_SAVED_AT, savedAt.toString())
+        put(TAG_PLAYED_AT, playedAt.toString())
         info.userColor?.let { put(TAG_USER_COLOR, it.name) }
+        info.sourceId?.let { put(TAG_SOURCE, it) }
     }
 
-    /** Sortable id: save time, zero-padded, plus a counter so two saves in one millisecond differ. */
-    private fun newId(savedAt: Long): String {
+    /** Sortable id: play time, zero-padded, plus a counter so two games in one millisecond differ. */
+    private fun newId(playedAt: Long): String {
         var counter = 0
         while (true) {
-            val id = "%015d-%02d".format(Locale.ROOT, savedAt, counter)
+            val id = "%015d-%02d".format(Locale.ROOT, playedAt.coerceAtLeast(0), counter)
             if (!pgnFile(id).exists()) return id
             counter++
         }
@@ -177,7 +225,11 @@ class GameStore(
         private const val PGN_SUFFIX = ".pgn"
         private const val REVIEW_SUFFIX = ".review"
         private const val TEMP_SUFFIX = ".tmp"
-        private const val TAG_SAVED_AT = "SavedAt"
+        private const val TAG_PLAYED_AT = "PlayedAt"
+
+        /** Tag used by earlier versions for the same value; still read so their games keep their order. */
+        private const val TAG_PLAYED_AT_OLD = "SavedAt"
+        private const val TAG_SOURCE = "Source"
         private const val TAG_USER_COLOR = "UserColor"
         private val ID_PATTERN = Regex("""\d{15}-\d{2,}""")
         private val PGN_DATE = ThreadLocal.withInitial {

@@ -6,12 +6,15 @@ import com.chesstrainer.app.BuildConfig
 import com.chesstrainer.app.engine.EngineFactory
 import com.chesstrainer.app.engine.StockfishInstaller
 import com.chesstrainer.app.feature.games.FinishedGameSaver
+import com.chesstrainer.app.feature.importer.ImportSettings
 import com.chesstrainer.app.sound.SoundPlayer
 import com.chesstrainer.app.sound.SoundPoolPlayer
 import com.chesstrainer.app.sound.SoundSettings
 import com.chesstrainer.bots.BotPlayer
 import com.chesstrainer.engine.ChessEngine
 import com.chesstrainer.gamestore.GameStore
+import com.chesstrainer.importer.ChessComClient
+import com.chesstrainer.importer.UrlConnectionFetcher
 import com.chesstrainer.review.GameAnalyzer
 import com.chesstrainer.review.OpeningBook
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +50,13 @@ class AppContainer(context: Context) {
                 .getOrNull()
         }
     }
+
+    /** chess.com public API client; requests run one at a time, as the API asks. */
+    val chessComClient: ChessComClient by lazy {
+        ChessComClient(UrlConnectionFetcher(userAgent = "ChessTrainer/${BuildConfig.VERSION_NAME} (open-source Android app)"))
+    }
+
+    val importSettings: ImportSettings by lazy { ImportSettings(appContext) }
 
     val soundSettings: SoundSettings by lazy { SoundSettings(appContext) }
 

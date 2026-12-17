@@ -64,3 +64,19 @@ fun evalText(eval: PositionEval, whiteToMove: Boolean): String {
         }
     }
 }
+
+/** Pawn advantage from which the bar drops decimals ("16" rather than "16.4"), so labels stay short. */
+private const val WHOLE_PAWNS_FROM = 10.0
+
+/**
+ * Short label for the eval bar: the size of the advantage without a sign ("1.3", "16", "M2",
+ * "1-0"), like other review apps; the bar's fill already shows who is ahead.
+ */
+fun evalBarText(eval: PositionEval, whiteToMove: Boolean): String {
+    val score = eval.score
+    if (score is EngineScore.Centipawns) {
+        val pawns = abs(score.value) / 100.0
+        if (pawns >= WHOLE_PAWNS_FROM) return pawns.toInt().toString()
+    }
+    return evalText(eval, whiteToMove).removePrefix("+").removePrefix("-")
+}

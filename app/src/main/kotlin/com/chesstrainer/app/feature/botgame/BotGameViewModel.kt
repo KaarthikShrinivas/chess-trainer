@@ -11,12 +11,12 @@ import com.chesstrainer.app.feature.game.MoveInputOutcome
 import com.chesstrainer.app.feature.game.MoveInputReducer
 import com.chesstrainer.app.feature.game.MoveInputState
 import com.chesstrainer.app.feature.game.formatClock
-import com.chesstrainer.app.feature.game.terminationLabel
 import com.chesstrainer.app.feature.games.FinishedGameSaver
 import com.chesstrainer.bots.BotPlayer
 import com.chesstrainer.bots.BotProfile
 import com.chesstrainer.core.clock.TimeControl
 import com.chesstrainer.core.game.Game
+import com.chesstrainer.core.game.label
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.core.model.Move
 import com.chesstrainer.core.model.PieceType
@@ -186,7 +186,7 @@ class BotGameViewModel(
         if (!game.isOver || lastSavedGame === game) return
         lastSavedGame = game
         viewModelScope.launch {
-            val id = saver.save(game, gameInfo(current), terminationLabel(game.status))
+            val id = saver.save(game, gameInfo(current), game.status.label)
             _state.update { if (it.game === game) it.copy(savedGameId = id) else it }
         }
     }

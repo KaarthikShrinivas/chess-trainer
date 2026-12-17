@@ -24,9 +24,10 @@ data class TimeControl(val initialSeconds: Int, val incrementSeconds: Int = 0) {
 
     val incrementMillis: Long get() = incrementSeconds * MILLIS_PER_SECOND
 
-    /** "3 min" without increment, "3 | 2" with one. */
+    /** "3 min" without increment, "3 | 2" with one; under a minute: "30 sec". */
     val label: String
         get() {
+            if (initialSeconds < SECONDS_PER_MINUTE && incrementSeconds == 0) return "$initialSeconds sec"
             val minutes = initialSeconds / SECONDS_PER_MINUTE
             return if (incrementSeconds == 0) "$minutes min" else "$minutes | $incrementSeconds"
         }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,10 +20,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.chesstrainer.review.GameReview
 import kotlin.math.roundToInt
 
@@ -30,6 +31,7 @@ private val WHITE_SIDE = Color(0xFFEDEFF1)
 private val BLACK_SIDE = Color(0xFF3A4149)
 private val MID_LINE = Color(0x55A7B0B8)
 private val MARKER = Color(0xFF3FB5A3)
+private val BAR_LABEL_SIZE = 9.dp
 
 /**
  * Vertical evaluation bar beside the board: White's share fills from White's side.
@@ -38,8 +40,10 @@ private val MARKER = Color(0xFF3FB5A3)
 @Composable
 fun EvalBar(whiteWin: Double, label: String, whiteAtBottom: Boolean, height: Dp, modifier: Modifier = Modifier) {
     val share by animateFloatAsState(whiteWin.toFloat().coerceIn(0f, 1f), label = "eval")
-    Box(modifier.size(width = 18.dp, height = height)) {
-        Canvas(Modifier.size(width = 18.dp, height = height)) {
+    // Label size in dp, not sp: it must fit the fixed-width bar even with large system fonts.
+    val labelSize = with(LocalDensity.current) { BAR_LABEL_SIZE.toSp() }
+    Box(modifier.size(width = EVAL_BAR_WIDTH, height = height)) {
+        Canvas(Modifier.matchParentSize()) {
             drawRect(BLACK_SIDE)
             val whiteHeight = size.height * share
             val top = if (whiteAtBottom) size.height - whiteHeight else 0f
@@ -48,10 +52,14 @@ fun EvalBar(whiteWin: Double, label: String, whiteAtBottom: Boolean, height: Dp,
         val whiteAhead = whiteWin >= 0.5
         Text(
             text = label,
-            fontSize = 8.sp,
+            fontSize = labelSize,
             fontWeight = FontWeight.Bold,
             color = if (whiteAhead) BLACK_SIDE else WHITE_SIDE,
-            modifier = Modifier.align(if (whiteAhead == whiteAtBottom) Alignment.BottomCenter else Alignment.TopCenter),
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier
+                .align(if (whiteAhead == whiteAtBottom) Alignment.BottomCenter else Alignment.TopCenter)
+                .padding(vertical = 2.dp),
         )
     }
 }

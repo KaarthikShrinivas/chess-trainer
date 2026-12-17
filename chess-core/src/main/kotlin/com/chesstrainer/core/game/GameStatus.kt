@@ -28,3 +28,17 @@ enum class GameResult(val pgnToken: String) {
         fun winFor(color: Color): GameResult = if (color == Color.WHITE) WHITE_WINS else BLACK_WINS
     }
 }
+
+/** Short human-readable reason the game ended, e.g. "Checkmate", "Time out". */
+val GameStatus.label: String
+    get() = when (this) {
+        GameStatus.ONGOING -> "Unfinished"
+        GameStatus.CHECKMATE -> "Checkmate"
+        GameStatus.STALEMATE -> "Stalemate"
+        GameStatus.INSUFFICIENT_MATERIAL -> "Insufficient material"
+        GameStatus.FIFTY_MOVE_RULE -> "50-move rule"
+        GameStatus.THREEFOLD_REPETITION -> "Repetition"
+        GameStatus.RESIGNATION -> "Resignation"
+        GameStatus.TIMEOUT -> "Time out"
+        GameStatus.DRAW_AGREED -> "Draw agreed"
+    }

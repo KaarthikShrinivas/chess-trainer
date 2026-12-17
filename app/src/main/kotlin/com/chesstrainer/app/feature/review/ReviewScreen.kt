@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,11 +28,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chesstrainer.app.feature.game.HistoryArrows
-import com.chesstrainer.app.feature.game.MoveTable
+import com.chesstrainer.app.feature.game.MoveStrip
 import com.chesstrainer.app.feature.game.MoveTag
 import com.chesstrainer.app.feature.game.MoveSoundEffect
 import com.chesstrainer.app.feature.game.shownAt
@@ -47,11 +45,6 @@ import com.chesstrainer.ui.board.ChessBoard
 import com.chesstrainer.ui.board.SquareBadge
 import androidx.compose.ui.graphics.Color as UiColor
 
-private val EVAL_BAR_SPACE = 22.dp
-
-/** About five rows; the list scrolls inside the scrolling panel, so it needs a fixed height. */
-private val MOVE_LIST_HEIGHT = 170.dp
-private const val LANDSCAPE_BOARD_SHARE = 0.55f
 private val BEST_MOVE_ARROW = UiColor(0xCC7DB43A)
 
 /** Game review: analysis progress, then the board with move verdicts, graph and summary. */
@@ -96,39 +89,42 @@ private fun Failure(message: String, onRetry: () -> Unit) {
 @Composable
 private fun ReadyContent(state: ReviewUiState.Ready, viewModel: ReviewViewModel) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val width = maxWidth
-        val height = maxHeight
-        if (width > height) {
+        val boardSize = reviewBoardSize(maxWidth, maxHeight)
+        if (maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize()) {
-                BoardWithBar(state, min(height, width * LANDSCAPE_BOARD_SHARE) - EVAL_BAR_SPACE)
+                BoardWithBar(state, boardSize, Modifier.fillMaxHeight())
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     ReviewPanel(state, viewModel)
                 }
             }
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                BoardWithBar(state, width - EVAL_BAR_SPACE)
+                BoardWithBar(state, boardSize, Modifier.fillMaxWidth())
                 ReviewPanel(state, viewModel)
             }
         }
     }
 }
 
+/** Eval bar and board, centred in the space given by [modifier]. */
 @Composable
-private fun BoardWithBar(state: ReviewUiState.Ready, boardSize: Dp) {
+private fun BoardWithBar(state: ReviewUiState.Ready, boardSize: Dp, modifier: Modifier) {
     val ply = state.shownPly
     val shown = state.game.shownAt(state.history)
     val moveReview = state.review.moves.getOrNull(ply - 1)
     val eval = state.review.evals[ply]
     MoveSoundEffect(shown.position, shown.lastMove, ply)
     val bestMove = moveReview?.bestMove?.takeIf { moveReview.moveClass.isError }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier.padding(REVIEW_GAP),
+        horizontalArrangement = Arrangement.spacedBy(REVIEW_GAP, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         EvalBar(
             whiteWin = state.review.whiteWinChance(ply),
-            label = evalText(eval, whiteToMove = shown.position.sideToMove == Color.WHITE),
+            label = evalBarText(eval, whiteToMove = shown.position.sideToMove == Color.WHITE),
             whiteAtBottom = state.orientation == Color.WHITE,
             height = boardSize,
-            modifier = Modifier.padding(start = 2.dp, end = 2.dp),
         )
         ChessBoard(
             position = shown.position,
@@ -146,7 +142,7 @@ private fun BoardWithBar(state: ReviewUiState.Ready, boardSize: Dp) {
 private fun ReviewPanel(state: ReviewUiState.Ready, viewModel: ReviewViewModel) {
     CoachCard(state)
     NavigationRow(state, viewModel)
-    ReviewMoveList(state, viewModel)
+    ReviewMoveStrip(state, viewModel)
     EvalGraph(state.review, state.shownPly, viewModel::onGoToPly, Modifier.padding(horizontal = 12.dp))
     ReviewSummary(state.review, state.stored.info)
 }
@@ -193,15 +189,15 @@ private fun NavigationRow(state: ReviewUiState.Ready, viewModel: ReviewViewModel
     }
 }
 
-/** Move list with each move's verdict, scrolled to the move on screen. */
+/** One-line move strip with each move's verdict, scrolled to the move on screen. */
 @Composable
-private fun ReviewMoveList(state: ReviewUiState.Ready, viewModel: ReviewViewModel) {
+private fun ReviewMoveStrip(state: ReviewUiState.Ready, viewModel: ReviewViewModel) {
     val moves = state.review.moves
-    MoveTable(
+    MoveStrip(
         moves = state.game.sanMoves,
         shownPly = state.shownPly,
         onGoToPly = viewModel::onGoToPly,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).height(MOVE_LIST_HEIGHT),
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
         tagOf = { ply -> moves.getOrNull(ply - 1)?.moveClass?.let { MoveTag(it.symbol, it.color) } },
     )
 }

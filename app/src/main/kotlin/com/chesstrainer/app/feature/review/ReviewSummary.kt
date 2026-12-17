@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color as UiColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,7 +58,7 @@ private val COLUMN = 72.dp
 
 @Composable
 private fun PlayerHeader(name: String) {
-    Text(name, color = AppColors.TextSecondary, fontSize = 13.sp, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.width(COLUMN))
+    Text(name, color = AppColors.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.width(COLUMN))
 }
 
 @Composable

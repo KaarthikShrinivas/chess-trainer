@@ -21,7 +21,9 @@ Design doc: https://claude.ai/artifact/AdESdS3QcVQhvFok93EbBC
 | Time controls: Bullet, Blitz, Rapid (with increment) or no timer; clocks, loss on time | Done |
 | Game review: accuracy, move classes (Brilliant to Blunder), eval bar and graph, best-move arrow, opening name | Done |
 | Saved games: newest 100 kept on the phone (with their reviews); older ones deleted automatically | Done |
-| Import, play style profile | Planned |
+| Import: chess.com username (public API, latest 25/50/100) or PGN file; duplicates skipped; newest 100 by play date kept | Done |
+| Review layout adapts to any screen: small phones, large fonts, tablets, landscape | Done |
+| Play style profile, lessons | Planned |
 
 ## Modules
 
@@ -32,6 +34,7 @@ chess-core/  Pure Kotlin chess rules, no Android dependencies
 engine/      UCI client for Stockfish (pure Kotlin/JVM)
 bots/        Bot profiles and move selection on top of the engine (pure Kotlin/JVM)
 gamestore/   Saved games as PGN files, capped at the newest 100 (pure Kotlin/JVM)
+importer/    PGN file and chess.com public API import (pure Kotlin/JVM)
 review/      Game analysis: win chance, accuracy, move classes, opening book (pure Kotlin/JVM)
 scripts/     build-stockfish.sh: rebuilds the bundled Stockfish binaries from source
 ```

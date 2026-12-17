@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,9 +30,11 @@ import com.chesstrainer.app.ui.components.fullScreen
 import com.chesstrainer.app.ui.theme.AppColors
 import com.chesstrainer.core.clock.TimeControl
 import com.chesstrainer.core.game.GameResult
+import com.chesstrainer.gamestore.GameInfo
 import com.chesstrainer.gamestore.StoredGame
 import java.text.DateFormat
 import java.util.Date
+import com.chesstrainer.core.model.Color as ChessColor
 
 /** Outcome of a saved game from the user's side. */
 enum class Outcome(val label: String, val color: Color) {
@@ -53,18 +56,25 @@ fun StoredGame.outcome(): Outcome {
 
 /** Saved games, newest first. Tap one to review it. */
 @Composable
-fun GamesScreen(viewModel: GamesViewModel, onBack: () -> Unit, onOpenGame: (id: String) -> Unit) {
+fun GamesScreen(
+    viewModel: GamesViewModel,
+    onBack: () -> Unit,
+    onOpenGame: (id: String) -> Unit,
+    onOpenImport: () -> Unit,
+) {
     val games by viewModel.games.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.refresh() }
     Column(Modifier.fullScreen()) {
-        ScreenTopBar("Game review", onBack = onBack)
+        ScreenTopBar("Game review", onBack = onBack) {
+            TextButton(onClick = onOpenImport) { Text("Import", color = AppColors.Accent) }
+        }
         val list = games
         when {
             list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = AppColors.Accent)
             }
             list.isEmpty() -> Text(
-                "No games yet. Finished games against bots are saved here for review.",
+                "No games yet. Games you finish against bots, or import, are saved here for review.",
                 color = AppColors.TextSecondary,
                 modifier = Modifier.padding(16.dp),
             )
@@ -85,12 +95,12 @@ fun GamesScreen(viewModel: GamesViewModel, onBack: () -> Unit, onOpenGame: (id: 
 
 @Composable
 private fun GameRow(game: StoredGame, onClick: () -> Unit) {
-    val opponent = if (game.info.userColor == com.chesstrainer.core.model.Color.BLACK) game.info.white else game.info.black
+    val title = gameTitle(game.info)
     val outcome = game.outcome()
     val details = listOfNotNull(
         game.termination.takeIf { it.isNotBlank() },
-        game.info.timeControl?.let(TimeControl::parse)?.label ?: "No timer",
-        DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(game.savedAtMillis)),
+        timeControlLabel(game.info.timeControl),
+        DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(game.playedAtMillis)),
     ).joinToString(" · ")
     Row(
         Modifier
@@ -101,9 +111,9 @@ private fun GameRow(game: StoredGame, onClick: () -> Unit) {
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        InitialAvatar(opponent, size = 40.dp)
+        InitialAvatar(title.avatarName, size = 40.dp)
         Column(Modifier.padding(start = 12.dp).weight(1f)) {
-            Text("vs $opponent", color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+            Text(title.text, color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
             Text(details, color = AppColors.TextSecondary, fontSize = 12.sp)
         }
         Column(horizontalAlignment = Alignment.End) {
@@ -112,3 +122,16 @@ private fun GameRow(game: StoredGame, onClick: () -> Unit) {
         }
     }
 }
+
+/** Row heading: "vs Bob" when the user's side is known, else "Alice vs Bob". */
+private data class GameTitle(val text: String, val avatarName: String)
+
+private fun gameTitle(info: GameInfo): GameTitle = when (info.userColor) {
+    ChessColor.WHITE -> GameTitle("vs ${info.black}", info.black)
+    ChessColor.BLACK -> GameTitle("vs ${info.white}", info.white)
+    null -> GameTitle("${info.white} vs ${info.black}", info.white)
+}
+
+/** "3 | 2", "Daily", or "No timer"; unknown formats are shown as saved. */
+internal fun timeControlLabel(raw: String?): String =
+    raw?.let { TimeControl.parse(it)?.label ?: it } ?: "No timer"

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,17 +44,9 @@ fun rowIndexOfPly(ply: Int): Int = ((ply - 1) / 2).coerceAtLeast(0)
 /**
  * Vertical move list: number, White, Black per row, striped, scrolling to the move on screen.
  * Tapping a move shows the position after it.
- *
- * @param tagOf optional mark for the move that reaches a ply (null for none).
  */
 @Composable
-fun MoveTable(
-    moves: List<String>,
-    shownPly: Int,
-    onGoToPly: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    tagOf: (ply: Int) -> MoveTag? = { null },
-) {
+fun MoveTable(moves: List<String>, shownPly: Int, onGoToPly: (Int) -> Unit, modifier: Modifier = Modifier) {
     val rows = moveRows(moves)
     val listState = rememberLazyListState()
     LaunchedEffect(shownPly, rows.size) {
@@ -66,19 +59,13 @@ fun MoveTable(
             .background(AppColors.Surface),
     ) {
         itemsIndexed(rows, key = { _, row -> row.number }) { index, row ->
-            MoveTableRow(row, isStriped = index % 2 == 1, shownPly = shownPly, onGoToPly = onGoToPly, tagOf = tagOf)
+            MoveTableRow(row, isStriped = index % 2 == 1, shownPly = shownPly, onGoToPly = onGoToPly)
         }
     }
 }
 
 @Composable
-private fun MoveTableRow(
-    row: MoveRow,
-    isStriped: Boolean,
-    shownPly: Int,
-    onGoToPly: (Int) -> Unit,
-    tagOf: (ply: Int) -> MoveTag?,
-) {
+private fun MoveTableRow(row: MoveRow, isStriped: Boolean, shownPly: Int, onGoToPly: (Int) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -87,12 +74,48 @@ private fun MoveTableRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("${row.number}.", color = AppColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.width(40.dp))
-        MoveCell(row.white, row.whitePly, shownPly, onGoToPly, tagOf(row.whitePly), Modifier.weight(1f))
+        MoveCell(row.white, row.whitePly, shownPly, onGoToPly, tag = null, Modifier.weight(1f))
         Box(Modifier.weight(1f)) {
-            row.black?.let { MoveCell(it, row.blackPly, shownPly, onGoToPly, tagOf(row.blackPly)) }
+            row.black?.let { MoveCell(it, row.blackPly, shownPly, onGoToPly, tag = null) }
         }
     }
 }
+
+/**
+ * Moves on one scrolling line ("1. e4 e5 2. Nf3 ..."), each with an optional mark, kept
+ * scrolled so the move on screen is visible. Height follows the font size, so it fits any screen.
+ */
+@Composable
+fun MoveStrip(
+    moves: List<String>,
+    shownPly: Int,
+    onGoToPly: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    tagOf: (ply: Int) -> MoveTag? = { null },
+) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(shownPly, moves.size) {
+        if (moves.isNotEmpty()) listState.animateScrollToItem((shownPly - STRIP_LEAD_IN).coerceAtLeast(0))
+    }
+    LazyRow(
+        state = listState,
+        modifier = modifier.fillMaxWidth().background(AppColors.Surface, RoundedCornerShape(8.dp)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        itemsIndexed(moves) { index, san ->
+            val ply = index + 1
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (ply % 2 == 1) {
+                    Text("${(ply + 1) / 2}.", color = AppColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp))
+                }
+                MoveCell(san, ply, shownPly, onGoToPly, tagOf(ply))
+            }
+        }
+    }
+}
+
+/** Moves kept visible before the current one when the strip scrolls. */
+private const val STRIP_LEAD_IN = 2
 
 @Composable
 private fun MoveCell(
