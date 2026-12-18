@@ -56,7 +56,7 @@ class ImportViewModel(
     fun onCountChange(value: Int) = _state.update { it.copy(count = value) }
 
     fun importFromChessCom() {
-        val name = _state.value.username.trim()
+        val name = ChessComClient.usernameFrom(_state.value.username)
         runImport("Contacting chess.com...") {
             val games = chessCom.recentGames(name, _state.value.count) { progress ->
                 setStatus(ImportStatus.Working("Found ${progress.games} games in ${progress.months} months..."))
@@ -79,7 +79,7 @@ class ImportViewModel(
 
     private fun runImport(startMessage: String, work: () -> ImportStatus.Done) {
         if (_state.value.isWorking) return
-        memory.username = _state.value.username.trim()
+        normaliseUsername()
         setStatus(ImportStatus.Working(startMessage))
         viewModelScope.launch {
             val result = try {
@@ -95,12 +95,19 @@ class ImportViewModel(
         }
     }
 
+    /** A pasted profile link becomes the bare name, so it also matches the players in PGN files. */
+    private fun normaliseUsername() {
+        val name = ChessComClient.usernameFrom(_state.value.username)
+        _state.update { it.copy(username = name) }
+        memory.username = name
+    }
+
     private fun setStatus(status: ImportStatus) = _state.update { it.copy(status = status) }
 
     companion object {
         const val DEFAULT_COUNT = 50
         val COUNT_CHOICES = listOf(25, 50, 100)
-        private const val MAX_USERNAME_LENGTH = 40
+        private const val MAX_USERNAME_LENGTH = 120
 
         /** "Imported 40 games. 3 were already saved. 2 were skipped." */
         internal fun summary(outcome: ImportOutcome, skipped: Int, capacity: Int): ImportStatus.Done {

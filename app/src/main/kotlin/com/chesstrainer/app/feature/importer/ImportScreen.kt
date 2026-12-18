@@ -90,7 +90,7 @@ private fun UsernameCard(state: ImportUiState, viewModel: ImportViewModel) {
             OutlinedTextField(
                 value = state.username,
                 onValueChange = viewModel::onUsernameChange,
-                label = { Text("Your username") },
+                label = { Text("chess.com username or profile link") },
                 singleLine = true,
                 enabled = !state.isWorking,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
@@ -104,7 +104,7 @@ private fun UsernameCard(state: ImportUiState, viewModel: ImportViewModel) {
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Hint("Your chess.com username. In PGN files it shows which side you played.")
+            Hint("For example hikaru or chess.com/member/hikaru. In PGN files it shows which side you played.")
         }
     }
 }

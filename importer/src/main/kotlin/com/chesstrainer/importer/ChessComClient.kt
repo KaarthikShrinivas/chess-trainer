@@ -13,6 +13,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 
 /** A problem the user can act on, with a message ready to show. */
 class ImportException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -80,7 +83,7 @@ class ChessComClient(private val fetcher: HttpFetcher, private val baseUrl: Stri
         val response = try {
             fetcher.get(url)
         } catch (e: IOException) {
-            throw ImportException("Couldn't reach chess.com. Check your internet connection.", e)
+            throw ImportException(connectionProblem(e), e)
         }
         when (response.code) {
             in 200..299 -> Unit
@@ -99,9 +102,9 @@ class ChessComClient(private val fetcher: HttpFetcher, private val baseUrl: Stri
 
     // ---- Checks --------------------------------------------------------------------------------
 
-    private fun validUsername(username: String): String {
-        val name = username.trim().lowercase()
-        if (!USERNAME.matches(name)) throw ImportException("Enter a chess.com username (3 to 25 letters, digits, _ or -).")
+    private fun validUsername(input: String): String {
+        val name = usernameFrom(input)
+        if (!USERNAME.matches(name)) throw ImportException("Enter a chess.com username or profile link, e.g. \"hikaru\" or chess.com/member/hikaru.")
         return name
     }
 
@@ -115,13 +118,31 @@ class ChessComClient(private val fetcher: HttpFetcher, private val baseUrl: Stri
     companion object {
         const val BASE_URL = "https://api.chess.com/pub"
 
+        /**
+         * The username in what the user typed: a plain name, "@name", or a profile link such as
+         * "https://www.chess.com/member/Name" or "chess.com/stats/live/blitz/Name". Lower-cased.
+         */
+        fun usernameFrom(input: String): String {
+            val text = input.trim().removePrefix("@").substringBefore('?').substringBefore('#').trimEnd('/')
+            if (!text.contains("chess.com", ignoreCase = true)) return text.lowercase()
+            return text.substringAfterLast('/').lowercase()
+        }
+
+        /** Names the actual failure, so a problem on the phone can be told apart from a bad username. */
+        internal fun connectionProblem(e: IOException): String = when (e) {
+            is UnknownHostException -> "Couldn't find chess.com. Check that the phone is online."
+            is SocketTimeoutException -> "chess.com took too long to answer. Please try again."
+            is SSLException -> "Secure connection to chess.com failed. Check the phone's date and time."
+            else -> "Couldn't reach chess.com (${e.javaClass.simpleName}: ${e.message.orEmpty()})."
+        }
+
         /** Stop after this many months even if fewer games were found (inactive accounts). */
         const val MAX_MONTHS = 24
 
         private const val STANDARD_RULES = "chess"
         private const val DAILY_CLASS = "daily"
         private const val MILLIS_PER_SECOND = 1000L
-        private val USERNAME = Regex("""[a-z0-9_-]{3,25}""")
+        private val USERNAME = Regex("""[a-z0-9_-]{2,30}""")
         private val JSON = Json { ignoreUnknownKeys = true }
     }
 }

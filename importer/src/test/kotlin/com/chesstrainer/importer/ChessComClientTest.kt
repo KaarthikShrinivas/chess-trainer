@@ -51,11 +51,27 @@ class ChessComClientTest {
 
         assertFailsWith<ImportException> { ChessComClient(fetcher).recentGames("bad name!", 5) }
 
-        val offline = ChessComClient(HttpFetcher { throw IOException("down") })
-        assertTrue(assertFailsWith<ImportException> { offline.recentGames("kaarthik", 5) }.message!!.contains("internet"))
+        val offline = ChessComClient(HttpFetcher { throw java.net.UnknownHostException("down") })
+        assertTrue(assertFailsWith<ImportException> { offline.recentGames("kaarthik", 5) }.message!!.contains("online"))
 
         val busy = ChessComClient(HttpFetcher { HttpResponse(429, "") })
         assertTrue(assertFailsWith<ImportException> { busy.recentGames("kaarthik", 5) }.message!!.contains("busy"))
+    }
+
+    @Test
+    fun acceptsProfileLinksAndAtNames() {
+        assertEquals("kaarthik", ChessComClient.usernameFrom("https://www.chess.com/member/Kaarthik"))
+        assertEquals("kaarthik", ChessComClient.usernameFrom("chess.com/member/kaarthik/"))
+        assertEquals("kaarthik", ChessComClient.usernameFrom("https://www.chess.com/stats/live/blitz/Kaarthik?x=1"))
+        assertEquals("kaarthik", ChessComClient.usernameFrom(" @Kaarthik "))
+        val games = ChessComClient(fetcher).recentGames("https://www.chess.com/member/Kaarthik", limit = 1)
+        assertEquals(1, games.size)
+    }
+
+    @Test
+    fun namesTheConnectionProblem() {
+        val timeout = ChessComClient(HttpFetcher { throw java.net.SocketTimeoutException("slow") })
+        assertTrue(assertFailsWith<ImportException> { timeout.recentGames("kaarthik", 1) }.message!!.contains("too long"))
     }
 
     @Test
