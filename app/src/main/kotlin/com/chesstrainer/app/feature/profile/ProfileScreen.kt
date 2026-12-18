@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -28,50 +29,53 @@ import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.ui.components.SectionTitle
 import com.chesstrainer.app.ui.components.fullScreen
 import com.chesstrainer.app.ui.theme.AppColors
+import com.chesstrainer.playstyle.PlayStyleAnalyzer
 
 /** Profile: header, linked account, ratings per category, play style, recent games. */
 @Composable
-fun ProfileScreen(onBack: () -> Unit, profile: UserProfile = LocalProfile.current) {
+fun ProfileScreen(
+    onBack: () -> Unit,
+    onOpenStyle: () -> Unit,
+    onOpenGames: () -> Unit,
+    onOpenImport: () -> Unit,
+    profile: UserProfile = LocalProfile.current,
+) {
     Column(Modifier.fullScreen().verticalScroll(rememberScrollState())) {
         ScreenTopBar("Profile", onBack = onBack)
-        ProfileHeader(profile)
+        ProfileHeader(profile, onOpenImport)
         SectionTitle("STATS")
         RatingsGrid(profile)
         SectionTitle("PLAY STYLE")
         AppCard {
-            val remaining = (UserProfile.GAMES_FOR_STYLE_PROFILE - profile.gamesCount).coerceAtLeast(0)
+            val remaining = (PlayStyleAnalyzer.MIN_GAMES - profile.gamesCount).coerceAtLeast(0)
             MenuRow(
                 Icons.Filled.Star,
                 "Personality and style",
-                "Play or import $remaining more games to unlock",
-                enabled = false,
+                if (remaining == 0) "Your traits, openings and what to work on" else "Play or import $remaining more games to unlock",
+                onClick = onOpenStyle,
             )
         }
         SectionTitle("RECENT GAMES")
         AppCard {
-            Text(
-                "No games yet. Games you play or import will appear here.",
-                color = AppColors.TextSecondary,
-                modifier = Modifier.padding(16.dp),
-            )
+            MenuRow(Icons.Filled.Search, "Saved games", "${profile.gamesCount} games with your side known", onClick = onOpenGames)
         }
         Spacer(Modifier.height(16.dp))
     }
 }
 
 @Composable
-private fun ProfileHeader(profile: UserProfile) {
+private fun ProfileHeader(profile: UserProfile, onOpenImport: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
         InitialAvatar(profile.displayName, size = 72.dp)
         Column(Modifier.padding(start = 16.dp)) {
             Text(profile.displayName, color = AppColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text(
-                profile.chessComUsername?.let { "chess.com: $it" } ?: "No chess.com account linked",
+                profile.chessComUsername?.let { "chess.com: $it" } ?: "No chess.com username yet",
                 color = AppColors.TextSecondary,
                 fontSize = 13.sp,
             )
-            OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.padding(top = 8.dp)) {
-                Text("Link chess.com (coming soon)")
+            OutlinedButton(onClick = onOpenImport, modifier = Modifier.padding(top = 8.dp)) {
+                Text(if (profile.chessComUsername == null) "Import chess.com games" else "Import more games", color = AppColors.TextPrimary)
             }
         }
     }

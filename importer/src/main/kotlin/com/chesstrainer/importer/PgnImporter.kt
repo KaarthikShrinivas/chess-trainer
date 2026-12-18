@@ -1,7 +1,6 @@
 package com.chesstrainer.importer
 
 import com.chesstrainer.core.game.Game
-import com.chesstrainer.core.game.GameResult
 import com.chesstrainer.core.game.label
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.core.notation.Pgn
@@ -47,7 +46,7 @@ object PgnImporter {
         timeControl: String? = pgn.tags["TimeControl"]?.let(TimeControls::normalise),
         playedAtMillis: Long? = PgnDates.playedAt(pgn.tags),
     ): ImportedGame {
-        val game = finish(pgn.toGame(), pgn.result, pgn.tags["Termination"])
+        val game = pgn.toGame()
         val white = pgn.tags["White"].orEmpty().ifBlank { "White" }
         val black = pgn.tags["Black"].orEmpty().ifBlank { "Black" }
         val info = GameInfo(
@@ -70,21 +69,6 @@ object PgnImporter {
             white.equals(name, ignoreCase = true) -> Color.WHITE
             black.equals(name, ignoreCase = true) -> Color.BLACK
             else -> null
-        }
-    }
-
-    /**
-     * The moves alone only show checkmate and rule draws. When the PGN result says more
-     * (resignation, time, agreed draw), end the game the same way so the result is kept.
-     */
-    internal fun finish(game: Game, result: GameResult, termination: String?): Game {
-        if (game.isOver || result == GameResult.UNKNOWN) return game
-        val onTime = termination?.contains("time", ignoreCase = true) == true
-        return when (result) {
-            GameResult.WHITE_WINS -> if (onTime) game.timeout(Color.BLACK) else game.resign(Color.BLACK)
-            GameResult.BLACK_WINS -> if (onTime) game.timeout(Color.WHITE) else game.resign(Color.WHITE)
-            GameResult.DRAW -> game.agreeDraw()
-            GameResult.UNKNOWN -> game
         }
     }
 

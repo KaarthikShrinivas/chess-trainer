@@ -1,6 +1,8 @@
 package com.chesstrainer.app.feature.profile
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.chesstrainer.app.feature.importer.UsernameMemory
+import com.chesstrainer.gamestore.GameStore
 
 /** Rating category shown on the profile, like the time controls of an online account. */
 enum class RatingCategory(val label: String) {
@@ -11,8 +13,8 @@ enum class RatingCategory(val label: String) {
 }
 
 /**
- * Local player profile. Ratings stay null until games are played or imported;
- * this will be backed by the database in the import phase.
+ * Local player profile. Ratings stay null for now (no rating system yet).
+ * [gamesCount] counts saved games where the user's side is known: the play style uses those.
  */
 data class UserProfile(
     val displayName: String,
@@ -21,8 +23,6 @@ data class UserProfile(
     val gamesCount: Int,
 ) {
     companion object {
-        const val GAMES_FOR_STYLE_PROFILE = 20
-
         val Guest = UserProfile(
             displayName = "Player",
             chessComUsername = null,
@@ -33,3 +33,15 @@ data class UserProfile(
 }
 
 val LocalProfile = staticCompositionLocalOf { UserProfile.Guest }
+
+/** Builds the [UserProfile] from the remembered username and the saved games. Blocking: call off the main thread. */
+class ProfileSource(private val usernames: UsernameMemory, private val store: GameStore) {
+    fun load(): UserProfile {
+        val username = usernames.username.trim().takeIf { it.isNotEmpty() }
+        return UserProfile.Guest.copy(
+            displayName = username ?: UserProfile.Guest.displayName,
+            chessComUsername = username,
+            gamesCount = store.list().count { it.info.userColor != null },
+        )
+    }
+}

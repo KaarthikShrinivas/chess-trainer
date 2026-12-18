@@ -5,19 +5,16 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.chesstrainer.app.data.SavedReviews
 import com.chesstrainer.app.feature.game.HistoryStep
 import com.chesstrainer.app.feature.game.HistoryView
 import com.chesstrainer.core.game.Game
 import com.chesstrainer.core.model.Color
-import com.chesstrainer.core.notation.Pgn
 import com.chesstrainer.gamestore.GameStore
 import com.chesstrainer.gamestore.StoredGame
 import com.chesstrainer.review.GameAnalyzer
 import com.chesstrainer.review.GameReview
 import com.chesstrainer.review.OpeningBook
-import com.chesstrainer.review.PositionEval
-import com.chesstrainer.review.ReviewBuilder
-import com.chesstrainer.review.ReviewCodec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -57,9 +54,11 @@ class ReviewViewModel(
     private val gameId: String,
     private val store: GameStore,
     private val analyzer: GameAnalyzer,
-    private val openingBook: () -> OpeningBook,
+    openingBook: () -> OpeningBook,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
+
+    private val reviews = SavedReviews(store, openingBook)
 
     private val _state = MutableStateFlow<ReviewUiState>(ReviewUiState.Loading)
     val state: StateFlow<ReviewUiState> = _state.asStateFlow()
@@ -98,24 +97,16 @@ class ReviewViewModel(
 
     private suspend fun buildReady(): ReviewUiState {
         val stored = withContext(io) { store.load(gameId) } ?: return ReviewUiState.Failed("This game is no longer saved.")
-        val game = withContext(io) { Pgn.parse(stored.pgn).games.firstOrNull()?.toGame() }
-            ?: return ReviewUiState.Failed("This game could not be read.")
-        val evals = savedEvals(game) ?: analyse(game)
-        val review = withContext(io) { ReviewBuilder.build(game, evals, openingBook()) }
+        val game = withContext(io) { reviews.gameOf(stored) } ?: return ReviewUiState.Failed("This game could not be read.")
+        val review = withContext(io) { reviews.savedReview(gameId, game) } ?: analyse(game)
         return ReviewUiState.Ready(stored, game, review, orientation = stored.info.userColor ?: Color.WHITE)
     }
 
-    private suspend fun savedEvals(game: Game): List<PositionEval>? = withContext(io) {
-        store.loadReview(gameId)?.let { ReviewCodec.decode(it, game.ply + 1) }
-    }
-
-    private suspend fun analyse(game: Game): List<PositionEval> {
+    private suspend fun analyse(game: Game): GameReview {
         _state.value = ReviewUiState.Analyzing(0, game.ply + 1)
-        val evals = withContext(io) {
-            analyzer.evaluate(game) { done, total -> _state.value = ReviewUiState.Analyzing(done, total) }
+        return withContext(io) {
+            reviews.analyse(gameId, game, analyzer) { done, total -> _state.value = ReviewUiState.Analyzing(done, total) }
         }
-        withContext(io) { store.saveReview(gameId, ReviewCodec.encode(evals)) }
-        return evals
     }
 
     companion object {

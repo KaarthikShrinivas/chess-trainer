@@ -65,6 +65,7 @@ dependencies {
     implementation(project(":gamestore"))
     implementation(project(":review"))
     implementation(project(":importer"))
+    implementation(project(":playstyle"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

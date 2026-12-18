@@ -16,8 +16,22 @@ data class PgnGame(
     val result: GameResult,
     val comments: Map<Int, String>,
 ) {
-    /** Replays the moves into a [Game]. */
-    fun toGame(): Game = moves.fold(Game.new(startPosition)) { game, move -> game.play(move) }
+    /**
+     * Replays the moves into a [Game]. The moves alone only show checkmate and rule draws, so when
+     * the Result tag says more (resignation, time, agreed draw) the game is ended the same way.
+     */
+    fun toGame(): Game = finish(moves.fold(Game.new(startPosition)) { game, move -> game.play(move) })
+
+    private fun finish(game: Game): Game {
+        if (game.isOver || result == GameResult.UNKNOWN) return game
+        val onTime = tags["Termination"]?.contains("time", ignoreCase = true) == true
+        return when (result) {
+            GameResult.WHITE_WINS -> if (onTime) game.timeout(Color.BLACK) else game.resign(Color.BLACK)
+            GameResult.BLACK_WINS -> if (onTime) game.timeout(Color.WHITE) else game.resign(Color.WHITE)
+            GameResult.DRAW -> game.agreeDraw()
+            GameResult.UNKNOWN -> game
+        }
+    }
 
     /** Clock left after each ply, in seconds, from "[%clk h:mm:ss]" comments; null where absent. */
     fun clockSeconds(): List<Int?> = (1..moves.size).map { ply -> comments[ply]?.let(Pgn::parseClock) }

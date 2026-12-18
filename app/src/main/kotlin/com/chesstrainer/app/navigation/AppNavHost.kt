@@ -12,8 +12,10 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,20 +43,37 @@ import com.chesstrainer.app.feature.learn.LearnScreen
 import com.chesstrainer.app.feature.more.AboutScreen
 import com.chesstrainer.app.feature.more.MoreScreen
 import com.chesstrainer.app.feature.play.PlayScreen
+import com.chesstrainer.app.feature.profile.LocalProfile
 import com.chesstrainer.app.feature.profile.ProfileScreen
+import com.chesstrainer.app.feature.profile.UserProfile
 import com.chesstrainer.app.feature.review.ReviewScreen
 import com.chesstrainer.app.feature.review.ReviewViewModel
+import com.chesstrainer.app.feature.style.PlayStyleScreen
+import com.chesstrainer.app.feature.style.PlayStyleViewModel
 import com.chesstrainer.app.ui.theme.AppColors
 import com.chesstrainer.bots.BotCatalog
 import com.chesstrainer.core.clock.TimeControl
 import com.chesstrainer.core.model.Color
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** App shell: bottom menu on top-level tabs, full screen for the board and detail screens. */
 @Composable
 fun AppNavHost(navController: NavHostController = rememberNavController()) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val profileSource = LocalAppContainer.current.profileSource
+    // Reloaded on every screen change, so imports and finished games show up at once.
+    val profile by produceState(UserProfile.Guest, currentRoute) { value = withContext(Dispatchers.IO) { profileSource.load() } }
 
+    CompositionLocalProvider(LocalProfile provides profile) {
+        AppScaffold(navController, currentRoute)
+    }
+}
+
+/** Bottom menu on top-level tabs; every screen's route. */
+@Composable
+private fun AppScaffold(navController: NavHostController, currentRoute: String?) {
     Scaffold(
         containerColor = AppColors.Background,
         contentWindowInsets = WindowInsets(0),
@@ -126,7 +145,26 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                         onOpenAbout = { navController.navigate(Routes.ABOUT) },
                     )
                 }
-                composable(Routes.PROFILE) { ProfileScreen(onBack = navController::popBackStack) }
+                composable(Routes.PROFILE) {
+                    ProfileScreen(
+                        onBack = navController::popBackStack,
+                        onOpenStyle = { navController.navigate(Routes.STYLE) },
+                        onOpenGames = { navController.navigate(Routes.GAMES) },
+                        onOpenImport = { navController.navigate(Routes.IMPORT) },
+                    )
+                }
+                composable(Routes.STYLE) {
+                    val container = LocalAppContainer.current
+                    PlayStyleScreen(
+                        viewModel = viewModel(
+                            factory = PlayStyleViewModel.factory(container.gameStore, container.savedReviews, container.quickAnalyzer) {
+                                container.openingBook
+                            },
+                        ),
+                        onBack = navController::popBackStack,
+                        onOpenImport = { navController.navigate(Routes.IMPORT) },
+                    )
+                }
                 composable(Routes.BOARD) { BoardScreen(onBack = navController::popBackStack) }
                 composable(Routes.ABOUT) { AboutScreen(onBack = navController::popBackStack) }
             }

@@ -21,6 +21,7 @@ object Routes {
 
     const val GAMES = "games"
     const val IMPORT = "import"
+    const val STYLE = "style"
     const val ARG_GAME_ID = "gameId"
     const val REVIEW = "review/{$ARG_GAME_ID}"
 

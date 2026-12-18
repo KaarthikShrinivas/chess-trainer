@@ -10,6 +10,18 @@ import kotlin.test.assertTrue
 
 class PgnTest {
 
+    @Test
+    fun toGameKeepsResultsThatMovesAloneDontShow() {
+        fun gameFrom(result: String, termination: String) =
+            Pgn.parse("[Result \"$result\"]\n[Termination \"$termination\"]\n\n1. e4 e5 $result").games.single().toGame()
+
+        assertEquals(GameStatus.RESIGNATION, gameFrom("1-0", "Bob won by resignation").status)
+        assertEquals(GameResult.WHITE_WINS, gameFrom("1-0", "Bob won by resignation").result)
+        assertEquals(GameStatus.TIMEOUT, gameFrom("0-1", "Ann won on time").status)
+        assertEquals(GameStatus.DRAW_AGREED, gameFrom("1/2-1/2", "Normal").status)
+        assertEquals(GameStatus.ONGOING, gameFrom("*", "").status)
+    }
+
     private val chessComStyle = """
         [Event "Live Chess"]
         [Site "Chess.com"]

@@ -23,7 +23,8 @@ Design doc: https://claude.ai/artifact/AdESdS3QcVQhvFok93EbBC
 | Saved games: newest 100 kept on the phone (with their reviews); older ones deleted automatically | Done |
 | Import: chess.com username (public API, latest 25/50/100) or PGN file; duplicates skipped; newest 100 by play date kept | Done |
 | Review layout adapts to any screen: small phones, large fonts, tablets, landscape | Done |
-| Play style profile, lessons | Planned |
+| Play style profile: personality, 5 traits, openings, accuracy by phase, strengths, weaknesses, tips (min 10 games) | Done |
+| Lessons | Planned |
 
 ## Modules
 
@@ -35,6 +36,7 @@ engine/      UCI client for Stockfish (pure Kotlin/JVM)
 bots/        Bot profiles and move selection on top of the engine (pure Kotlin/JVM)
 gamestore/   Saved games as PGN files, capped at the newest 100 (pure Kotlin/JVM)
 importer/    PGN file and chess.com public API import (pure Kotlin/JVM)
+playstyle/   Play style profile from saved games and reviews (pure Kotlin/JVM)
 review/      Game analysis: win chance, accuracy, move classes, opening book (pure Kotlin/JVM)
 scripts/     build-stockfish.sh: rebuilds the bundled Stockfish binaries from source
 ```
@@ -66,6 +68,7 @@ GPL v3 (see `LICENSE`), matching Stockfish 19, which the app bundles (source: ht
 
 Chess pieces: "cburnett" set by Colin M.L. Burnett, GPLv2 or later, as distributed by lichess.org.
 Opening names: lichess-org/chess-openings (CC0), bundled in `review/src/main/resources/openings.tsv`.
+Play style traits and personalities are the app's own scoring, not taken from any site.
 Move classes and accuracy use the app's own thresholds (win-chance based), not Chess.com's formulas.
 Sounds: original, synthesised by `scripts/generate-sounds.py` (GPL v3).
 This app is not affiliated with Chess.com or Lichess.

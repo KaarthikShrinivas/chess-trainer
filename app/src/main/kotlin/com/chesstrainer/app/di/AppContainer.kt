@@ -3,10 +3,12 @@ package com.chesstrainer.app.di
 import android.content.Context
 import android.util.Log
 import com.chesstrainer.app.BuildConfig
+import com.chesstrainer.app.data.SavedReviews
 import com.chesstrainer.app.engine.EngineFactory
 import com.chesstrainer.app.engine.StockfishInstaller
 import com.chesstrainer.app.feature.games.FinishedGameSaver
 import com.chesstrainer.app.feature.importer.ImportSettings
+import com.chesstrainer.app.feature.profile.ProfileSource
 import com.chesstrainer.app.sound.SoundPlayer
 import com.chesstrainer.app.sound.SoundPoolPlayer
 import com.chesstrainer.app.sound.SoundSettings
@@ -15,6 +17,7 @@ import com.chesstrainer.engine.ChessEngine
 import com.chesstrainer.gamestore.GameStore
 import com.chesstrainer.importer.ChessComClient
 import com.chesstrainer.importer.UrlConnectionFetcher
+import com.chesstrainer.review.AnalysisSettings
 import com.chesstrainer.review.GameAnalyzer
 import com.chesstrainer.review.OpeningBook
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +46,11 @@ class AppContainer(context: Context) {
 
     val gameAnalyzer: GameAnalyzer by lazy { GameAnalyzer(engine) }
 
+    /** Faster, shallower analysis for reviewing many games at once (play style profile). */
+    val quickAnalyzer: GameAnalyzer by lazy { GameAnalyzer(engine, QUICK_ANALYSIS) }
+
+    val savedReviews: SavedReviews by lazy { SavedReviews(gameStore) { openingBook } }
+
     val gameSaver: FinishedGameSaver = FinishedGameSaver { game, info, termination ->
         withContext(Dispatchers.IO) {
             runCatching { gameStore.save(game, info, termination).id }
@@ -58,6 +66,8 @@ class AppContainer(context: Context) {
 
     val importSettings: ImportSettings by lazy { ImportSettings(appContext) }
 
+    val profileSource: ProfileSource by lazy { ProfileSource(importSettings, gameStore) }
+
     val soundSettings: SoundSettings by lazy { SoundSettings(appContext) }
 
     val soundPlayer: SoundPlayer by lazy { SoundPoolPlayer(appContext, soundSettings) }
@@ -65,5 +75,6 @@ class AppContainer(context: Context) {
     private companion object {
         const val TAG = "AppContainer"
         const val GAMES_DIRECTORY = "games"
+        val QUICK_ANALYSIS = AnalysisSettings(depth = 12, maxMillisPerPosition = 300)
     }
 }
