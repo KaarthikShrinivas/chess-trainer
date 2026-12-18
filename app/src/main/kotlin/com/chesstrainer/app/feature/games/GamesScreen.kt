@@ -1,7 +1,7 @@
 package com.chesstrainer.app.feature.games
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,14 +11,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -63,6 +68,10 @@ fun GamesScreen(
     onOpenImport: () -> Unit,
 ) {
     val games by viewModel.games.collectAsStateWithLifecycle()
+    var pendingDelete by remember { mutableStateOf<StoredGame?>(null) }
+    pendingDelete?.let { game ->
+        DeleteDialog(gameTitle(game.info).text, onConfirm = { viewModel.delete(game.id) }, onDismiss = { pendingDelete = null })
+    }
     LaunchedEffect(Unit) { viewModel.refresh() }
     Column(Modifier.fullScreen()) {
         ScreenTopBar("Game review", onBack = onBack) {
@@ -81,20 +90,27 @@ fun GamesScreen(
             else -> LazyColumn {
                 item {
                     Text(
-                        "Your last ${viewModel.capacity} games are kept; older ones are removed automatically.",
+                        "Your last ${viewModel.capacity} games are kept; older ones are removed automatically. Press and hold a game to delete it.",
                         color = AppColors.TextSecondary,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     )
                 }
-                items(list, key = { it.id }) { game -> GameRow(game) { onOpenGame(game.id) } }
+                items(list, key = { it.id }) { game ->
+                    GameRow(
+                        game = game,
+                        onClick = { onOpenGame(game.id) },
+                        onLongClick = { pendingDelete = game },
+                        modifier = Modifier.animateItem(),
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun GameRow(game: StoredGame, onClick: () -> Unit) {
+private fun GameRow(game: StoredGame, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
     val title = gameTitle(game.info)
     val outcome = game.outcome()
     val details = listOfNotNull(
@@ -103,11 +119,12 @@ private fun GameRow(game: StoredGame, onClick: () -> Unit) {
         DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(game.playedAtMillis)),
     ).joinToString(" · ")
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
-            .background(AppColors.Surface, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .clip(RoundedCornerShape(12.dp))
+            .background(AppColors.Surface)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -135,3 +152,14 @@ private fun gameTitle(info: GameInfo): GameTitle = when (info.userColor) {
 /** "3 | 2", "Daily", or "No timer"; unknown formats are shown as saved. */
 internal fun timeControlLabel(raw: String?): String =
     raw?.let { TimeControl.parse(it)?.label ?: it } ?: "No timer"
+
+@Composable
+private fun DeleteDialog(title: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete game?") },
+        text = { Text("$title and its review will be removed from this phone.") },
+        confirmButton = { TextButton(onClick = { onDismiss(); onConfirm() }) { Text("Delete", color = AppColors.Danger) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}

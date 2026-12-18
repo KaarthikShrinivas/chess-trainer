@@ -4,7 +4,7 @@ import com.chesstrainer.app.feature.game.ClockDisplay
 import com.chesstrainer.app.feature.game.HistoryView
 import com.chesstrainer.app.feature.game.MoveInputState
 import com.chesstrainer.app.feature.game.clockDisplay
-import com.chesstrainer.app.feature.game.describeStatus
+import com.chesstrainer.app.feature.game.reasonText
 import com.chesstrainer.bots.BotProfile
 import com.chesstrainer.core.clock.ChessClock
 import com.chesstrainer.core.clock.TimeControl
@@ -56,16 +56,17 @@ data class BotGameUiState(
     val statusText: String
         get() = when {
             engineError != null -> "Engine problem: $engineError"
-            game.isOver -> "${describeStatus(game)}. ${outcomeForUser()}"
+            game.isOver -> "${outcomeForUser()} ${reasonText(game.status)}".trim()
             isBotThinking -> "${bot.name} is thinking..."
             game.position.isInCheck() -> "Your move. You are in check"
             else -> "Your move"
         }
 
+    /** "You won", "Dax won" or "Draw", followed in the status line by how ("by checkmate"). */
     private fun outcomeForUser(): String = when (game.result) {
         GameResult.DRAW -> "Draw"
-        GameResult.winFor(userColor) -> "You won!"
-        GameResult.UNKNOWN -> ""
+        GameResult.winFor(userColor) -> "You won"
+        GameResult.UNKNOWN -> "Game over"
         else -> "${bot.name} won"
     }
 }

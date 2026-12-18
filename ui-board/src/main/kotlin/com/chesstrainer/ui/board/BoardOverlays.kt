@@ -43,10 +43,12 @@ internal fun DrawScope.drawArrow(from: Offset, to: Offset, cell: Float, color: C
     drawPath(head, color)
 }
 
-/** Draws a badge on the top-right corner of the square at [topLeft], with a white rim. */
-internal fun DrawScope.drawBadge(topLeft: Offset, cell: Float, badge: SquareBadge) {
-    val radius = cell * BADGE_RADIUS
-    val center = Offset(topLeft.x + cell - radius * 0.9f, topLeft.y + radius * 0.9f)
+/** Draws a badge on the top-right corner of the square at [topLeft], with a white rim, at [scale] size. */
+internal fun DrawScope.drawBadge(topLeft: Offset, cell: Float, badge: SquareBadge, scale: Float = 1f) {
+    if (scale <= 0f) return
+    val fullRadius = cell * BADGE_RADIUS
+    val center = Offset(topLeft.x + cell - fullRadius * 0.9f, topLeft.y + fullRadius * 0.9f)
+    val radius = fullRadius * scale
     drawCircle(Color.White, radius * BADGE_RIM, center)
     drawMoveMark(center, radius, badge.text, badge.color)
 }

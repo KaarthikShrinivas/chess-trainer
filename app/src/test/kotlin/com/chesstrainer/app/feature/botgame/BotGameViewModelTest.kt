@@ -146,7 +146,7 @@ class BotGameViewModelTest {
         advanceUntilIdle()
         vm.resign()
         assertTrue(vm.state.value.game.isOver)
-        assertTrue(vm.state.value.statusText.endsWith("${strongestBot.name} won"))
+        assertEquals("${strongestBot.name} won by resignation", vm.state.value.statusText)
     }
 
     @Test
@@ -175,7 +175,7 @@ class BotGameViewModelTest {
         assertEquals(GameStatus.TIMEOUT, state.game.status)
         assertEquals(GameResult.BLACK_WINS, state.game.result)
         assertNull(state.clock?.running)
-        assertTrue(state.statusText.endsWith("${strongestBot.name} won"))
+        assertEquals("${strongestBot.name} won on time", state.statusText)
     }
 
     @Test

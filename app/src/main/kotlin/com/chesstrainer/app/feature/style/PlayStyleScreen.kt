@@ -35,6 +35,7 @@ import com.chesstrainer.app.ui.components.AppCard
 import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.ui.components.SectionTitle
 import com.chesstrainer.app.ui.components.fullScreen
+import com.chesstrainer.app.ui.components.rememberCountUp
 import com.chesstrainer.app.ui.theme.AppColors
 import com.chesstrainer.playstyle.GamePhase
 import com.chesstrainer.playstyle.OpeningStat
@@ -175,11 +176,12 @@ private fun estimateMinutes(state: PlayStyleUiState.Ready): Int {
 @Composable
 private fun TraitBar(trait: TraitScore) {
     val score = trait.score
+    val shown = rememberCountUp(score?.toFloat() ?: 0f)
     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(trait.kind.label, color = AppColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
             Text(
-                score?.toString() ?: "Needs reviewed games",
+                score?.let { shown.roundToInt().toString() } ?: "Needs reviewed games",
                 color = if (score == null) AppColors.TextSecondary else AppColors.TextPrimary,
                 fontWeight = if (score == null) FontWeight.Normal else FontWeight.Bold,
                 fontSize = if (score == null) 12.sp else 14.sp,
@@ -187,7 +189,7 @@ private fun TraitBar(trait: TraitScore) {
         }
         Box(Modifier.fillMaxWidth().padding(top = 4.dp).height(8.dp).background(AppColors.SurfaceRaised, RoundedCornerShape(4.dp))) {
             if (score != null) {
-                Box(Modifier.fillMaxWidth(score / 100f).height(8.dp).background(AppColors.Accent, RoundedCornerShape(4.dp)))
+                Box(Modifier.fillMaxWidth(shown / 100f).height(8.dp).background(AppColors.Accent, RoundedCornerShape(4.dp)))
             }
         }
     }

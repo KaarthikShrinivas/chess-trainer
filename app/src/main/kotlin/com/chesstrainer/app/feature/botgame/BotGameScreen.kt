@@ -8,6 +8,7 @@ import com.chesstrainer.app.feature.game.CapturedInfo
 import com.chesstrainer.app.feature.game.GameAction
 import com.chesstrainer.app.feature.game.GameBoardLayout
 import com.chesstrainer.app.feature.game.GameScreenModel
+import com.chesstrainer.app.feature.game.gameOverInfo
 import com.chesstrainer.app.feature.game.PlayerInfo
 import com.chesstrainer.app.feature.game.shownAt
 import com.chesstrainer.core.position.MaterialBalance
@@ -57,6 +58,7 @@ private fun BotGameUiState.toScreenModel(viewModel: BotGameViewModel, onOpenRevi
             captured = CapturedInfo.of(material, userColor),
         ),
         actions = actions(viewModel, onOpenReview),
+        gameOver = gameOverInfo(game, userColor, resultActions(viewModel, onOpenReview)),
     )
 }
 
@@ -71,11 +73,15 @@ private fun BotGameUiState.title(): String =
 private fun BotGameUiState.actions(viewModel: BotGameViewModel, onOpenReview: (String) -> Unit): List<GameAction> {
     if (engineError != null) return listOf(GameAction("Retry", onClick = viewModel::retryEngine))
     val undo = GameAction("Undo", enabled = canUndo, onClick = viewModel::undo).takeUnless { isTimed }
-    if (!game.isOver) return listOfNotNull(undo, GameAction("Resign", onClick = viewModel::resign))
+    if (!game.isOver) return listOfNotNull(undo, GameAction("Resign", confirmText = "Resign this game?", onClick = viewModel::resign))
+    return resultActions(viewModel, onOpenReview) + listOfNotNull(undo)
+}
+
+/** Review (once the game is saved) and Rematch: on the result card and in the action bar. */
+private fun BotGameUiState.resultActions(viewModel: BotGameViewModel, onOpenReview: (String) -> Unit): List<GameAction> {
     val reviewId = savedGameId
-    return listOfNotNull(
+    return listOf(
         GameAction("Review", enabled = reviewId != null) { reviewId?.let(onOpenReview) },
         GameAction("Rematch", onClick = viewModel::rematch),
-        undo,
     )
 }

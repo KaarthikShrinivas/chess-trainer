@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chesstrainer.app.ui.components.rememberCountUp
 import com.chesstrainer.app.ui.theme.AppColors
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.gamestore.GameInfo
@@ -63,9 +64,10 @@ private fun PlayerHeader(name: String) {
 
 @Composable
 private fun AccuracyBox(accuracy: Double?, background: UiColor, text: UiColor) {
+    val shown = rememberCountUp(accuracy?.toFloat() ?: 0f)
     Box(Modifier.width(COLUMN), contentAlignment = Alignment.Center) {
         Text(
-            text = accuracy?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "-",
+            text = accuracy?.let { String.format(Locale.ROOT, "%.1f", shown) } ?: "-",
             color = text,
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp,

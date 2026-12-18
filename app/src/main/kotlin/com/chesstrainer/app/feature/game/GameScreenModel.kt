@@ -17,8 +17,16 @@ data class PlayerInfo(
     val captured: CapturedInfo = CapturedInfo.NONE,
 )
 
-/** A button in the bar under the board. */
-data class GameAction(val label: String, val enabled: Boolean = true, val onClick: () -> Unit)
+/**
+ * A button in the bar under the board. With [confirmText], tapping first asks "are you sure"
+ * (used for Resign, so a stray tap can't lose the game).
+ */
+data class GameAction(
+    val label: String,
+    val enabled: Boolean = true,
+    val confirmText: String? = null,
+    val onClick: () -> Unit,
+)
 
 /**
  * Everything [GameBoardLayout] draws. Screens build this from their own state.
@@ -39,6 +47,8 @@ data class GameScreenModel(
     val topPlayer: PlayerInfo,
     val bottomPlayer: PlayerInfo,
     val actions: List<GameAction>,
+    /** Result card shown over the board when the game has just ended; null otherwise. */
+    val gameOver: GameOverInfo? = null,
 )
 
 /** True when the latest position is on screen rather than an earlier one. */
@@ -76,3 +86,26 @@ private fun winnerText(result: GameResult): String = when (result) {
     GameResult.UNKNOWN -> ""
 }
 
+/** Result card for a finished game from [user]'s side; null while the game is still on. */
+fun gameOverInfo(game: Game, user: Color, actions: List<GameAction>): GameOverInfo? {
+    if (!game.isOver) return null
+    val (title, tone) = when (game.result) {
+        GameResult.winFor(user) -> "You won!" to GameOverTone.WIN
+        GameResult.winFor(user.opposite) -> "You lost" to GameOverTone.LOSS
+        else -> "Draw" to GameOverTone.DRAW
+    }
+    return GameOverInfo(title, reasonText(game.status), tone, actions, gameKey = System.identityHashCode(game))
+}
+
+/** How a game ended, to follow a result: "by checkmate", "on time". */
+fun reasonText(status: GameStatus): String = when (status) {
+    GameStatus.CHECKMATE -> "by checkmate"
+    GameStatus.RESIGNATION -> "by resignation"
+    GameStatus.TIMEOUT -> "on time"
+    GameStatus.STALEMATE -> "by stalemate"
+    GameStatus.INSUFFICIENT_MATERIAL -> "by insufficient material"
+    GameStatus.FIFTY_MOVE_RULE -> "by the 50-move rule"
+    GameStatus.THREEFOLD_REPETITION -> "by repetition"
+    GameStatus.DRAW_AGREED -> "by agreement"
+    GameStatus.ONGOING -> ""
+}

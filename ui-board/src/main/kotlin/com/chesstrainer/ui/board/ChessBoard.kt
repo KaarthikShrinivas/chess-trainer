@@ -62,6 +62,9 @@ fun ChessBoard(
     val piecePainters = rememberPiecePainters()
     val currentOnTap = rememberUpdatedState(onSquareTap)
     val currentOrientation = rememberUpdatedState(orientation)
+    val checkedKing = if (position.isInCheck()) position.kingSquare(position.sideToMove) else null
+    val checkGlow = rememberCheckGlow(checkedKing)
+    val badgeScale = rememberPopScale(badge)
 
     Canvas(
         modifier = modifier
@@ -75,12 +78,13 @@ fun ChessBoard(
     ) {
         val geometry = BoardGeometry(size.width / FILES, orientation)
         drawSquares(geometry, theme)
-        drawHighlights(geometry, theme, position, selected, lastMove)
+        drawHighlights(geometry, theme, selected, lastMove)
+        checkedKing?.let { drawCheckGlow(geometry.center(it), geometry.cell, theme.checkTint, checkGlow) }
         if (showCoordinates) drawCoordinates(geometry, theme, textMeasurer)
         drawPieces(geometry, position, piecePainters, animation)
         drawLegalTargets(geometry, theme, position, legalTargets)
         arrows.forEach { drawArrow(geometry.center(it.from), geometry.center(it.to), geometry.cell, it.color) }
-        badge?.let { drawBadge(geometry.topLeft(it.square), geometry.cell, it) }
+        badge?.let { drawBadge(geometry.topLeft(it.square), geometry.cell, it, badgeScale) }
     }
 }
 
@@ -113,7 +117,6 @@ private fun DrawScope.drawSquares(geometry: BoardGeometry, theme: BoardTheme) {
 private fun DrawScope.drawHighlights(
     geometry: BoardGeometry,
     theme: BoardTheme,
-    position: Position,
     selected: Square?,
     lastMove: Move?,
 ) {
@@ -123,9 +126,6 @@ private fun DrawScope.drawHighlights(
         drawRect(theme.lastMoveTint, geometry.topLeft(it.to), cellSize)
     }
     selected?.let { drawRect(theme.selectedTint, geometry.topLeft(it), cellSize) }
-    if (position.isInCheck()) {
-        position.kingSquare(position.sideToMove)?.let { drawRect(theme.checkTint, geometry.topLeft(it), cellSize) }
-    }
 }
 
 private fun DrawScope.drawLegalTargets(

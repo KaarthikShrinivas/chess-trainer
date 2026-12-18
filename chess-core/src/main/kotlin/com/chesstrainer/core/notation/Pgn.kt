@@ -67,6 +67,19 @@ object Pgn {
         return PgnParseResult(games, errors)
     }
 
+    /**
+     * Tags of the first game only, without replaying its moves: much cheaper than [parse] when
+     * only names, dates and the result are needed (e.g. listing saved games).
+     */
+    fun parseHeaders(text: String): Map<String, String> =
+        parseTags(
+            text.removePrefix(BYTE_ORDER_MARK).lineSequence()
+                .map { it.trim() }
+                .dropWhile { it.isEmpty() }
+                .takeWhile { it.startsWith("[") }
+                .toList(),
+        )
+
     internal fun parseClock(comment: String): Int? {
         val match = CLOCK.find(comment) ?: return null
         val (h, m, s) = match.destructured

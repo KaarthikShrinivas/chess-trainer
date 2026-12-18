@@ -11,6 +11,12 @@ import kotlin.test.assertTrue
 class PgnTest {
 
     @Test
+    fun headersAreReadWithoutReplayingMoves() {
+        val tags = Pgn.parseHeaders("\n[White \"Ann\"]\n[Result \"1-0\"]\n\n1. e4 zz9 1-0") // bad move is never parsed
+        assertEquals(mapOf("White" to "Ann", "Result" to "1-0"), tags)
+    }
+
+    @Test
     fun toGameKeepsResultsThatMovesAloneDontShow() {
         fun gameFrom(result: String, termination: String) =
             Pgn.parse("[Result \"$result\"]\n[Termination \"$termination\"]\n\n1. e4 e5 $result").games.single().toGame()

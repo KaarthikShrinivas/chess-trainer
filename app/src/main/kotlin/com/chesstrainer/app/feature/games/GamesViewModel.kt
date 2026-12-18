@@ -31,6 +31,16 @@ class GamesViewModel(
         viewModelScope.launch { _games.value = withContext(io) { store.list() } }
     }
 
+    /** Deletes a saved game and its review, then reloads the list. */
+    fun delete(id: String) {
+        viewModelScope.launch {
+            _games.value = withContext(io) {
+                store.delete(id)
+                store.list()
+            }
+        }
+    }
+
     companion object {
         fun factory(store: GameStore): ViewModelProvider.Factory =
             viewModelFactory { initializer { GamesViewModel(store) } }

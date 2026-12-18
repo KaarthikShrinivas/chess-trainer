@@ -19,6 +19,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -107,8 +111,17 @@ private fun LandscapeLayout(model: GameScreenModel, callbacks: BoardCallbacks, b
     }
 }
 
+/** The board, with the result card popping in over it when the game ends. */
 @Composable
 private fun Board(model: GameScreenModel, onSquareTap: (Square) -> Unit, size: Dp) {
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        PlainBoard(model, onSquareTap, size)
+        GameOverCard(model.gameOver.takeIf { model.isLive })
+    }
+}
+
+@Composable
+private fun PlainBoard(model: GameScreenModel, onSquareTap: (Square) -> Unit, size: Dp) {
     ChessBoard(
         position = model.position,
         onSquareTap = onSquareTap,
@@ -192,11 +205,28 @@ private fun ActionBar(model: GameScreenModel, onHistoryStep: (HistoryStep) -> Un
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        var pending by remember { mutableStateOf<GameAction?>(null) }
         model.actions.forEach { action ->
-            TextButton(onClick = action.onClick, enabled = action.enabled) { Text(action.label) }
+            TextButton(onClick = { if (action.confirmText != null) pending = action else action.onClick() }, enabled = action.enabled) {
+                Text(action.label)
+            }
         }
+        pending?.let { action -> ConfirmDialog(action, onDismiss = { pending = null }) }
         HistoryArrows(model.shownPly, model.moves.size, onHistoryStep)
     }
+}
+
+/** Asks before an action that can't be taken back, e.g. "Resign this game?". */
+@Composable
+private fun ConfirmDialog(action: GameAction, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(action.confirmText.orEmpty()) },
+        confirmButton = {
+            TextButton(onClick = { onDismiss(); action.onClick() }) { Text(action.label, color = AppColors.Danger) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable

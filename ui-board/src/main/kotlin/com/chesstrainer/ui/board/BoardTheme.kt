@@ -23,7 +23,7 @@ data class BoardTheme(
             lastMoveTint = Color(0xA6F4D35A),
             selectedTint = Color(0x8862B6CB),
             legalTargetDot = Color(0x55101418),
-            checkTint = Color(0xAAE0533D),
+            checkTint = Color(0xF0E0533D),
             coordinateOnLight = Color(0xFF5F7E96),
             coordinateOnDark = Color(0xFFE8DFCC),
         )

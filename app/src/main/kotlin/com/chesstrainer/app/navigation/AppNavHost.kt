@@ -84,7 +84,14 @@ private fun AppScaffold(navController: NavHostController, currentRoute: String?)
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            NavHost(navController = navController, startDestination = Routes.HOME) {
+            NavHost(
+                navController = navController,
+                startDestination = Routes.HOME,
+                enterTransition = { ScreenTransitions.enter },
+                exitTransition = { ScreenTransitions.exit },
+                popEnterTransition = { ScreenTransitions.popEnter },
+                popExitTransition = { ScreenTransitions.popExit },
+            ) {
                 composable(Routes.HOME) {
                     HomeScreen(
                         onOpenProfile = { navController.navigate(Routes.PROFILE) },

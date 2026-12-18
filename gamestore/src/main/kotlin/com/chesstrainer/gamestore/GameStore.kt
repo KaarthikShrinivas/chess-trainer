@@ -155,10 +155,10 @@ class GameStore(
             ?.filter(::isValidId)
             .orEmpty()
 
+    /** Reads the tags only (no move replay), so listing many games stays fast. */
     private fun readGame(id: String): StoredGame? {
         val text = runCatching { pgnFile(id).readText() }.getOrNull() ?: return null
-        val parsed = Pgn.parse(text).games.firstOrNull() ?: return null
-        val tags = parsed.tags
+        val tags = Pgn.parseHeaders(text).takeIf { it.isNotEmpty() } ?: return null
         val info = GameInfo(
             white = tags["White"] ?: "?",
             black = tags["Black"] ?: "?",
@@ -170,7 +170,7 @@ class GameStore(
             id = id,
             playedAtMillis = (tags[TAG_PLAYED_AT] ?: tags[TAG_PLAYED_AT_OLD])?.toLongOrNull() ?: 0L,
             info = info,
-            result = parsed.result,
+            result = tags["Result"]?.let(GameResult::fromPgnToken) ?: GameResult.UNKNOWN,
             termination = tags["Termination"] ?: "",
             pgn = text,
             hasReview = reviewFile(id).exists(),
