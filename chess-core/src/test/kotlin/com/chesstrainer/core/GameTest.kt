@@ -8,8 +8,8 @@ import com.chesstrainer.core.model.Square
 import com.chesstrainer.core.position.Position
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertSame
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class GameTest {

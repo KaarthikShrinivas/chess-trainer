@@ -198,7 +198,14 @@ class LessonViewModel(
     /** Runs an engine call off the main thread; a failure becomes a visible error instead of a crash. */
     private suspend fun <T> runEngine(block: suspend () -> T): T? =
         runCatchingCancellable { withContext(engineDispatcher) { block() } }
-            .onFailure { e -> _state.update { it.copy(engineError = "Engine error: ${e.userMessage}", isOpponentThinking = false) } }
+            .onFailure { e ->
+                _state.update {
+                    it.copy(
+                        engineError = "Engine error: ${e.userMessage}",
+                        isOpponentThinking = false,
+                    )
+                }
+            }
             .getOrNull()
 
     companion object {
@@ -218,7 +225,11 @@ class LessonViewModel(
             }
         }
 
-        fun factory(lesson: Lesson, engine: ChessEngine, progressStore: LessonProgressStore): ViewModelProvider.Factory =
+        fun factory(
+            lesson: Lesson,
+            engine: ChessEngine,
+            progressStore: LessonProgressStore,
+        ): ViewModelProvider.Factory =
             viewModelFactory { initializer { LessonViewModel(lesson, engine, progressStore) } }
     }
 }

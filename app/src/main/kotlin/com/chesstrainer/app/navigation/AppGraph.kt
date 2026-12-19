@@ -58,7 +58,11 @@ private fun NavGraphBuilder.homeRoutes(navController: NavHostController) {
         val container = LocalAppContainer.current
         PlayStyleScreen(
             viewModel = viewModel(
-                factory = PlayStyleViewModel.factory(container.gameStore, container.savedReviews, container.quickAnalyzer) {
+                factory = PlayStyleViewModel.factory(
+                    container.gameStore,
+                    container.savedReviews,
+                    container.quickAnalyzer,
+                ) {
                     container.openingBook
                 },
             ),

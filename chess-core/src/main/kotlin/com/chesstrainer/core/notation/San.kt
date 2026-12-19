@@ -78,10 +78,9 @@ object San {
         }
     }
 
-    private fun findCastle(position: Position, kingSide: Boolean): Move? =
-        position.legalMoves().firstOrNull { move ->
-            position.isCastling(move) && (move.to.file > move.from.file) == kingSide
-        }
+    private fun findCastle(position: Position, kingSide: Boolean): Move? = position.legalMoves().firstOrNull { move ->
+        position.isCastling(move) && (move.to.file > move.from.file) == kingSide
+    }
 
     private fun parseRegularMove(position: Position, text: String): Move? {
         val pieceType = if (text[0] in PIECE_LETTERS) PieceType.fromSymbol(text[0]) else PieceType.PAWN

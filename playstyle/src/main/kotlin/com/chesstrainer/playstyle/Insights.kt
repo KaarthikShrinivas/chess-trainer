@@ -17,7 +17,9 @@ internal data class Insights(val strengths: List<String>, val weaknesses: List<S
             val weak = traits.filter { it.score != null && it.score <= WEAK }.map { it.kind }
             return Insights(
                 strengths = strong.map(::strengthText) + bestOpening(metrics),
-                weaknesses = weak.map(::weaknessText) + errorPhase(metrics) + quickLosses(metrics) + worstOpening(metrics),
+                weaknesses = weak.map(::weaknessText) + errorPhase(metrics) + quickLosses(metrics) + worstOpening(
+                    metrics,
+                ),
                 tips = weak.map(::tipText).ifEmpty { listOf(GENERAL_TIP) },
             )
         }

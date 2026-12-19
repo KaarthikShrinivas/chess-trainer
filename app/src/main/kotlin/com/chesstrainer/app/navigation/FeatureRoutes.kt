@@ -2,8 +2,8 @@ package com.chesstrainer.app.navigation
 
 import android.os.Bundle
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -102,7 +102,9 @@ internal fun ImportRoute(navController: NavHostController) {
     val container = LocalAppContainer.current
     val reader = DocumentTextReader(LocalContext.current.contentResolver)
     ImportScreen(
-        viewModel = viewModel(factory = ImportViewModel.factory(container.gameStore, container.chessComClient, container.importSettings)),
+        viewModel = viewModel(
+            factory = ImportViewModel.factory(container.gameStore, container.chessComClient, container.importSettings),
+        ),
         readDocument = reader::read,
         onBack = navController::popBackStack,
         onOpenGames = {
@@ -120,7 +122,9 @@ internal fun LessonRoute(arguments: Bundle?, navController: NavHostController) {
         return
     }
     val container = LocalAppContainer.current
-    val viewModel: LessonViewModel = viewModel(factory = LessonViewModel.factory(lesson, container.engine, container.lessonProgress))
+    val viewModel: LessonViewModel = viewModel(
+        factory = LessonViewModel.factory(lesson, container.engine, container.lessonProgress),
+    )
     val next = LessonCatalog.all.getOrNull(LessonCatalog.all.indexOf(lesson) + 1)
     LessonScreen(
         viewModel = viewModel,

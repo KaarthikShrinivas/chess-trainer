@@ -32,19 +32,38 @@ object PlayOutJudge {
         val movesUsed = userMoves(game, userColor)
         return when (goal) {
             is PlayGoal.Checkmate -> when {
-                advantage != null && advantage < WIN_KEPT_CP -> PlayOutVerdict.Failed("The win slipped away. Try again.")
-                movesUsed >= goal.maxUserMoves -> PlayOutVerdict.Failed("Out of moves: mate in ${goal.maxUserMoves} or fewer.")
+                advantage != null && advantage < WIN_KEPT_CP -> PlayOutVerdict.Failed(
+                    "The win slipped away. Try again.",
+                )
+
+                movesUsed >= goal.maxUserMoves -> PlayOutVerdict.Failed(
+                    "Out of moves: mate in ${goal.maxUserMoves} or fewer.",
+                )
+
                 else -> PlayOutVerdict.Ongoing
             }
+
             is PlayGoal.Promote -> when {
-                advantage != null && advantage < WIN_KEPT_CP -> PlayOutVerdict.Failed("The win slipped away. Try again.")
+                advantage != null && advantage < WIN_KEPT_CP -> PlayOutVerdict.Failed(
+                    "The win slipped away. Try again.",
+                )
+
                 game.moves.last().promotion != null -> PlayOutVerdict.Passed("Promoted, and the win is safe.")
-                movesUsed >= goal.maxUserMoves -> PlayOutVerdict.Failed("Out of moves: promote within ${goal.maxUserMoves}.")
+
+                movesUsed >= goal.maxUserMoves -> PlayOutVerdict.Failed(
+                    "Out of moves: promote within ${goal.maxUserMoves}.",
+                )
+
                 else -> PlayOutVerdict.Ongoing
             }
+
             is PlayGoal.Hold -> when {
                 advantage != null && advantage < -HOLD_LOST_CP -> PlayOutVerdict.Failed("That move loses. Try again.")
-                movesUsed >= goal.maxUserMoves -> PlayOutVerdict.Passed("Held for ${goal.maxUserMoves} moves. Well defended.")
+
+                movesUsed >= goal.maxUserMoves -> PlayOutVerdict.Passed(
+                    "Held for ${goal.maxUserMoves} moves. Well defended.",
+                )
+
                 else -> PlayOutVerdict.Ongoing
             }
         }

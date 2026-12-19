@@ -17,8 +17,14 @@ class ChessComClientTest {
     """.trimIndent()
 
     private val responses = mapOf(
-        "$base/player/kaarthik/games/archives" to """{"archives":["$base/player/kaarthik/games/2026/11","$base/player/kaarthik/games/2026/12"]}""",
-        "$base/player/kaarthik/games/2026/12" to """{"games":[${game("g1", 100, "Kaarthik", "Bob")},${game("g2", 200, "Bob", "Kaarthik")},${game("v", 300, "A", "B", rules = "chess960")}]}""",
+        "$base/player/kaarthik/games/archives" to
+            """{"archives":["$base/player/kaarthik/games/2026/11","$base/player/kaarthik/games/2026/12"]}""",
+        "$base/player/kaarthik/games/2026/12" to """{"games":[${game("g1", 100, "Kaarthik", "Bob")},${game(
+            "g2",
+            200,
+            "Bob",
+            "Kaarthik",
+        )},${game("v", 300, "A", "B", rules = "chess960")}]}""",
         "$base/player/kaarthik/games/2026/11" to """{"games":[${game("g0", 50, "Kaarthik", "Ann")}]}""",
     )
 
@@ -71,14 +77,25 @@ class ChessComClientTest {
     @Test
     fun namesTheConnectionProblem() {
         val timeout = ChessComClient(HttpFetcher { throw java.net.SocketTimeoutException("slow") })
-        assertTrue(assertFailsWith<ImportException> { timeout.recentGames("kaarthik", 1) }.message!!.contains("too long"))
+        assertTrue(
+            assertFailsWith<ImportException> { timeout.recentGames("kaarthik", 1) }.message!!.contains("too long"),
+        )
     }
 
     @Test
     fun refusesArchiveLinksOffTheApi() {
-        val sneaky = ChessComClient(HttpFetcher { url ->
-            if (url.endsWith("archives")) HttpResponse(200, """{"archives":["https://example.com/x"]}""") else HttpResponse(200, "{}")
-        })
+        val sneaky = ChessComClient(
+            HttpFetcher { url ->
+                if (url.endsWith("archives")) {
+                    HttpResponse(200, """{"archives":["https://example.com/x"]}""")
+                } else {
+                    HttpResponse(
+                        200,
+                        "{}",
+                    )
+                }
+            },
+        )
         assertFailsWith<ImportException> { sneaky.recentGames("kaarthik", 5) }
     }
 }

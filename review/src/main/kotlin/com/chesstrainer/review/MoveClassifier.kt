@@ -61,7 +61,6 @@ object MoveClassifier {
         }
     }
 
-    private fun MoveFacts.isGreat(): Boolean =
-        isBestMove && !isRecapture && secondBestGap >= GREAT_MIN_GAP &&
-            winBefore < GREAT_MAX_WIN_BEFORE && winAfter >= GREAT_MIN_WIN_AFTER
+    private fun MoveFacts.isGreat(): Boolean = isBestMove && !isRecapture && secondBestGap >= GREAT_MIN_GAP &&
+        winBefore < GREAT_MAX_WIN_BEFORE && winAfter >= GREAT_MIN_WIN_AFTER
 }

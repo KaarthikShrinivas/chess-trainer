@@ -71,7 +71,11 @@ fun GamesScreen(
     val games by viewModel.games.collectAsStateWithLifecycle()
     var pendingDelete by remember { mutableStateOf<StoredGame?>(null) }
     pendingDelete?.let { game ->
-        DeleteDialog(gameTitle(game.info).text, onConfirm = { viewModel.delete(game.id) }, onDismiss = { pendingDelete = null })
+        DeleteDialog(
+            gameTitle(game.info).text,
+            onConfirm = { viewModel.delete(game.id) },
+            onDismiss = { pendingDelete = null },
+        )
     }
     LaunchedEffect(Unit) { viewModel.refresh() }
     Column(Modifier.fullScreen()) {
@@ -83,7 +87,9 @@ fun GamesScreen(
             list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 RookLoader(progress = null, modifier = Modifier.padding(horizontal = 48.dp))
             }
+
             list.isEmpty() -> EmptyGames(Modifier.readableWidth().padding(Spacing.l))
+
             else -> LazyColumn(Modifier.readableWidth()) {
                 item {
                     Text(
@@ -119,7 +125,12 @@ fun EmptyGames(modifier: Modifier = Modifier) {
 
 /** One saved game: opponent, how it ended, and the result from the user's side. */
 @Composable
-fun GameListItem(game: StoredGame, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null) {
+fun GameListItem(
+    game: StoredGame,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+) {
     val title = gameTitle(game.info)
     val outcome = game.outcome()
     val details = listOfNotNull(
@@ -129,14 +140,25 @@ fun GameListItem(game: StoredGame, onClick: () -> Unit, modifier: Modifier = Mod
     ).joinToString(" · ")
     ListItem(
         modifier = modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        headlineContent = { Text(title.text, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = {
+            Text(
+                title.text,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         supportingContent = { Text(details, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         leadingContent = { InitialAvatar(title.avatarName, size = 40.dp) },
         trailingContent = {
             Column(horizontalAlignment = Alignment.End) {
                 StatusPill(outcome.label, outcome.color)
                 if (game.hasReview) {
-                    Text("Reviewed", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = Spacing.xs))
+                    Text(
+                        "Reviewed",
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(top = Spacing.xs),
+                    )
                 }
             }
         },
@@ -154,8 +176,7 @@ internal fun gameTitle(info: GameInfo): GameTitle = when (info.userColor) {
 }
 
 /** "3 | 2", "Daily", or "No timer"; unknown formats are shown as saved. */
-internal fun timeControlLabel(raw: String?): String =
-    raw?.let { TimeControl.parse(it)?.label ?: it } ?: "No timer"
+internal fun timeControlLabel(raw: String?): String = raw?.let { TimeControl.parse(it)?.label ?: it } ?: "No timer"
 
 @Composable
 private fun DeleteDialog(title: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
@@ -163,7 +184,17 @@ private fun DeleteDialog(title: String, onConfirm: () -> Unit, onDismiss: () -> 
         onDismissRequest = onDismiss,
         title = { Text("Delete game?") },
         text = { Text("$title and its review will be removed from this phone.") },
-        confirmButton = { TextButton(onClick = { onDismiss(); onConfirm() }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+                onConfirm()
+            }) {
+                Text(
+                    "Delete",
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

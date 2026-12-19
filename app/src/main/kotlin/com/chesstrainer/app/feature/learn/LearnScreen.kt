@@ -41,7 +41,13 @@ fun LearnScreen(completed: Set<String>, onOpenLesson: (lessonId: String) -> Unit
                 val done = lessons.count { it.id in completed }
                 SectionTitle("${level.title} · ${level.audience} · $done/${lessons.size}")
                 AppCard {
-                    lessons.forEach { lesson -> LessonRow(lesson, level.icon, lesson.id in completed) { onOpenLesson(lesson.id) } }
+                    lessons.forEach { lesson ->
+                        LessonRow(lesson, level.icon, lesson.id in completed) {
+                            onOpenLesson(
+                                lesson.id,
+                            )
+                        }
+                    }
                 }
             }
         }

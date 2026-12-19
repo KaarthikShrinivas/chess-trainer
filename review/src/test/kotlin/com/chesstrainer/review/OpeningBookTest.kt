@@ -22,7 +22,9 @@ class OpeningBookTest {
 
     @Test
     fun parsingSkipsBadLines() {
-        val small = OpeningBook.parse(sequenceOf("eco\tname\tpgn", "B00\tKing's Pawn\t1. e4", "X\tbroken\t1. e5", "short"))
+        val small = OpeningBook.parse(
+            sequenceOf("eco\tname\tpgn", "B00\tKing's Pawn\t1. e4", "X\tbroken\t1. e5", "short"),
+        )
         assertEquals(1, small.size)
     }
 }

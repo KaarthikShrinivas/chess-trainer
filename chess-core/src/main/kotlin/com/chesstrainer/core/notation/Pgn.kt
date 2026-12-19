@@ -71,14 +71,13 @@ object Pgn {
      * Tags of the first game only, without replaying its moves: much cheaper than [parse] when
      * only names, dates and the result are needed (e.g. listing saved games).
      */
-    fun parseHeaders(text: String): Map<String, String> =
-        parseTags(
-            text.removePrefix(BYTE_ORDER_MARK).lineSequence()
-                .map { it.trim() }
-                .dropWhile { it.isEmpty() }
-                .takeWhile { it.startsWith("[") }
-                .toList(),
-        )
+    fun parseHeaders(text: String): Map<String, String> = parseTags(
+        text.removePrefix(BYTE_ORDER_MARK).lineSequence()
+            .map { it.trim() }
+            .dropWhile { it.isEmpty() }
+            .takeWhile { it.startsWith("[") }
+            .toList(),
+    )
 
     internal fun parseClock(comment: String): Int? {
         val match = CLOCK.find(comment) ?: return null
@@ -105,8 +104,14 @@ object Pgn {
             val isTag = line.startsWith("[") && TAG.matches(line)
             when {
                 line.startsWith("%") -> Unit // escape line, ignored by spec
-                isTag && movetext.isNotBlank() -> { flush(); tags.add(line) }
+
+                isTag && movetext.isNotBlank() -> {
+                    flush()
+                    tags.add(line)
+                }
+
                 isTag -> tags.add(line)
+
                 else -> movetext.append(rawLine).append('\n')
             }
         }
@@ -128,7 +133,9 @@ object Pgn {
         for (token in tokens) {
             when (token) {
                 is Token.Comment -> comments.merge(moves.size, token.text) { a, b -> "$a $b" }
+
                 is Token.Result -> result = token.result
+
                 is Token.SanMove -> {
                     val move = San.parse(position, token.text)
                         ?: error("Illegal or unreadable move '${token.text}' at ply ${moves.size + 1}")
@@ -182,14 +189,25 @@ object Pgn {
                     if (variationDepth == 0) tokens.add(Token.Comment(movetext.substring(i + 1, end).trim()))
                     i = end + 1
                 }
+
                 c == ';' -> {
                     val end = movetext.indexOf('\n', i).let { if (it < 0) movetext.length else it }
                     if (variationDepth == 0) tokens.add(Token.Comment(movetext.substring(i + 1, end).trim()))
                     i = end + 1
                 }
-                c == '(' -> { variationDepth++; i++ }
-                c == ')' -> { variationDepth = maxOf(0, variationDepth - 1); i++ }
+
+                c == '(' -> {
+                    variationDepth++
+                    i++
+                }
+
+                c == ')' -> {
+                    variationDepth = maxOf(0, variationDepth - 1)
+                    i++
+                }
+
                 c.isWhitespace() -> i++
+
                 else -> {
                     var end = i
                     while (end < movetext.length && !movetext[end].isWhitespace() && movetext[end] !in "{}();") end++

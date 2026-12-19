@@ -14,7 +14,10 @@ data class TraitScore(val kind: TraitKind, val score: Int?)
 
 /** The personality the profile shows, picked from the strongest trait. */
 enum class Archetype(val title: String, val summary: String) {
-    ATTACKER("The Attacker", "You go after the king: lots of checks, captures and pawn storms, and you aren't afraid to give material."),
+    ATTACKER(
+        "The Attacker",
+        "You go after the king: lots of checks, captures and pawn storms, and you aren't afraid to give material.",
+    ),
     TACTICIAN("The Tactician", "You spot combinations and find strong moves in sharp middlegames."),
     ROCK("The Rock", "Solid and hard to beat: you rarely blunder and seldom lose quickly."),
     GRINDER("The Grinder", "You shine in long games and endgames, squeezing points out of small edges."),
@@ -58,7 +61,8 @@ internal object TraitScoring {
 
     fun solidity(m: StyleMetrics): Int {
         val quickLosses = scale(m.quickLossShare, 0.4, 0.0)
-        val blunders = m.blundersPerGame?.takeIf { m.reviewedGames >= MIN_REVIEWED_GAMES } ?: return quickLosses.toScore()
+        val blunders =
+            m.blundersPerGame?.takeIf { m.reviewedGames >= MIN_REVIEWED_GAMES } ?: return quickLosses.toScore()
         return weighted(scale(blunders, 2.0, 0.0) to 0.6, quickLosses to 0.4)
     }
 
@@ -79,7 +83,10 @@ internal object TraitScoring {
     }
 
     /** Maps [value] from [from]..[to] onto 0..1 (either direction), clamped. */
-    private fun scale(value: Double, from: Double, to: Double): Double = ((value - from) / (to - from)).coerceIn(0.0, 1.0)
+    private fun scale(value: Double, from: Double, to: Double): Double = ((value - from) / (to - from)).coerceIn(
+        0.0,
+        1.0,
+    )
 
     private fun weighted(vararg parts: Pair<Double, Double>): Int =
         (parts.sumOf { (value, weight) -> value * weight } / parts.sumOf { it.second }).toScore()

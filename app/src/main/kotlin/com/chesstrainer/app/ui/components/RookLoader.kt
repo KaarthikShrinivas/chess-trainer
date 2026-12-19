@@ -71,7 +71,15 @@ fun RookLoader(progress: Float?, modifier: Modifier = Modifier, rookSize: Dp = R
             .fillMaxWidth()
             .height(rookSize * (1 + HOP_HEIGHT) + TRACK_HEIGHT.dp * 2)
             .semantics {
-                progressBarRangeInfo = if (progress == null) ProgressBarRangeInfo.Indeterminate else ProgressBarRangeInfo(shown, 0f..1f)
+                progressBarRangeInfo =
+                    if (progress == null) {
+                        ProgressBarRangeInfo.Indeterminate
+                    } else {
+                        ProgressBarRangeInfo(
+                            shown,
+                            0f..1f,
+                        )
+                    }
             },
     ) {
         val rookPx = rookSize.toPx()
@@ -80,7 +88,12 @@ fun RookLoader(progress: Float?, modifier: Modifier = Modifier, rookSize: Dp = R
         val run = (size.width - rookPx).coerceAtLeast(0f)
         drawTrack(trackTop, trackPx, trackColor)
         if (progress != null) {
-            drawRoundRect(fillColor, Offset(0f, trackTop), Size(run * shown + rookPx / 2, trackPx), CornerRadius(trackPx / 2))
+            drawRoundRect(
+                fillColor,
+                Offset(0f, trackTop),
+                Size(run * shown + rookPx / 2, trackPx),
+                CornerRadius(trackPx / 2),
+            )
         } else {
             drawGroundDashes(trackTop, trackPx, ground, dustColor.copy(alpha = 0.5f))
         }
@@ -131,7 +144,13 @@ private fun DrawScope.drawGroundDashes(top: Float, height: Float, scroll: Float,
     clipRect(left = height, top = top, right = size.width - height, bottom = top + height) {
         repeat(DASH_COUNT + 1) { i ->
             val x = (i - scroll) * gap
-            drawLine(color, Offset(x, y), Offset(x + gap * 0.35f, y), strokeWidth = height * 0.35f, cap = StrokeCap.Round)
+            drawLine(
+                color,
+                Offset(x, y),
+                Offset(x + gap * 0.35f, y),
+                strokeWidth = height * 0.35f,
+                cap = StrokeCap.Round,
+            )
         }
     }
 }
@@ -150,7 +169,11 @@ internal fun DrawScope.drawRunningRook(feet: Offset, rookPx: Float, stride: Floa
     dust?.let { drawDust(Offset(feet.x, feet.y), rookPx, stride, it) }
     // Shadow shrinks as the rook rises.
     val shadowWidth = rookPx * (0.75f - 0.3f * hop)
-    drawOval(Color.Black.copy(alpha = 0.18f), Offset(pivot.x - shadowWidth / 2, feet.y - rookPx * 0.05f), Size(shadowWidth, rookPx * 0.1f))
+    drawOval(
+        Color.Black.copy(alpha = 0.18f),
+        Offset(pivot.x - shadowWidth / 2, feet.y - rookPx * 0.05f),
+        Size(shadowWidth, rookPx * 0.1f),
+    )
 
     translate(top = -lift) {
         scale(scaleX = 1f + squash, scaleY = 1f - squash, pivot = pivot) {
@@ -174,7 +197,12 @@ private fun DrawScope.drawDust(feet: Offset, rookPx: Float, stride: Float, color
 
 /** An original rook silhouette in a [size] x [size] box: base, plinth, tapered tower, collar, three merlons. */
 private fun DrawScope.drawRook(size: Float, color: Color) {
-    fun box(left: Float, top: Float, right: Float, bottom: Float) = Rect(left * size, top * size, right * size, bottom * size)
+    fun box(left: Float, top: Float, right: Float, bottom: Float) = Rect(
+        left * size,
+        top * size,
+        right * size,
+        bottom * size,
+    )
     val corner = CornerRadius(size * 0.04f)
     drawRoundRect(color, box(0.14f, 0.86f, 0.86f, 1.0f).topLeft, box(0.14f, 0.86f, 0.86f, 1.0f).size, corner)
     drawRoundRect(color, box(0.21f, 0.77f, 0.79f, 0.88f).topLeft, box(0.21f, 0.77f, 0.79f, 0.88f).size, corner)

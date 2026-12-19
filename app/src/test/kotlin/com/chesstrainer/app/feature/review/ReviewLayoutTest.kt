@@ -11,7 +11,13 @@ import kotlin.test.assertTrue
 class ReviewLayoutTest {
 
     /** Screen areas (dp) from a small phone to a tablet, both orientations. */
-    private val screens = listOf(320.dp to 480.dp, 360.dp to 640.dp, 393.dp to 780.dp, 412.dp to 870.dp, 800.dp to 1200.dp)
+    private val screens = listOf(
+        320.dp to 480.dp,
+        360.dp to 640.dp,
+        393.dp to 780.dp,
+        412.dp to 870.dp,
+        800.dp to 1200.dp,
+    )
         .flatMap { (w, h) -> listOf(w to h, h to w) }
 
     @Test

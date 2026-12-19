@@ -35,7 +35,12 @@ class SoundPoolPlayer(
         val id = soundIds[sound] ?: return
         val playback = variation.next(sound)
         val volume = VOLUME * playback.volume
-        if (pool.play(id, volume, volume, 1, 0, playback.rate) == 0) Log.w(TAG, "Could not play $sound (still loading?)")
+        if (pool.play(id, volume, volume, 1, 0, playback.rate) == 0) {
+            Log.w(
+                TAG,
+                "Could not play $sound (still loading?)",
+            )
+        }
     }
 
     private fun resourceFor(sound: GameSound): Int = when (sound) {

@@ -72,7 +72,10 @@ fun GameOverCard(info: GameOverInfo?, modifier: Modifier = Modifier) {
     AnimatedVisibility(
         visible = info != null && dismissedFor != key,
         modifier = modifier,
-        enter = fadeIn() + scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow), initialScale = ENTER_SCALE),
+        enter = fadeIn() + scaleIn(
+            spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
+            initialScale = ENTER_SCALE,
+        ),
         exit = fadeOut() + scaleOut(targetScale = ENTER_SCALE),
     ) {
         last.value?.let { shown -> CardContent(shown, onClose = { dismissedFor = key }) }
@@ -109,11 +112,18 @@ private fun CardContent(info: GameOverInfo, onClose: () -> Unit) {
                     Button(
                         onClick = action.onClick,
                         enabled = action.enabled,
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(action.label) }
                 } else {
-                    OutlinedButton(onClick = action.onClick, enabled = action.enabled, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = action.onClick,
+                        enabled = action.enabled,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
                         Text(action.label, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }

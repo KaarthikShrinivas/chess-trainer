@@ -85,7 +85,11 @@ object Fen {
     private fun parseEnPassant(field: String): Square? {
         if (field == "-") return null
         val square = Square.parse(field) ?: throw FenException("Bad en passant square: '$field'")
-        if (square.rank != 2 && square.rank != 5) throw FenException("En passant square must be on rank 3 or 6: '$field'")
+        if (square.rank != 2 && square.rank != 5) {
+            throw FenException(
+                "En passant square must be on rank 3 or 6: '$field'",
+            )
+        }
         return square
     }
 

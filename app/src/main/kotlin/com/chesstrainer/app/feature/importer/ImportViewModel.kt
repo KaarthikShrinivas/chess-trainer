@@ -74,7 +74,11 @@ class ImportViewModel(
             val batch = PgnImporter.read(readText(), _state.value.username)
             if (batch.games.isEmpty()) throw ImportException("No standard chess games found in that file.")
             setStatus(ImportStatus.Working("Saving ${batch.games.size} games..."))
-            summary(store.saveAll(batch.games), skipped = batch.unreadable + batch.notStandard, capacity = store.capacity)
+            summary(
+                store.saveAll(batch.games),
+                skipped = batch.unreadable + batch.notStandard,
+                capacity = store.capacity,
+            )
         }
     }
 
@@ -84,7 +88,13 @@ class ImportViewModel(
         setStatus(ImportStatus.Working(startMessage))
         viewModelScope.launch {
             val result = runCatchingCancellable { withContext(io) { work() } }.getOrElse { e ->
-                if (e is ImportException) ImportStatus.Failed(e.message ?: "Import failed.") else ImportStatus.Failed("Import failed: ${e.userMessage}")
+                if (e is ImportException) {
+                    ImportStatus.Failed(e.message ?: "Import failed.")
+                } else {
+                    ImportStatus.Failed(
+                        "Import failed: ${e.userMessage}",
+                    )
+                }
             }
             setStatus(result)
         }
@@ -109,7 +119,11 @@ class ImportViewModel(
             val parts = buildList {
                 add("Imported ${plural(outcome.added, "game")}.")
                 if (outcome.alreadySaved > 0) add("${plural(outcome.alreadySaved, "game")} already saved.")
-                if (outcome.tooOld > 0) add("${plural(outcome.tooOld, "game")} older than your last $capacity, so not kept.")
+                if (outcome.tooOld > 0) {
+                    add(
+                        "${plural(outcome.tooOld, "game")} older than your last $capacity, so not kept.",
+                    )
+                }
                 if (skipped > 0) add("${plural(skipped, "game")} skipped (unreadable or not standard chess).")
             }
             return ImportStatus.Done(parts.joinToString(" "), outcome.added)

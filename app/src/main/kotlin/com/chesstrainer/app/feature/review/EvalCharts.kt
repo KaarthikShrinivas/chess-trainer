@@ -80,7 +80,11 @@ fun EvalGraph(review: GameReview, shownPly: Int, onGoToPly: (Int) -> Unit, modif
             .background(BLACK_SIDE)
             .pointerInput(plies) {
                 detectTapGestures { offset ->
-                    if (plies > 1) currentOnGoToPly((offset.x / size.width * (plies - 1)).roundToInt().coerceIn(0, plies - 1))
+                    if (plies > 1) {
+                        currentOnGoToPly(
+                            (offset.x / size.width * (plies - 1)).roundToInt().coerceIn(0, plies - 1),
+                        )
+                    }
                 }
             },
     ) {

@@ -24,7 +24,12 @@ class BoardSaveTest {
     private var failSaves = false
     private val saver = FinishedGameSaver { _, info, termination ->
         assertNull(info.userColor, "Analysis games have no user side")
-        if (failSaves) null else { savedTerminations += termination; "game-${savedTerminations.size}" }
+        if (failSaves) {
+            null
+        } else {
+            savedTerminations += termination
+            "game-${savedTerminations.size}"
+        }
     }
 
     @BeforeTest
@@ -72,7 +77,10 @@ class BoardSaveTest {
     @Test
     fun finishedGamesKeepTheirResultAndFailuresAreShown() = runTest {
         val vm = BoardViewModel(saver) { removed += it }
-        vm.move("f2", "f3"); vm.move("e7", "e5"); vm.move("g2", "g4"); vm.move("d8", "h4")
+        vm.move("f2", "f3")
+        vm.move("e7", "e5")
+        vm.move("g2", "g4")
+        vm.move("d8", "h4")
         failSaves = true
         vm.save()
         assertEquals("Could not save the game", vm.state.value.statusText)

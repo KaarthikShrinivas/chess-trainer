@@ -43,11 +43,20 @@ class GameAnalyzer(private val engine: ChessEngine, private val settings: Analys
         }
         if (finalStatus in RULE_DRAWS) return PositionEval.DRAWN
         val candidates = minOf(MAX_CANDIDATES, legalMoveCount)
-        val limit = SearchLimit(depth = settings.depth, moveTimeMs = settings.maxMillisPerPosition, multiPv = candidates)
+        val limit = SearchLimit(
+            depth = settings.depth,
+            moveTimeMs = settings.maxMillisPerPosition,
+            multiPv = candidates,
+        )
         val lines = engine.search(position, limit).lines
         val best = lines.firstOrNull() ?: return PositionEval.DRAWN
         val second = lines.getOrNull(1)
-        return PositionEval(score = best.score, best = best.firstMove, secondScore = second?.score, secondBest = second?.firstMove)
+        return PositionEval(
+            score = best.score,
+            best = best.firstMove,
+            secondScore = second?.score,
+            secondBest = second?.firstMove,
+        )
     }
 
     private companion object {

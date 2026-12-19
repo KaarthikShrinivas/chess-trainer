@@ -12,12 +12,11 @@ data class CastlingRights(
     fun queenSide(color: Color): Boolean = if (color == Color.WHITE) whiteQueenSide else blackQueenSide
 
     /** Removes both rights of one colour. */
-    fun withoutColor(color: Color): CastlingRights =
-        if (color == Color.WHITE) {
-            copy(whiteKingSide = false, whiteQueenSide = false)
-        } else {
-            copy(blackKingSide = false, blackQueenSide = false)
-        }
+    fun withoutColor(color: Color): CastlingRights = if (color == Color.WHITE) {
+        copy(whiteKingSide = false, whiteQueenSide = false)
+    } else {
+        copy(blackKingSide = false, blackQueenSide = false)
+    }
 
     /** Removes the right tied to a rook's home corner, if [square] is one. */
     fun withoutRookCorner(square: Square): CastlingRights = when (square) {

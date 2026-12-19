@@ -44,7 +44,9 @@ data class PositionTransition(
 fun transitionBetween(before: Position, after: Position): PositionTransition {
     if (before == after) return PositionTransition.NONE
     val left = Square.ALL.mapNotNull { sq -> before.pieceAt(sq)?.takeIf { it != after.pieceAt(sq) }?.let { sq to it } }
-    val arrived = Square.ALL.mapNotNull { sq -> after.pieceAt(sq)?.takeIf { it != before.pieceAt(sq) }?.let { sq to it } }
+    val arrived = Square.ALL.mapNotNull { sq ->
+        after.pieceAt(sq)?.takeIf { it != before.pieceAt(sq) }?.let { sq to it }
+    }
 
     val slides = mutableListOf<PieceSlide>()
     val unmatchedArrivals = arrived.toMutableList()

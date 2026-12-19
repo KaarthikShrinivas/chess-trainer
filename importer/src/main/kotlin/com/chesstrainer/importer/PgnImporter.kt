@@ -105,8 +105,11 @@ internal object PgnDates {
     fun playedAt(tags: Map<String, String>): Long? {
         val date = tags["UTCDate"] ?: tags["Date"] ?: return null
         val time = tags["UTCTime"]
-        return if (time != null) parse("$date $time", DATE_TIME_PATTERN) ?: parse(date, DATE_PATTERN)
-        else parse(date, DATE_PATTERN)
+        return if (time != null) {
+            parse("$date $time", DATE_TIME_PATTERN) ?: parse(date, DATE_PATTERN)
+        } else {
+            parse(date, DATE_PATTERN)
+        }
     }
 
     private fun parse(text: String, pattern: String): Long? {

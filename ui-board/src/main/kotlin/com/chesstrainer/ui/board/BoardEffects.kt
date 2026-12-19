@@ -28,7 +28,10 @@ private const val GLOW_RADIUS = 0.75f
 internal fun rememberPopScale(key: Any?): Float {
     val scale = remember(key) { Animatable(if (key == null) 1f else 0f) }
     LaunchedEffect(key) {
-        scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
+        scale.animateTo(
+            1f,
+            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        )
     }
     return scale.value
 }

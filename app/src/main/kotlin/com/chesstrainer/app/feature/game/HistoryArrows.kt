@@ -56,7 +56,13 @@ private fun HistoryButton(
             imageVector = icon,
             contentDescription = description,
             modifier = Modifier.size(32.dp),
-            tint = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+            tint = if (enabled) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(
+                    alpha = 0.38f,
+                )
+            },
         )
     }
 }

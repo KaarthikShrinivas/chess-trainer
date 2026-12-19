@@ -53,11 +53,7 @@ private val LEADING_ICON = 22.dp
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScreenTopBar(
-    title: String,
-    onBack: (() -> Unit)? = null,
-    trailing: @Composable () -> Unit = {},
-) {
+fun ScreenTopBar(title: String, onBack: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
     TopAppBar(
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
@@ -155,7 +151,13 @@ fun MenuRow(
 
 /** Menu row with an on/off switch; the whole row toggles. */
 @Composable
-fun SwitchRow(icon: ImageVector, title: String, subtitle: String?, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+fun SwitchRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String?,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
     ListItem(
         modifier = Modifier.clickable { onCheckedChange(!checked) },
         headlineContent = { Text(title, fontWeight = FontWeight.Medium) },

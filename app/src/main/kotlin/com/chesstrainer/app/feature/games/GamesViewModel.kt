@@ -16,10 +16,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Saved games, newest first; null while loading. */
-class GamesViewModel(
-    private val store: GameStore,
-    private val io: CoroutineDispatcher = Dispatchers.IO,
-) : ViewModel() {
+class GamesViewModel(private val store: GameStore, private val io: CoroutineDispatcher = Dispatchers.IO) :
+    ViewModel() {
 
     private val _games = MutableStateFlow<List<StoredGame>?>(null)
     val games: StateFlow<List<StoredGame>?> = _games.asStateFlow()

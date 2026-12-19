@@ -10,8 +10,13 @@ import kotlin.test.assertEquals
 
 class HomeStatsTest {
     private fun game(result: GameResult, reviewed: Boolean = false, side: Color? = Color.WHITE) = StoredGame(
-        id = result.name + reviewed, playedAtMillis = 0, info = GameInfo("A", "B", side), result = result,
-        termination = "", pgn = "", hasReview = reviewed,
+        id = result.name + reviewed,
+        playedAtMillis = 0,
+        info = GameInfo("A", "B", side),
+        result = result,
+        termination = "",
+        pgn = "",
+        hasReview = reviewed,
     )
 
     @Test

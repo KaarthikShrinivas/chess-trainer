@@ -55,9 +55,12 @@ data class LessonUiState(
     val canMove: Boolean
         get() = when (val s = stepState) {
             is StepState.Reading -> false
+
             is StepState.Solving -> !s.progress.isComplete && !s.progress.replyDue
-            is StepState.Playing -> s.verdict == PlayOutVerdict.Ongoing && !isOpponentThinking &&
-                engineError == null && s.game.position.sideToMove == step.orientation
+
+            is StepState.Playing ->
+                s.verdict == PlayOutVerdict.Ongoing && !isOpponentThinking &&
+                    engineError == null && s.game.position.sideToMove == step.orientation
         }
 
     /** The arrow on the board: the lesson's own arrows, or the hinted move. */
@@ -76,12 +79,14 @@ data class LessonUiState(
             engineError?.let { return Feedback(it, FeedbackTone.BAD) }
             return when (val s = stepState) {
                 is StepState.Reading -> null
+
                 is StepState.Solving -> when {
                     s.progress.isComplete -> Feedback((step as LessonStep.FindMove).success, FeedbackTone.GOOD)
                     s.lastWrong -> Feedback("Not this one. Try again.", FeedbackTone.BAD)
                     hintShown -> Feedback(hintText, FeedbackTone.NEUTRAL)
                     else -> null
                 }
+
                 is StepState.Playing -> when (val v = s.verdict) {
                     is PlayOutVerdict.Passed -> Feedback(v.message, FeedbackTone.GOOD)
                     is PlayOutVerdict.Failed -> Feedback(v.message, FeedbackTone.BAD)

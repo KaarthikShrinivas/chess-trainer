@@ -39,8 +39,11 @@ object MoveInputReducer {
             is TapResult.Selected -> MoveInputOutcome.Updated(
                 MoveInputState(selected = result.square, legalTargets = MoveInput.legalTargets(position, result.square)),
             )
+
             TapResult.Cleared -> MoveInputOutcome.Updated(MoveInputState.Idle)
+
             is TapResult.MoveChosen -> MoveInputOutcome.Play(result.move)
+
             is TapResult.NeedsPromotion -> MoveInputOutcome.Updated(
                 state.copy(pendingPromotion = PendingPromotion(result.from, result.to)),
             )

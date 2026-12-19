@@ -112,8 +112,20 @@ private fun DrawScope.drawPlus(center: Offset, half: Float, radius: Float, ink: 
 
 private fun DrawScope.drawCross(center: Offset, half: Float, radius: Float, ink: Color) {
     val width = radius * STROKE
-    drawLine(ink, Offset(center.x - half, center.y - half), Offset(center.x + half, center.y + half), width, StrokeCap.Round)
-    drawLine(ink, Offset(center.x - half, center.y + half), Offset(center.x + half, center.y - half), width, StrokeCap.Round)
+    drawLine(
+        ink,
+        Offset(center.x - half, center.y - half),
+        Offset(center.x + half, center.y + half),
+        width,
+        StrokeCap.Round,
+    )
+    drawLine(
+        ink,
+        Offset(center.x - half, center.y + half),
+        Offset(center.x + half, center.y - half),
+        width,
+        StrokeCap.Round,
+    )
 }
 
 /** Draws [text] so the middle of its glyph ink (not its line box) sits on [center]. */

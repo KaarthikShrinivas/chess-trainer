@@ -33,7 +33,10 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
     val currentRoute = backStackEntry?.destination?.route
     val profileSource = LocalAppContainer.current.profileSource
     // Reloaded on every screen change, so imports and finished games show up at once.
-    val profile by produceState(UserProfile.Guest, currentRoute) { value = withContext(Dispatchers.IO) { profileSource.load() } }
+    val profile by produceState(UserProfile.Guest, currentRoute) {
+        value =
+            withContext(Dispatchers.IO) { profileSource.load() }
+    }
 
     CompositionLocalProvider(LocalProfile provides profile) {
         AppScaffold(navController, currentRoute)

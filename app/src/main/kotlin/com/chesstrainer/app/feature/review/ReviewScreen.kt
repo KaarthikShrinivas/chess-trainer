@@ -57,11 +57,14 @@ fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit) {
         ScreenTopBar("Game review", onBack = onBack)
         when (val current = state) {
             ReviewUiState.Loading -> Progress("Loading game...", null)
+
             is ReviewUiState.Analyzing -> Progress(
                 "Analysing position ${current.done} of ${current.total}...",
                 current.done.toFloat() / current.total.coerceAtLeast(1),
             )
+
             is ReviewUiState.Failed -> Failure(current.message, viewModel::retry)
+
             is ReviewUiState.Ready -> ReadyContent(current, viewModel)
         }
     }
@@ -69,16 +72,29 @@ fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit) {
 
 @Composable
 private fun Progress(text: String, fraction: Float?) {
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(text, color = MaterialTheme.colorScheme.onSurface)
         RookLoader(progress = fraction, modifier = Modifier.padding(top = 12.dp).widthIn(max = 420.dp))
-        Text("Stockfish checks every move once; the result is saved.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
+        Text(
+            "Stockfish checks every move once; the result is saved.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(top = 12.dp),
+        )
     }
 }
 
 @Composable
 private fun Failure(message: String, onRetry: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(message, color = MaterialTheme.colorScheme.onSurface)
         Button(onClick = onRetry, modifier = Modifier.padding(top = 12.dp)) { Text("Try again") }
     }
@@ -131,7 +147,9 @@ private fun BoardWithBar(state: ReviewUiState.Ready, boardSize: Dp, modifier: Mo
             theme = LocalBoardTheme.current,
             orientation = state.orientation,
             lastMove = shown.lastMove,
-            arrows = listOfNotNull(bestMove?.let { BoardArrow(it.from, it.to, MoveClass.BEST.color.copy(alpha = BEST_MOVE_ARROW_ALPHA)) }),
+            arrows = listOfNotNull(
+                bestMove?.let { BoardArrow(it.from, it.to, MoveClass.BEST.color.copy(alpha = BEST_MOVE_ARROW_ALPHA)) },
+            ),
             badge = moveReview?.let { SquareBadge(it.move.to, it.moveClass.symbol, it.moveClass.color) },
         )
     }
@@ -161,12 +179,23 @@ private fun CoachCard(state: ReviewUiState.Ready) {
     ) {
         if (moveReview == null) {
             val opening = state.review.opening?.let { " Opening: ${it.name}." } ?: ""
-            Text("Step through the game with the arrows, or tap the graph.$opening", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Step through the game with the arrows, or tap the graph.$opening",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         } else {
             ClassIcon(moveReview.moveClass, size = 28.dp)
             Column(Modifier.padding(start = 10.dp)) {
-                Text(explain(moveReview, state.review.opening), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                Text(moveClassLine(moveReview.moveClass, moveReview.accuracy), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    explain(moveReview, state.review.opening),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    moveClassLine(moveReview.moveClass, moveReview.accuracy),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
     }

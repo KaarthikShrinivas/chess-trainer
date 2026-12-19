@@ -78,12 +78,8 @@ sealed interface LessonStep {
     }
 
     /** The user plays the side to move in [start] against the engine until [goal] is met or missed. */
-    data class PlayOut(
-        override val start: Position,
-        override val text: String,
-        val hint: String,
-        val goal: PlayGoal,
-    ) : LessonStep {
+    data class PlayOut(override val start: Position, override val text: String, val hint: String, val goal: PlayGoal) :
+        LessonStep {
         override val orientation: Color get() = start.sideToMove
     }
 }

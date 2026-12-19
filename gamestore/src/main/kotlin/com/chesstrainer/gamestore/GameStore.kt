@@ -157,11 +157,10 @@ class GameStore(
         directory.listFiles { f -> f.name.endsWith(TEMP_SUFFIX) }?.forEach { it.delete() }
     }
 
-    private fun gameIds(): List<String> =
-        directory.listFiles { f -> f.isFile && f.name.endsWith(PGN_SUFFIX) }
-            ?.map { it.name.removeSuffix(PGN_SUFFIX) }
-            ?.filter(::isValidId)
-            .orEmpty()
+    private fun gameIds(): List<String> = directory.listFiles { f -> f.isFile && f.name.endsWith(PGN_SUFFIX) }
+        ?.map { it.name.removeSuffix(PGN_SUFFIX) }
+        ?.filter(::isValidId)
+        .orEmpty()
 
     /** Reads the tags only (no move replay), so listing many games stays fast. */
     private fun readGame(id: String): StoredGame? {

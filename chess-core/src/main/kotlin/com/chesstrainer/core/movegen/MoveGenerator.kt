@@ -22,10 +22,15 @@ object MoveGenerator {
         position.pieces(position.sideToMove).forEach { (square, piece) ->
             when (piece.type) {
                 PieceType.PAWN -> addPawnMoves(position, square, piece.color, moves)
+
                 PieceType.KNIGHT -> addStepMoves(position, square, piece.color, Attacks.KNIGHT_OFFSETS, moves)
+
                 PieceType.BISHOP -> addSlideMoves(position, square, piece.color, Attacks.BISHOP_DIRECTIONS, moves)
+
                 PieceType.ROOK -> addSlideMoves(position, square, piece.color, Attacks.ROOK_DIRECTIONS, moves)
+
                 PieceType.QUEEN -> addSlideMoves(position, square, piece.color, QUEEN_DIRECTIONS, moves)
+
                 PieceType.KING -> {
                     addStepMoves(position, square, piece.color, Attacks.KING_OFFSETS, moves)
                     addCastlingMoves(position, square, piece.color, moves)
@@ -109,10 +114,26 @@ object MoveGenerator {
         if (kingSquare != homeSquare || position.isInCheck(color)) return
         val rights = position.castlingRights
         if (rights.kingSide(color)) {
-            tryCastle(position, color, rookFile = 7, emptyFiles = listOf(5, 6), safeFiles = listOf(5, 6), kingTargetFile = 6, moves)
+            tryCastle(
+                position,
+                color,
+                rookFile = 7,
+                emptyFiles = listOf(5, 6),
+                safeFiles = listOf(5, 6),
+                kingTargetFile = 6,
+                moves,
+            )
         }
         if (rights.queenSide(color)) {
-            tryCastle(position, color, rookFile = 0, emptyFiles = listOf(1, 2, 3), safeFiles = listOf(3, 2), kingTargetFile = 2, moves)
+            tryCastle(
+                position,
+                color,
+                rookFile = 0,
+                emptyFiles = listOf(1, 2, 3),
+                safeFiles = listOf(3, 2),
+                kingTargetFile = 2,
+                moves,
+            )
         }
     }
 

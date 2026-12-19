@@ -31,7 +31,10 @@ class BoardViewModelTest {
     @Test
     fun reportsCheckmateAndBlocksFurtherInput() {
         val vm = BoardViewModel()
-        vm.move("f2", "f3"); vm.move("e7", "e5"); vm.move("g2", "g4"); vm.move("d8", "h4")
+        vm.move("f2", "f3")
+        vm.move("e7", "e5")
+        vm.move("g2", "g4")
+        vm.move("d8", "h4")
         assertEquals(GameStatus.CHECKMATE, vm.state.value.game.status)
         assertEquals("Checkmate. Black wins", vm.state.value.statusText)
         vm.onSquareTap(sq("a2"))
@@ -55,7 +58,16 @@ class BoardViewModelTest {
     @Test
     fun promotionWaitsForChoice() {
         val vm = BoardViewModel()
-        listOf("h2" to "h4", "g7" to "g5", "h4" to "g5", "h7" to "h6", "g5" to "h6", "f8" to "g7", "h6" to "g7", "e7" to "e6")
+        listOf(
+            "h2" to "h4",
+            "g7" to "g5",
+            "h4" to "g5",
+            "h7" to "h6",
+            "g5" to "h6",
+            "f8" to "g7",
+            "h6" to "g7",
+            "e7" to "e6",
+        )
             .forEach { (from, to) -> vm.move(from, to) }
         vm.move("g7", "h8")
         assertNotNull(vm.state.value.input.pendingPromotion)
@@ -67,7 +79,9 @@ class BoardViewModelTest {
     @Test
     fun browsingHistoryAndPlayingFromEarlierPositionReplacesLaterMoves() {
         val vm = BoardViewModel()
-        vm.move("e2", "e4"); vm.move("e7", "e5"); vm.move("g1", "f3")
+        vm.move("e2", "e4")
+        vm.move("e7", "e5")
+        vm.move("g1", "f3")
         vm.onHistoryStep(HistoryStep.BACK)
         vm.onHistoryStep(HistoryStep.BACK)
         assertEquals(1, vm.state.value.shownGame.ply)

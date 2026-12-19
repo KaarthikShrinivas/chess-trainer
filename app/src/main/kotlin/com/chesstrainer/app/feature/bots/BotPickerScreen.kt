@@ -78,7 +78,9 @@ private fun BotRow(bot: BotProfile, isSelected: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xs).fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
+        ),
         border = if (isSelected) BorderStroke(2.dp, colors.primary) else null,
     ) {
         ListItem(
@@ -105,8 +107,14 @@ private fun GameSetupPanel(
     onColorChoice: (ColorChoice) -> Unit,
     onPlay: () -> Unit,
 ) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.extraLarge.copy(bottomStart = CornerSize(0), bottomEnd = CornerSize(0))) {
-        Column(Modifier.readableWidth().padding(vertical = Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.extraLarge.copy(bottomStart = CornerSize(0), bottomEnd = CornerSize(0)),
+    ) {
+        Column(
+            Modifier.readableWidth().padding(vertical = Spacing.m),
+            verticalArrangement = Arrangement.spacedBy(Spacing.m),
+        ) {
             TimeControlSelector(timeControl, onSelect = onTimeControl)
             ColorPicker(colorChoice, onColorChoice)
             Button(

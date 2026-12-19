@@ -26,7 +26,9 @@ class ImportViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val store = GameStore(Files.createTempDirectory("import").toFile())
-    private val memory = object : UsernameMemory { override var username = "saved" }
+    private val memory = object : UsernameMemory {
+        override var username = "saved"
+    }
     private val offline = ChessComClient(HttpFetcher { HttpResponse(404, "") })
 
     private val pgn = """
@@ -38,6 +40,7 @@ class ImportViewModelTest {
     """.trimIndent()
 
     @BeforeTest fun setUp() = Dispatchers.setMain(dispatcher)
+
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() = ImportViewModel(store, offline, memory, io = dispatcher)
@@ -74,7 +77,11 @@ class ImportViewModelTest {
 
     @Test
     fun summaryMentionsEverySkippedKind() {
-        val done = ImportViewModel.summary(ImportOutcome(added = 1, alreadySaved = 2, tooOld = 3), skipped = 4, capacity = 100)
+        val done = ImportViewModel.summary(
+            ImportOutcome(added = 1, alreadySaved = 2, tooOld = 3),
+            skipped = 4,
+            capacity = 100,
+        )
         assertEquals(
             "Imported 1 game. 2 games already saved. 3 games older than your last 100, so not kept. " +
                 "4 games skipped (unreadable or not standard chess).",

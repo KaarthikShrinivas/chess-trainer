@@ -157,7 +157,12 @@ private fun PlayerBar(player: PlayerInfo) {
         InitialAvatar(player.name, size = 36.dp)
         Column(Modifier.padding(start = Spacing.m).weight(1f)) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(player.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    player.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 player.subtitle?.let {
                     Text(
                         it,
@@ -173,7 +178,10 @@ private fun PlayerBar(player: PlayerInfo) {
         }
         when {
             player.isThinking -> RookThinking(size = 22.dp)
-            player.isToMove && player.clock == null -> Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+
+            player.isToMove && player.clock == null -> Box(
+                Modifier.size(10.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
+            )
         }
         player.clock?.let { ClockBox(it, Modifier.padding(start = Spacing.m)) }
     }
@@ -260,7 +268,15 @@ private fun ConfirmDialog(action: GameAction, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         text = { Text(action.confirmText.orEmpty()) },
         confirmButton = {
-            TextButton(onClick = { onDismiss(); action.onClick() }) { Text(action.label, color = MaterialTheme.colorScheme.error) }
+            TextButton(onClick = {
+                onDismiss()
+                action.onClick()
+            }) {
+                Text(
+                    action.label,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )

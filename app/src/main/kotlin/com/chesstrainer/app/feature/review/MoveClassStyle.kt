@@ -54,6 +54,7 @@ fun evalText(eval: PositionEval, whiteToMove: Boolean): String {
             score.moves * sign > 0 -> "M${abs(score.moves)}"
             else -> "-M${abs(score.moves)}"
         }
+
         is EngineScore.Centipawns -> {
             val pawns = score.value * sign / 100.0
             when {

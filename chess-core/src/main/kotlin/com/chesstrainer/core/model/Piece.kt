@@ -7,7 +7,8 @@ enum class PieceType(val fenSymbol: Char) {
     BISHOP('b'),
     ROOK('r'),
     QUEEN('q'),
-    KING('k');
+    KING('k'),
+    ;
 
     /** Letter used in SAN; empty for pawns. */
     val sanLetter: String
@@ -18,8 +19,7 @@ enum class PieceType(val fenSymbol: Char) {
         val PROMOTION_TYPES: Set<PieceType> = setOf(KNIGHT, BISHOP, ROOK, QUEEN)
 
         /** Case-insensitive lookup by FEN symbol; null when the symbol is unknown. */
-        fun fromSymbol(symbol: Char): PieceType? =
-            entries.firstOrNull { it.fenSymbol == symbol.lowercaseChar() }
+        fun fromSymbol(symbol: Char): PieceType? = entries.firstOrNull { it.fenSymbol == symbol.lowercaseChar() }
     }
 }
 

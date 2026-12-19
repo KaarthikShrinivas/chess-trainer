@@ -41,8 +41,12 @@ class UciParserTest {
     @Test
     fun ordersScoresWithMatesOutside() {
         val ordered = listOf(
-            EngineScore.Mate(-1), EngineScore.Mate(-5), EngineScore.Centipawns(-300),
-            EngineScore.Centipawns(50), EngineScore.Mate(6), EngineScore.Mate(2),
+            EngineScore.Mate(-1),
+            EngineScore.Mate(-5),
+            EngineScore.Centipawns(-300),
+            EngineScore.Centipawns(50),
+            EngineScore.Mate(6),
+            EngineScore.Mate(2),
         )
         assertEquals(ordered, ordered.shuffled().sorted())
         assertTrue(EngineScore.Mate(1) > EngineScore.Centipawns(5_000))

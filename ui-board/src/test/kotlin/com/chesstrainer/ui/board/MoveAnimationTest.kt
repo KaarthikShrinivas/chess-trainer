@@ -45,7 +45,10 @@ class MoveAnimationTest {
     @Test
     fun jumpAcrossSeveralMovesSlidesEveryMovedPiece() {
         val t = transitionBetween(Position.START, play("e2e4", "e7e5", "g1f3", "b8c6"))
-        assertEquals(setOf(sq("e2") to sq("e4"), sq("e7") to sq("e5"), sq("g1") to sq("f3"), sq("b8") to sq("c6")), t.paths())
+        assertEquals(
+            setOf(sq("e2") to sq("e4"), sq("e7") to sq("e5"), sq("g1") to sq("f3"), sq("b8") to sq("c6")),
+            t.paths(),
+        )
     }
 
     @Test

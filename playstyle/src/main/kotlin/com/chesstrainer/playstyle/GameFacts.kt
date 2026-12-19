@@ -67,11 +67,15 @@ object GameFactsExtractor {
             checks = moves.count { game.positionAt(it.ply + 1).isInCheck() },
             sacrifices = moves.count { Sacrifice.isSacrifice(it.before, it.move) },
             pawnStorms = moves.count { isPawnStorm(it.before, it.move, me) },
-            earlyQueenMove = moves.any { it.ply < EARLY_QUEEN_PLIES && it.before.pieceAt(it.move.from)?.type == PieceType.QUEEN },
+            earlyQueenMove = moves.any {
+                it.ply < EARLY_QUEEN_PLIES &&
+                    it.before.pieceAt(it.move.from)?.type == PieceType.QUEEN
+            },
             oppositeCastling = hasOppositeCastling(game),
             firstMove = if (me == Color.WHITE) game.sanMoves.firstOrNull() else null,
             openingFamily = openingFamily(game, book),
-            reachedEndgame = phases.contains(GamePhase.ENDGAME) || GamePhase.of(game.position, game.ply) == GamePhase.ENDGAME,
+            reachedEndgame =
+            phases.contains(GamePhase.ENDGAME) || GamePhase.of(game.position, game.ply) == GamePhase.ENDGAME,
             accuracyByPhase = sample.review?.let { accuracyByPhase(it, me, phases) }.orEmpty(),
             classCounts = sample.review?.moves?.filter { it.color == me }?.groupingBy { it.moveClass }?.eachCount().orEmpty(),
             errorPhases = sample.review?.moves
@@ -91,10 +95,9 @@ object GameFactsExtractor {
     /** A move by the user: [ply] counts from 0, [before] is the position it was played in. */
     private data class UserMove(val ply: Int, val before: Position, val move: Move)
 
-    private fun userMoves(game: Game, me: Color): List<UserMove> =
-        game.moves.indices
-            .map { UserMove(it, game.positionAt(it), game.moves[it]) }
-            .filter { it.before.sideToMove == me }
+    private fun userMoves(game: Game, me: Color): List<UserMove> = game.moves.indices
+        .map { UserMove(it, game.positionAt(it), game.moves[it]) }
+        .filter { it.before.sideToMove == me }
 
     private fun isPawnStorm(before: Position, move: Move, me: Color): Boolean {
         if (before.pieceAt(move.from)?.type != PieceType.PAWN) return false
@@ -116,10 +119,9 @@ object GameFactsExtractor {
     }
 
     /** Family of the deepest named opening position, e.g. "Sicilian Defense" from "Sicilian Defense: Najdorf". */
-    private fun openingFamily(game: Game, book: OpeningBook): String? =
-        (minOf(game.ply, OPENING_SEARCH_PLIES) downTo 1)
-            .firstNotNullOfOrNull { book.lookup(game.positionAt(it)) }
-            ?.name?.substringBefore(':')?.trim()
+    private fun openingFamily(game: Game, book: OpeningBook): String? = (minOf(game.ply, OPENING_SEARCH_PLIES) downTo 1)
+        .firstNotNullOfOrNull { book.lookup(game.positionAt(it)) }
+        ?.name?.substringBefore(':')?.trim()
 
     private fun accuracyByPhase(review: GameReview, me: Color, phases: List<GamePhase>): Map<GamePhase, List<Double>> =
         review.moves.filter { it.color == me }.groupBy({ phases[it.ply - 1] }, { it.accuracy })

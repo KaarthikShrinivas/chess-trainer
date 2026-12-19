@@ -44,8 +44,7 @@ class Position internal constructor(
 
     fun pieces(color: Color): List<Pair<Square, Piece>> = pieces().filter { it.second.color == color }
 
-    fun kingSquare(color: Color): Square? =
-        Square.ALL.firstOrNull { board[it.index] == Piece(color, PieceType.KING) }
+    fun kingSquare(color: Color): Square? = Square.ALL.firstOrNull { board[it.index] == Piece(color, PieceType.KING) }
 
     fun isInCheck(color: Color = sideToMove): Boolean =
         if (color == sideToMove) sideToMoveInCheck else computeInCheck(color)
@@ -141,7 +140,9 @@ class Position internal constructor(
      * only when an en passant capture is actually legal.
      */
     val repetitionKey: String by lazy {
-        val effectiveEnPassant = enPassantSquare?.takeIf { ep -> legalMovesCache.any { isEnPassant(it) && it.to == ep } }
+        val effectiveEnPassant = enPassantSquare?.takeIf { ep ->
+            legalMovesCache.any { isEnPassant(it) && it.to == ep }
+        }
         listOf(
             Fen.placement(this),
             if (sideToMove == Color.WHITE) "w" else "b",

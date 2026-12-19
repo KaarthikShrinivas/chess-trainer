@@ -57,7 +57,12 @@ fun CapturedPiecesRow(info: CapturedInfo, modifier: Modifier = Modifier) {
             }
         }
         if (info.lead > 0) {
-            Text("+${info.lead}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                "+${info.lead}",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }

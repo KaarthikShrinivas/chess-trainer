@@ -23,7 +23,14 @@ class MoveClassStyleTest {
 
     @Test
     fun explanationNamesTheBetterMove() {
-        val move = MoveReview(6, Color.BLACK, Move.parseUci("g8f6")!!, "Nf6", MoveClass.BLUNDER, 5.0, 0.5, 0.0, Move.parseUci("g7g6"), "g6")
+        val move =
+            MoveReview(
+                6, Color.BLACK, Move.parseUci("g8f6")!!, "Nf6", MoveClass.BLUNDER, 5.0, 0.5, 0.0,
+                Move.parseUci(
+                    "g7g6",
+                ),
+                "g6",
+            )
         assertEquals("Nf6 is a blunder. Best was g6.", explain(move, null))
         assertEquals("g6 is the best move.", explain(move.copy(san = "g6", moveClass = MoveClass.BEST), null))
     }

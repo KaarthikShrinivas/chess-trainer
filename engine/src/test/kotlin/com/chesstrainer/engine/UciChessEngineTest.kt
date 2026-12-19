@@ -48,7 +48,10 @@ class UciChessEngineTest {
     @Test
     fun releasesWhenIdleAndRestartsOnNextSearch(): Unit = runBlocking {
         var starts = 0
-        val engine = UciChessEngine({ starts++; FakeEngineProcess.stockfishLike(searchOutput) })
+        val engine = UciChessEngine({
+            starts++
+            FakeEngineProcess.stockfishLike(searchOutput)
+        })
         assertTrue(!engine.releaseIfIdle(), "nothing to release before the first search")
 
         engine.search(Position.START, SearchLimit(depth = 2))
@@ -74,7 +77,10 @@ class UciChessEngineTest {
     @Test
     fun skipsEngineWhenNoLegalMoves(): Unit = runBlocking {
         var started = false
-        val engine = UciChessEngine({ started = true; FakeEngineProcess.stockfishLike(searchOutput) })
+        val engine = UciChessEngine({
+            started = true
+            FakeEngineProcess.stockfishLike(searchOutput)
+        })
         val mated = Position.fromFen("rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3")
         val result = engine.search(mated, SearchLimit(depth = 5))
         assertNull(result.bestMove)

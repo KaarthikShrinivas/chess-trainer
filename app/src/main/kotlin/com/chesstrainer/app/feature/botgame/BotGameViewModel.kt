@@ -149,6 +149,7 @@ class BotGameViewModel(
     private fun applyInput(outcome: MoveInputOutcome) {
         when (outcome) {
             is MoveInputOutcome.Updated -> _state.update { it.copy(input = outcome.state) }
+
             is MoveInputOutcome.Play -> {
                 playMove(outcome.move)
                 requestBotMoveIfDue()
@@ -162,7 +163,12 @@ class BotGameViewModel(
         _state.update {
             val game = it.game.play(move)
             val clock = it.clock?.afterMove(mover = it.game.position.sideToMove, now = now)
-            it.copy(game = game, clock = if (game.isOver) clock?.stop(now) else clock, now = now, input = MoveInputState.Idle)
+            it.copy(
+                game = game,
+                clock = if (game.isOver) clock?.stop(now) else clock,
+                now = now,
+                input = MoveInputState.Idle,
+            )
         }
         if (_state.value.game.isOver) {
             stopTicker()
@@ -176,7 +182,14 @@ class BotGameViewModel(
     private fun endGame(end: (Game) -> Game) {
         val now = timeSource()
         stopTicker()
-        _state.update { it.copy(game = end(it.game), clock = it.clock?.stop(now), now = now, input = MoveInputState.Idle) }
+        _state.update {
+            it.copy(
+                game = end(it.game),
+                clock = it.clock?.stop(now),
+                now = now,
+                input = MoveInputState.Idle,
+            )
+        }
         saveIfFinished()
     }
 
@@ -280,9 +293,11 @@ class BotGameViewModel(
         private const val MIN_THINK_MILLIS = 50L
 
         /** Bot pause before replying: half a second, shorter in fast games so it costs little clock. */
-        internal fun minReplyMillis(timeControl: TimeControl?): Long =
-            if (timeControl == null) UNTIMED_MIN_REPLY_MILLIS
-            else minOf(UNTIMED_MIN_REPLY_MILLIS, timeControl.initialMillis / REPLY_PAUSE_DIVISOR)
+        internal fun minReplyMillis(timeControl: TimeControl?): Long = if (timeControl == null) {
+            UNTIMED_MIN_REPLY_MILLIS
+        } else {
+            minOf(UNTIMED_MIN_REPLY_MILLIS, timeControl.initialMillis / REPLY_PAUSE_DIVISOR)
+        }
 
         /** Search time cap for timed games: a share of the bot's remaining time plus its increment. */
         internal fun botThinkBudget(state: BotGameUiState): Long? {

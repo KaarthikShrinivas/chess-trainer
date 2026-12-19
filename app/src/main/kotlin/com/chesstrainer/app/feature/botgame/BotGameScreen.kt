@@ -69,8 +69,7 @@ private fun BotGameUiState.toScreenModel(viewModel: BotGameViewModel, onOpenRevi
 }
 
 /** "vs Mira · 3 | 2" for timed games, "vs Mira" otherwise. */
-private fun BotGameUiState.title(): String =
-    listOfNotNull("vs ${bot.name}", timeControl?.label).joinToString(" · ")
+private fun BotGameUiState.title(): String = listOfNotNull("vs ${bot.name}", timeControl?.label).joinToString(" · ")
 
 /**
  * Undo is offered only in untimed games, as in timed play takebacks would be unfair.
@@ -78,13 +77,24 @@ private fun BotGameUiState.title(): String =
  */
 private fun BotGameUiState.actions(viewModel: BotGameViewModel, onOpenReview: (String) -> Unit): List<GameAction> {
     if (engineError != null) return listOf(GameAction("Retry", Icons.Filled.Refresh, onClick = viewModel::retryEngine))
-    val undo = GameAction("Undo", Icons.AutoMirrored.Filled.Undo, enabled = canUndo, onClick = viewModel::undo).takeUnless { isTimed }
-    if (!game.isOver) return listOfNotNull(undo, GameAction("Resign", Icons.Filled.Flag, confirmText = "Resign this game?", onClick = viewModel::resign))
+    val undo =
+        GameAction("Undo", Icons.AutoMirrored.Filled.Undo, enabled = canUndo, onClick = viewModel::undo).takeUnless {
+            isTimed
+        }
+    if (!game.isOver) {
+        return listOfNotNull(
+            undo,
+            GameAction("Resign", Icons.Filled.Flag, confirmText = "Resign this game?", onClick = viewModel::resign),
+        )
+    }
     return resultActions(viewModel, onOpenReview) + listOfNotNull(undo)
 }
 
 /** Review (once the game is saved) and Rematch: on the result card and in the action bar. */
-private fun BotGameUiState.resultActions(viewModel: BotGameViewModel, onOpenReview: (String) -> Unit): List<GameAction> {
+private fun BotGameUiState.resultActions(
+    viewModel: BotGameViewModel,
+    onOpenReview: (String) -> Unit,
+): List<GameAction> {
     val reviewId = savedGameId
     return listOf(
         GameAction("Review", Icons.Filled.Insights, enabled = reviewId != null) { reviewId?.let(onOpenReview) },

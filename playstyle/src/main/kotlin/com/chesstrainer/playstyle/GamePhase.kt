@@ -8,7 +8,8 @@ import com.chesstrainer.core.position.Position
 enum class GamePhase(val label: String) {
     OPENING("Opening"),
     MIDDLEGAME("Middlegame"),
-    ENDGAME("Endgame");
+    ENDGAME("Endgame"),
+    ;
 
     companion object {
         /** The first 10 moves of each side count as the opening, unless the queens are already off. */

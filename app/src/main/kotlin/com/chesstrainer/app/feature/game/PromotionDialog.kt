@@ -28,7 +28,11 @@ fun PromotionDialog(color: Color, onChosen: (PieceType) -> Unit, onDismiss: () -
             Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
                 PROMOTION_CHOICES.forEach { type ->
                     TextButton(onClick = { onChosen(type) }) {
-                        PieceImage(Piece(color, type), contentDescription = type.name.lowercase(), modifier = Modifier.size(CHOICE_SIZE))
+                        PieceImage(
+                            Piece(color, type),
+                            contentDescription = type.name.lowercase(),
+                            modifier = Modifier.size(CHOICE_SIZE),
+                        )
                     }
                 }
             }

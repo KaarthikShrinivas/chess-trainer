@@ -99,14 +99,33 @@ fun HomeScreen(games: List<StoredGame>, actions: HomeActions, now: LocalTime = L
 private fun Greeting(greeting: String, onOpenProfile: () -> Unit) {
     val profile = LocalProfile.current
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = Spacing.xl, end = Spacing.l, top = Spacing.l, bottom = Spacing.s),
+        modifier = Modifier.fillMaxWidth().padding(
+            start = Spacing.xl,
+            end = Spacing.l,
+            top = Spacing.l,
+            bottom = Spacing.s,
+        ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(greeting, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(profile.displayName, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                greeting,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                profile.displayName,
+                style = MaterialTheme.typography.headlineMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        Card(onClick = onOpenProfile, shape = MaterialTheme.shapes.medium) { InitialAvatar(profile.displayName, size = 48.dp) }
+        Card(onClick = onOpenProfile, shape = MaterialTheme.shapes.medium) {
+            InitialAvatar(
+                profile.displayName,
+                size = 48.dp,
+            )
+        }
     }
 }
 
@@ -119,7 +138,10 @@ private fun PlayCard(onOpenBots: () -> Unit) {
         onClick = onOpenBots,
         modifier = Modifier.padding(horizontal = Spacing.l).fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer),
+        colors = CardDefaults.cardColors(
+            containerColor = colors.primaryContainer,
+            contentColor = colors.onPrimaryContainer,
+        ),
     ) {
         Column(
             Modifier
@@ -167,7 +189,11 @@ private fun NextStepCard(latest: StoredGame?, actions: HomeActions) {
             if (latest == null) {
                 FilledTonalButton(onClick = actions.openImport) { Text("Import") }
             } else {
-                FilledTonalButton(onClick = { actions.openGame(latest.id) }) { Text(if (latest.hasReview) "Open" else "Review") }
+                FilledTonalButton(onClick = { actions.openGame(latest.id) }) {
+                    Text(
+                        if (latest.hasReview) "Open" else "Review",
+                    )
+                }
             }
         }
     }
@@ -252,7 +278,11 @@ private fun TrainingTile(tile: Tile, modifier: Modifier) {
         Column(Modifier.padding(Spacing.l)) {
             IconBadge(tile.icon)
             Text(tile.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = Spacing.m))
-            Text(tile.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                tile.subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

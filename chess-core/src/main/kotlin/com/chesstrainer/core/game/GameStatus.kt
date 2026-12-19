@@ -20,7 +20,8 @@ enum class GameResult(val pgnToken: String) {
     WHITE_WINS("1-0"),
     BLACK_WINS("0-1"),
     DRAW("1/2-1/2"),
-    UNKNOWN("*");
+    UNKNOWN("*"),
+    ;
 
     companion object {
         fun fromPgnToken(token: String): GameResult? = entries.firstOrNull { it.pgnToken == token }

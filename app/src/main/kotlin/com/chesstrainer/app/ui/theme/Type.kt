@@ -16,7 +16,13 @@ import com.chesstrainer.app.R
  * Both are variable fonts, so each weight is one axis setting of the same file.
  */
 
-private val WEIGHTS = listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold)
+private val WEIGHTS = listOf(
+    FontWeight.Normal,
+    FontWeight.Medium,
+    FontWeight.SemiBold,
+    FontWeight.Bold,
+    FontWeight.ExtraBold,
+)
 
 private fun variableFamily(resource: Int): FontFamily = FontFamily(
     WEIGHTS.map { weight ->

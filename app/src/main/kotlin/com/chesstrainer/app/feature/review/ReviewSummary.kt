@@ -39,14 +39,25 @@ fun ReviewSummary(review: GameReview, info: GameInfo, modifier: Modifier = Modif
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        review.opening?.let { Text("${it.eco} · ${it.name}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
+        review.opening?.let {
+            Text(
+                "${it.eco} · ${it.name}",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("", modifier = Modifier.weight(1f))
             PlayerHeader(info.white)
             PlayerHeader(info.black)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Accuracy", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(
+                "Accuracy",
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
             AccuracyBox(review.accuracy(Color.WHITE), background = WHITE_SIDE, text = BLACK_SIDE)
             AccuracyBox(review.accuracy(Color.BLACK), background = BLACK_SIDE, text = WHITE_SIDE)
         }
@@ -58,7 +69,15 @@ private val COLUMN = 72.dp
 
 @Composable
 private fun PlayerHeader(name: String) {
-    Text(name, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.width(COLUMN))
+    Text(
+        name,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.width(COLUMN),
+    )
 }
 
 @Composable
@@ -81,7 +100,12 @@ private fun AccuracyBox(accuracy: Double?, background: UiColor, text: UiColor) {
 @Composable
 private fun ClassRow(review: GameReview, moveClass: MoveClass) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(moveClass.label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(
+            moveClass.label,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
         CountCell(review.count(Color.WHITE, moveClass), moveClass)
         CountCell(review.count(Color.BLACK, moveClass), moveClass)
     }
@@ -89,8 +113,17 @@ private fun ClassRow(review: GameReview, moveClass: MoveClass) {
 
 @Composable
 private fun CountCell(count: Int, moveClass: MoveClass) {
-    Row(Modifier.width(COLUMN), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Text("$count", color = if (count > 0) moveClass.color else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+    Row(
+        Modifier.width(COLUMN),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "$count",
+            color = if (count > 0) moveClass.color else MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.bodyMedium,
+        )
         ClassIcon(moveClass, Modifier.padding(start = 6.dp))
     }
 }

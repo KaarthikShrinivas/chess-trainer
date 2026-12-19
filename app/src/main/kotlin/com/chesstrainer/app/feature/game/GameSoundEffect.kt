@@ -32,7 +32,13 @@ fun GameSoundEffect(model: GameScreenModel) {
  * @param isLive whether the latest position is on screen (no end sound while browsing).
  */
 @Composable
-fun MoveSoundEffect(position: Position, lastMove: Move?, ply: Int, isGameOver: Boolean = false, isLive: Boolean = true) {
+fun MoveSoundEffect(
+    position: Position,
+    lastMove: Move?,
+    ply: Int,
+    isGameOver: Boolean = false,
+    isLive: Boolean = true,
+) {
     val player = LocalSoundPlayer.current
     val haptics = LocalHapticFeedback.current
     val hapticsEnabled = LocalHapticsEnabled.current

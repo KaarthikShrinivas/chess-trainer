@@ -42,9 +42,16 @@ fun TimeControlSelector(selected: TimeControl?, onSelect: (TimeControl?) -> Unit
         modifier = modifier.padding(horizontal = Spacing.l).fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
     ) {
-        Row(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Icon(Icons.Filled.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Text("Time", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = Spacing.m).weight(1f))
+            Text(
+                "Time",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = Spacing.m).weight(1f),
+            )
             Text(selected.displayLabel(), style = MaterialTheme.typography.titleSmall)
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
         }

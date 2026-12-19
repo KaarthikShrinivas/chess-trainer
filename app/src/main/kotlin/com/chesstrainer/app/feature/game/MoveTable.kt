@@ -81,17 +81,28 @@ private fun MoveTableRow(row: MoveRow, isStriped: Boolean, shownPly: Int, onGoTo
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (isStriped) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f) else Color.Transparent)
+            .background(
+                if (isStriped) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f) else Color.Transparent,
+            )
             .padding(horizontal = 12.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("${row.number}.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(40.dp))
+        Text(
+            "${row.number}.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.width(40.dp),
+        )
         Box(Modifier.weight(1f)) {
             val white = row.white
             if (white != null) {
                 MoveCell(white, row.whitePly, shownPly, onGoToPly, tag = null)
             } else {
-                Text("...", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp))
+                Text(
+                    "...",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
             }
         }
         Box(Modifier.weight(1f)) {
@@ -119,14 +130,22 @@ fun MoveStrip(
     }
     LazyRow(
         state = listState,
-        modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small),
+        modifier = modifier.fillMaxWidth().background(
+            MaterialTheme.colorScheme.surfaceContainer,
+            MaterialTheme.shapes.small,
+        ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         itemsIndexed(moves) { index, san ->
             val ply = index + 1
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (ply == 1 || numbering.isWhiteMove(ply)) {
-                    Text(numbering.prefix(ply), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
+                    Text(
+                        numbering.prefix(ply),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
                 }
                 MoveCell(san, ply, shownPly, onGoToPly, tagOf(ply))
             }
@@ -154,7 +173,10 @@ private fun MoveCell(
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = if (isShown) FontWeight.Bold else FontWeight.Medium,
             modifier = Modifier
-                .background(if (isShown) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent, MaterialTheme.shapes.extraSmall)
+                .background(
+                    if (isShown) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+                    MaterialTheme.shapes.extraSmall,
+                )
                 .clickable { onGoToPly(ply) }
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         )

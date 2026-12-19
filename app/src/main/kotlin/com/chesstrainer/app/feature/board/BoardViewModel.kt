@@ -84,7 +84,11 @@ class BoardViewModel(
             val id = saver.save(game, ANALYSIS_INFO, if (game.isOver) game.status.label else UNFINISHED_TERMINATION)
             if (id != null) current.saved?.let { removeSaved(it.gameId) }
             _state.update {
-                it.copy(isSaving = false, saveFailed = id == null, saved = id?.let { savedId -> SavedGame(savedId, game) } ?: it.saved)
+                it.copy(
+                    isSaving = false,
+                    saveFailed = id == null,
+                    saved = id?.let { savedId -> SavedGame(savedId, game) } ?: it.saved,
+                )
             }
         }
     }
@@ -101,6 +105,7 @@ class BoardViewModel(
     private fun apply(base: Game, outcome: MoveInputOutcome) {
         when (outcome) {
             is MoveInputOutcome.Updated -> _state.update { it.copy(input = outcome.state) }
+
             is MoveInputOutcome.Play -> _state.update {
                 it.copy(game = base.play(outcome.move), input = MoveInputState.Idle, history = HistoryView.LIVE)
             }

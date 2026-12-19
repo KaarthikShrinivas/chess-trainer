@@ -26,7 +26,9 @@ class PlayStyleTest {
 
     @Test
     fun quickAttackingWinsLookAggressiveAndSolid() {
-        val report = assertNotNull(PlayStyleAnalyzer.analyze(List(10) { GameSample(scholarsMate, Color.WHITE, null) }, book))
+        val report = assertNotNull(
+            PlayStyleAnalyzer.analyze(List(10) { GameSample(scholarsMate, Color.WHITE, null) }, book),
+        )
         val traits = report.traits.associate { it.kind to it.score }
         assertTrue(traits.getValue(TraitKind.AGGRESSION)!! >= 55)
         assertEquals(100, traits[TraitKind.SOLIDITY])
@@ -66,7 +68,11 @@ class PlayStyleTest {
 
     @Test
     fun evenTraitsMakeAnAllRounder() {
-        val traits = listOf(TraitScore(TraitKind.AGGRESSION, 50), TraitScore(TraitKind.SOLIDITY, 55), TraitScore(TraitKind.TACTICS, null))
+        val traits = listOf(
+            TraitScore(TraitKind.AGGRESSION, 50),
+            TraitScore(TraitKind.SOLIDITY, 55),
+            TraitScore(TraitKind.TACTICS, null),
+        )
         assertEquals(Archetype.ALL_ROUNDER, PlayStyleAnalyzer.archetypeOf(traits))
     }
 }

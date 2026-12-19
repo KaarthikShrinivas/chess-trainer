@@ -23,11 +23,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import com.chesstrainer.core.model.Color as Side
 import com.chesstrainer.core.model.Move
 import com.chesstrainer.core.model.Piece
 import com.chesstrainer.core.model.Square
 import com.chesstrainer.core.position.Position
+import com.chesstrainer.core.model.Color as Side
 
 private const val FILES = 8
 private const val COORD_SCALE = 0.2f
@@ -119,12 +119,7 @@ private fun DrawScope.drawSquares(geometry: BoardGeometry, theme: BoardTheme) {
     }
 }
 
-private fun DrawScope.drawHighlights(
-    geometry: BoardGeometry,
-    theme: BoardTheme,
-    selected: Square?,
-    lastMove: Move?,
-) {
+private fun DrawScope.drawHighlights(geometry: BoardGeometry, theme: BoardTheme, selected: Square?, lastMove: Move?) {
     val cellSize = Size(geometry.cell, geometry.cell)
     lastMove?.let {
         drawRect(theme.lastMoveTint, geometry.topLeft(it.from), cellSize)
@@ -182,7 +177,14 @@ private fun DrawScope.drawPieces(
     if (!isAnimating) return
     val t = animation.progress()
     val transition = animation.transition
-    transition.fadeOuts.forEach { drawPiece(painters[it.piece], geometry.topLeft(it.square), geometry.cell, alpha = 1f - t) }
+    transition.fadeOuts.forEach {
+        drawPiece(
+            painters[it.piece],
+            geometry.topLeft(it.square),
+            geometry.cell,
+            alpha = 1f - t,
+        )
+    }
     transition.fadeIns.forEach { drawPiece(painters[it.piece], geometry.topLeft(it.square), geometry.cell, alpha = t) }
     transition.slides.forEach { slide ->
         val topLeft = lerp(geometry.topLeft(slide.from), geometry.topLeft(slide.to), t)

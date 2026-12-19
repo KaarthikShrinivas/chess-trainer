@@ -47,9 +47,13 @@ class CalibrationRun {
         "e4 e5", "e4 c5", "d4 d5", "d4 Nf6", "c4 e5", "Nf3 d5", "e4 e6", "e4 c6", "d4 f5", "e4 d5", "c4 c5", "g3 d5",
     )
 
-    sealed interface Player { val name: String }
+    sealed interface Player {
+        val name: String
+    }
     data class Bot(val strength: BotStrength, override val name: String) : Player
-    data class Anchor(val elo: Int) : Player { override val name = "SF$elo" }
+    data class Anchor(val elo: Int) : Player {
+        override val name = "SF$elo"
+    }
 
     /** One side of a game: returns its move for a position. */
     private interface Mover : AutoCloseable {
@@ -60,16 +64,29 @@ class CalibrationRun {
         is Bot -> object : Mover {
             val engine = UciChessEngine({ NativeEngineProcess(sf) }, EngineConfig(threads = 1, hashMb = 16))
             val bot = BotPlayer(engine, BotMoveSelector(Random(seed)))
-            val profile = BotProfile("calibration", player.name, BotProfile.MIN_RATING, BotStyle.BALANCED, "", player.strength)
+            val profile = BotProfile(
+                "calibration",
+                player.name,
+                BotProfile.MIN_RATING,
+                BotStyle.BALANCED,
+                "",
+                player.strength,
+            )
             override suspend fun move(game: Game) = bot.chooseMove(game.position, profile)
             override fun close() = engine.close()
         }
+
         is Anchor -> object : Mover {
             val engine = UciChessEngine(
                 { NativeEngineProcess(sf) },
-                EngineConfig(threads = 1, hashMb = 16, extraOptions = mapOf("UCI_LimitStrength" to "true", "UCI_Elo" to player.elo.toString())),
+                EngineConfig(
+                    threads = 1,
+                    hashMb = 16,
+                    extraOptions = mapOf("UCI_LimitStrength" to "true", "UCI_Elo" to player.elo.toString()),
+                ),
             )
-            override suspend fun move(game: Game) = engine.search(game.position, SearchLimit(moveTimeMs = anchorMs)).bestMove
+            override suspend fun move(game: Game) =
+                engine.search(game.position, SearchLimit(moveTimeMs = anchorMs)).bestMove
             override fun close() = engine.close()
         }
     }
@@ -93,7 +110,8 @@ class CalibrationRun {
                 else -> 0.5
             }
         } finally {
-            ma.close(); mb.close()
+            ma.close()
+            mb.close()
         }
     }
 
@@ -115,17 +133,34 @@ class CalibrationRun {
     private fun match(a: Player, b: Player) = runBlocking(Dispatchers.IO) {
         val gate = Semaphore(parallel)
         val jobs = (0 until gamesPerPair).map { i ->
-            async { gate.withPermit { play(a, b, aIsWhite = i % 2 == 0, opening = openings[(i / 2) % openings.size], seed = i * 7) } }
+            async {
+                gate.withPermit {
+                    play(
+                        a,
+                        b,
+                        aIsWhite = i % 2 == 0,
+                        opening = openings[(i / 2) % openings.size],
+                        seed = i * 7,
+                    )
+                }
+            }
         }
         val score = jobs.awaitAll().sum() / gamesPerPair
-        val line = "%s vs %s: %.1f/%d = %.3f -> diff %+.0f".format(a.name, b.name, score * gamesPerPair, gamesPerPair, score, eloDiff(score))
+        val line = "%s vs %s: %.1f/%d = %.3f -> diff %+.0f".format(
+            a.name,
+            b.name,
+            score * gamesPerPair,
+            gamesPerPair,
+            score,
+            eloDiff(score),
+        )
         println(line)
         out.parentFile.mkdirs()
         out.appendText(line + "\n")
     }
 
     @Test
-    fun run(): Unit {
+    fun run() {
         val plan = System.getProperty("calib.plan") ?: return
         // plan format: "name:depth:candidates:temp:random@opponent;..." opponent = SF<elo> or name of an earlier bot
         val bots = mutableMapOf<String, Bot>()
@@ -134,7 +169,13 @@ class CalibrationRun {
             val p = spec.split(':')
             val bot = Bot(BotStrength(p[1].toInt(), p[2].toInt(), p[3].toDouble(), p[4].toDouble()), p[0])
             bots[bot.name] = bot
-            val other: Player = if (opponent.startsWith("SF")) Anchor(opponent.drop(2).toInt()) else bots.getValue(opponent)
+            val other: Player = if (opponent.startsWith("SF")) {
+                Anchor(opponent.drop(2).toInt())
+            } else {
+                bots.getValue(
+                    opponent,
+                )
+            }
             match(bot, other)
         }
     }

@@ -65,7 +65,12 @@ fun LessonScreen(viewModel: LessonViewModel, actions: LessonActions) {
     Column(Modifier.fullScreen()) {
         ScreenTopBar(state.lesson.title, onBack = actions.onBack)
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val boardSize = panelBoardSize(maxWidth, maxHeight, horizontalChrome = BOARD_GAP * 2, verticalChrome = BOARD_GAP * 2)
+            val boardSize = panelBoardSize(
+                maxWidth,
+                maxHeight,
+                horizontalChrome = BOARD_GAP * 2,
+                verticalChrome = BOARD_GAP * 2,
+            )
             if (maxWidth > maxHeight) {
                 Row(Modifier.fillMaxSize()) {
                     LessonBoard(state, viewModel, boardSize, Modifier.fillMaxHeight())
@@ -156,7 +161,11 @@ private fun InstructionCard(state: LessonUiState) {
         if (state.isOpponentThinking) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RookThinking()
-                Text("Engine is thinking...", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = Spacing.s))
+                Text(
+                    "Engine is thinking...",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = Spacing.s),
+                )
             }
         }
         state.feedback?.let { feedback ->
@@ -185,7 +194,11 @@ private fun StepButtons(state: LessonUiState, viewModel: LessonViewModel) {
             TextButton(onClick = viewModel::showHint, enabled = state.canMove && !state.hintShown) { Text("Hint") }
         }
         if (interactive) {
-            TextButton(onClick = viewModel::retry) { Text(if (state.isStepFailed || state.engineError != null) "Try again" else "Restart") }
+            TextButton(onClick = viewModel::retry) {
+                Text(
+                    if (state.isStepFailed || state.engineError != null) "Try again" else "Restart",
+                )
+            }
         }
         Box(Modifier.weight(1f))
         val nextLabel = if (state.isLastStep) "Finish" else "Next"
@@ -209,7 +222,12 @@ private fun FinishedCard(viewModel: LessonViewModel, actions: LessonActions) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
-        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = ChessColors.Win, modifier = Modifier.size(48.dp))
+        Icon(
+            Icons.Filled.CheckCircle,
+            contentDescription = null,
+            tint = ChessColors.Win,
+            modifier = Modifier.size(48.dp),
+        )
         Text("Lesson complete", style = MaterialTheme.typography.titleLarge)
         val onNext = actions.onNextLesson
         if (onNext != null) Button(onClick = onNext) { Text("Next lesson") }

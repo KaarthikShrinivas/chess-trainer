@@ -68,8 +68,11 @@ class ChessComClient(private val fetcher: HttpFetcher, private val baseUrl: Stri
         val pgnText = game.text("pgn") ?: return null
         val pgn = Pgn.parse(pgnText).games.firstOrNull() ?: return null
         val endMillis = game["end_time"]?.jsonPrimitive?.longOrNull?.times(MILLIS_PER_SECOND)
-        val timeControl = if (game.text("time_class") == DAILY_CLASS) TimeControls.DAILY
-        else game.text("time_control")?.let(TimeControls::normalise)
+        val timeControl = if (game.text("time_class") == DAILY_CLASS) {
+            TimeControls.DAILY
+        } else {
+            game.text("time_control")?.let(TimeControls::normalise)
+        }
         return PgnImporter.toImported(
             pgn = pgn,
             userName = name,
@@ -104,7 +107,11 @@ class ChessComClient(private val fetcher: HttpFetcher, private val baseUrl: Stri
 
     private fun validUsername(input: String): String {
         val name = usernameFrom(input)
-        if (!USERNAME.matches(name)) throw ImportException("Enter a chess.com username or profile link, e.g. \"hikaru\" or chess.com/member/hikaru.")
+        if (!USERNAME.matches(name)) {
+            throw ImportException(
+                "Enter a chess.com username or profile link, e.g. \"hikaru\" or chess.com/member/hikaru.",
+            )
+        }
         return name
     }
 

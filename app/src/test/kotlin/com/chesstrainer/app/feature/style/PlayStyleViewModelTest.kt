@@ -43,12 +43,21 @@ class PlayStyleViewModelTest {
     private val store = GameStore(Files.createTempDirectory("style").toFile())
     private val book = OpeningBook.parse(sequenceOf("eco\tname\tpgn", "C20\tKing's Pawn Game\t1. e4 e5"))
     private val reviews = SavedReviews(store) { book }
-    private val game = listOf("e4", "e5", "Bc4", "Nc6", "Qh5", "Nf6", "Qxf7#").fold(Game.new()) { g, s -> g.playSan(s)!! }
+    private val game = listOf("e4", "e5", "Bc4", "Nc6", "Qh5", "Nf6", "Qxf7#").fold(Game.new()) { g, s ->
+        g.playSan(s)!!
+    }
 
     @BeforeTest fun setUp() = Dispatchers.setMain(dispatcher)
+
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
-    private fun saveGames(count: Int) = repeat(count) { store.save(game, GameInfo("You", "Bot", Color.WHITE), "Checkmate") }
+    private fun saveGames(count: Int) = repeat(count) {
+        store.save(
+            game,
+            GameInfo("You", "Bot", Color.WHITE),
+            "Checkmate",
+        )
+    }
 
     private fun viewModel() = PlayStyleViewModel(store, reviews, GameAnalyzer(FlatEngine), { book }, io = dispatcher)
 

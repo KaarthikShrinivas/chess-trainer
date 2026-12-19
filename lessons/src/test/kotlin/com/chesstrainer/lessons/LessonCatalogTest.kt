@@ -9,7 +9,12 @@ class LessonCatalogTest {
 
     @Test
     fun everyLevelHasLessonsAndEveryLessonLoads() {
-        LessonLevel.entries.forEach { level -> assertTrue(LessonCatalog.byLevel(level).isNotEmpty(), "$level has no lessons") }
+        LessonLevel.entries.forEach { level ->
+            assertTrue(
+                LessonCatalog.byLevel(level).isNotEmpty(),
+                "$level has no lessons",
+            )
+        }
         assertEquals(LessonCatalog.all.size, LessonCatalog.all.map { it.id }.toSet().size)
     }
 
@@ -18,7 +23,13 @@ class LessonCatalogTest {
         LessonCatalog.all.flatMap { it.steps }.filterIsInstance<LessonStep.FindMove>().forEach { step ->
             var progress = FindMoveProgress(step)
             while (!progress.isComplete) {
-                progress = if (progress.replyDue) progress.playReply() else assertNotNull(progress.submit(assertNotNull(progress.expectedMove)))
+                progress = if (progress.replyDue) {
+                    progress.playReply()
+                } else {
+                    assertNotNull(
+                        progress.submit(assertNotNull(progress.expectedMove)),
+                    )
+                }
             }
         }
     }

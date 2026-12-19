@@ -62,7 +62,9 @@ object ReviewBuilder {
         var stillInBook = book != null
         var opening: Opening? = null
 
-        val weights = WinChance.volatilityWeights((0..game.ply).map { whiteWin(evals[it], game.positionAt(it).sideToMove) })
+        val weights = WinChance.volatilityWeights(
+            (0..game.ply).map { whiteWin(evals[it], game.positionAt(it).sideToMove) },
+        )
 
         game.moves.forEachIndexed { index, move ->
             val before = game.positionAt(index)

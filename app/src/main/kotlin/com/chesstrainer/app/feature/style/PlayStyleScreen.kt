@@ -59,8 +59,11 @@ fun PlayStyleScreen(viewModel: PlayStyleViewModel, onBack: () -> Unit, onOpenImp
             PlayStyleUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 RookLoader(progress = null, modifier = Modifier.padding(horizontal = 48.dp))
             }
+
             is PlayStyleUiState.NotEnoughGames -> NotEnoughGames(current, onOpenImport)
+
             is PlayStyleUiState.Failed -> Message(current.message)
+
             is PlayStyleUiState.Ready -> ReadyContent(current, viewModel)
         }
     }
@@ -78,7 +81,11 @@ private fun NotEnoughGames(state: PlayStyleUiState.NotEnoughGames, onOpenImport:
             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
             color = MaterialTheme.colorScheme.primary,
         )
-        Text("Play bots, or import your chess.com games.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            "Play bots, or import your chess.com games.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
         TextButton(onClick = onOpenImport) { Text("Import games", color = MaterialTheme.colorScheme.primary) }
     }
 }
@@ -113,8 +120,17 @@ private fun ReadyContent(state: PlayStyleUiState.Ready, viewModel: PlayStyleView
 private fun PersonalityCard(report: PlayStyleReport) {
     AppCard(Modifier.padding(top = 4.dp)) {
         Column(Modifier.padding(16.dp)) {
-            Text(report.archetype.title, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text(report.archetype.summary, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 6.dp))
+            Text(
+                report.archetype.title,
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                report.archetype.summary,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = 6.dp),
+            )
             val m = report.metrics
             Text(
                 "Based on ${m.games} games, ${m.reviewedGames} with an engine review.",
@@ -136,15 +152,30 @@ private fun AnalysisCard(state: PlayStyleUiState.Ready, viewModel: PlayStyleView
         Column(Modifier.padding(12.dp)) {
             when {
                 batch != null -> {
-                    Text("Analysing game ${batch.game} of ${batch.games}...", color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        "Analysing game ${batch.game} of ${batch.games}...",
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                     RookLoader(
                         progress = batch.positionsDone.toFloat() / batch.positions.coerceAtLeast(1),
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
-                    TextButton(onClick = viewModel::stopAnalysis) { Text("Stop", color = MaterialTheme.colorScheme.primary) }
+                    TextButton(onClick = viewModel::stopAnalysis) {
+                        Text(
+                            "Stop",
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
+
                 else -> {
-                    state.batchError?.let { Text("Analysis stopped: $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                    state.batchError?.let {
+                        Text(
+                            "Analysis stopped: $it",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                     if (state.unreviewed > 0) {
                         Text(
                             "${state.unreviewed} games have no engine review. Analysing them adds Tactics, Opening and accuracy by phase.",
@@ -153,7 +184,10 @@ private fun AnalysisCard(state: PlayStyleUiState.Ready, viewModel: PlayStyleView
                         )
                         Button(
                             onClick = viewModel::analyseUnreviewed,
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                         ) { Text("Analyse ${state.unreviewed} games (about ${estimateMinutes(state)} min)") }
                     }
@@ -176,17 +210,38 @@ private fun TraitBar(trait: TraitScore) {
     val shown = rememberCountUp(score?.toFloat() ?: 0f)
     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(trait.kind.label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(
+                trait.kind.label,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
             Text(
                 score?.let { shown.roundToInt().toString() } ?: "Needs reviewed games",
-                color = if (score == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                color = if (score ==
+                    null
+                ) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
                 fontWeight = if (score == null) FontWeight.Normal else FontWeight.Bold,
                 style = if (score == null) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
             )
         }
-        Box(Modifier.fillMaxWidth().padding(top = 4.dp).height(8.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.extraSmall)) {
+        Box(
+            Modifier.fillMaxWidth().padding(top = 4.dp).height(8.dp).background(
+                MaterialTheme.colorScheme.surfaceContainerHigh,
+                MaterialTheme.shapes.extraSmall,
+            ),
+        ) {
             if (score != null) {
-                Box(Modifier.fillMaxWidth(shown / 100f).height(8.dp).background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.extraSmall))
+                Box(
+                    Modifier.fillMaxWidth(shown / 100f).height(8.dp).background(
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.shapes.extraSmall,
+                    ),
+                )
             }
         }
     }
@@ -207,7 +262,12 @@ private fun ResultsCard(m: StyleMetrics) {
 @Composable
 private fun Stat(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(
+            value,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+        )
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -218,7 +278,13 @@ private fun OpeningsSection(m: StyleMetrics) {
     SectionTitle("Openings")
     AppCard {
         Column(Modifier.padding(12.dp)) {
-            m.favouriteFirstMove?.let { Text("Favourite first move: 1. $it", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
+            m.favouriteFirstMove?.let {
+                Text(
+                    "Favourite first move: 1. $it",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             OpeningList("As White", m.openingsAsWhite)
             OpeningList("As Black", m.openingsAsBlack)
         }
@@ -228,11 +294,27 @@ private fun OpeningsSection(m: StyleMetrics) {
 @Composable
 private fun OpeningList(title: String, openings: List<OpeningStat>) {
     if (openings.isEmpty()) return
-    Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+    Text(
+        title,
+        color = MaterialTheme.colorScheme.onSurface,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(top = 8.dp),
+    )
     openings.forEach { opening ->
         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-            Text(opening.name, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text("${gamesLabel(opening.games)} · ${opening.scorePercent}%", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                opening.name,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                "${gamesLabel(opening.games)} · ${opening.scorePercent}%",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
@@ -245,14 +327,39 @@ private fun PhaseSection(m: StyleMetrics) {
         Column(Modifier.padding(12.dp)) {
             Row(Modifier.fillMaxWidth()) {
                 Text("", modifier = Modifier.weight(1f))
-                Text("Accuracy", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(72.dp))
-                Text("Errors", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(56.dp))
+                Text(
+                    "Accuracy",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.width(72.dp),
+                )
+                Text(
+                    "Errors",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.width(56.dp),
+                )
             }
             GamePhase.entries.forEach { phase ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                    Text(phase.label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Text(m.phaseAccuracy[phase]?.roundToInt()?.toString() ?: "--", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(72.dp))
-                    Text("${m.errorsByPhase[phase] ?: 0}", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(56.dp))
+                    Text(
+                        phase.label,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        m.phaseAccuracy[phase]?.roundToInt()?.toString() ?: "--",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.width(72.dp),
+                    )
+                    Text(
+                        "${m.errorsByPhase[phase] ?: 0}",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.width(56.dp),
+                    )
                 }
             }
         }
@@ -265,7 +372,13 @@ private fun AdviceSection(title: String, lines: List<String>) {
     SectionTitle(title)
     AppCard {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            lines.forEach { Text("• $it", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium) }
+            lines.forEach {
+                Text(
+                    "• $it",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }

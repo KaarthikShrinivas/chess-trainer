@@ -20,11 +20,11 @@ import com.chesstrainer.engine.SearchResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.random.Random
@@ -66,7 +66,10 @@ class BotGameViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private val savedGames = mutableListOf<String>()
-    private val saver = FinishedGameSaver { _, _, termination -> savedGames += termination; "id-${savedGames.size}" }
+    private val saver = FinishedGameSaver { _, _, termination ->
+        savedGames += termination
+        "id-${savedGames.size}"
+    }
 
     private fun viewModel(userColor: Color, timeControl: TimeControl? = null) = BotGameViewModel(
         bot = strongestBot,

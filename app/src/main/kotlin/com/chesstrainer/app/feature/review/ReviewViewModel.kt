@@ -91,8 +91,12 @@ class ReviewViewModel(
     }
 
     private suspend fun buildReady(): ReviewUiState {
-        val stored = withContext(io) { store.load(gameId) } ?: return ReviewUiState.Failed("This game is no longer saved.")
-        val game = withContext(io) { reviews.gameOf(stored) } ?: return ReviewUiState.Failed("This game could not be read.")
+        val stored = withContext(io) { store.load(gameId) } ?: return ReviewUiState.Failed(
+            "This game is no longer saved.",
+        )
+        val game = withContext(io) { reviews.gameOf(stored) } ?: return ReviewUiState.Failed(
+            "This game could not be read.",
+        )
         val review = withContext(io) { reviews.savedReview(gameId, game) } ?: analyse(game)
         return ReviewUiState.Ready(stored, game, review, orientation = stored.info.userColor ?: Color.WHITE)
     }
@@ -100,7 +104,9 @@ class ReviewViewModel(
     private suspend fun analyse(game: Game): GameReview {
         _state.value = ReviewUiState.Analyzing(0, game.ply + 1)
         return withContext(io) {
-            reviews.analyse(gameId, game, analyzer) { done, total -> _state.value = ReviewUiState.Analyzing(done, total) }
+            reviews.analyse(gameId, game, analyzer) { done, total ->
+                _state.value = ReviewUiState.Analyzing(done, total)
+            }
         }
     }
 

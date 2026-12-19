@@ -1,0 +1,22 @@
+# Project overrides of detekt's default rules. Everything not listed keeps detekt's default.
+
+naming:
+  FunctionNaming:
+    # Compose convention: composable functions are named like types (PascalCase).
+    ignoreAnnotated: ['Composable']
+
+style:
+  MaxLineLength:
+    maxLineLength: 140
+    # Lesson text is generated from scripts/lessons/spec.py; its prose lines stay whole.
+    excludes: ['**/lessons/content/**']
+  ReturnCount:
+    max: 3
+    # Early "return when invalid" checks are the defensive style this project wants.
+    excludeGuardClauses: true
+  MagicNumber:
+    excludes: ['**/test/**', '**/lessons/content/**']
+
+ktlint:
+  # Android Studio's Kotlin style, enforced and auto-fixed with ./gradlew detekt -PdetektFix.
+  active: true

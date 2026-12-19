@@ -3,7 +3,8 @@ package com.chesstrainer.core.model
 /** Side to move or owner of a piece. */
 enum class Color {
     WHITE,
-    BLACK;
+    BLACK,
+    ;
 
     val opposite: Color
         get() = if (this == WHITE) BLACK else WHITE

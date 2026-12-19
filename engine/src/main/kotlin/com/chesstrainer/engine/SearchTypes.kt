@@ -24,20 +24,12 @@ data class SearchLimit(
 }
 
 /** One principal variation: its rank (1 = best), depth, score and moves. */
-data class EngineLine(
-    val rank: Int,
-    val depth: Int,
-    val score: EngineScore,
-    val moves: List<Move>,
-) {
+data class EngineLine(val rank: Int, val depth: Int, val score: EngineScore, val moves: List<Move>) {
     val firstMove: Move? get() = moves.firstOrNull()
 }
 
 /** Final result of a search. [lines] is ordered best first; [bestMove] is null when there are no legal moves. */
-data class SearchResult(
-    val bestMove: Move?,
-    val lines: List<EngineLine>,
-)
+data class SearchResult(val bestMove: Move?, val lines: List<EngineLine>)
 
 /** Identity reported by the engine during the UCI handshake. */
 data class EngineInfo(val name: String, val author: String)

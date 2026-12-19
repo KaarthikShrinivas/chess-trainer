@@ -38,7 +38,10 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
     private val engineDelegate = lazy {
-        EngineFactory.create(appContext, StockfishInstaller(appContext, BuildConfig.STOCKFISH_NET, BuildConfig.STOCKFISH_NET_BYTES))
+        EngineFactory.create(
+            appContext,
+            StockfishInstaller(appContext, BuildConfig.STOCKFISH_NET, BuildConfig.STOCKFISH_NET_BYTES),
+        )
     }
     val engine: ChessEngine by engineDelegate
 
@@ -80,7 +83,9 @@ class AppContainer(context: Context) {
 
     /** chess.com public API client; requests run one at a time, as the API asks. */
     val chessComClient: ChessComClient by lazy {
-        ChessComClient(UrlConnectionFetcher(userAgent = "ChessTrainer/${BuildConfig.VERSION_NAME} (open-source Android app)"))
+        ChessComClient(
+            UrlConnectionFetcher(userAgent = "ChessTrainer/${BuildConfig.VERSION_NAME} (open-source Android app)"),
+        )
     }
 
     val importSettings: ImportSettings by lazy { ImportSettings(appContext) }

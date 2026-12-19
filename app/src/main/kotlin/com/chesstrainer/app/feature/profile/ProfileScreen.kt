@@ -52,13 +52,24 @@ fun ProfileScreen(
                 MenuRow(
                     Icons.Filled.Psychology,
                     "Personality and style",
-                    if (remaining == 0) "Your traits, openings and what to work on" else "Play or import $remaining more games to unlock",
+                    if (remaining ==
+                        0
+                    ) {
+                        "Your traits, openings and what to work on"
+                    } else {
+                        "Play or import $remaining more games to unlock"
+                    },
                     onClick = onOpenStyle,
                 )
             }
             SectionTitle("Recent games")
             AppCard {
-                MenuRow(Icons.Filled.Insights, "Saved games", "${profile.gamesCount} games with your side known", onClick = onOpenGames)
+                MenuRow(
+                    Icons.Filled.Insights,
+                    "Saved games",
+                    "${profile.gamesCount} games with your side known",
+                    onClick = onOpenGames,
+                )
             }
             Spacer(Modifier.height(Spacing.l))
         }

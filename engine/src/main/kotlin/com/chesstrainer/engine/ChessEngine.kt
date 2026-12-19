@@ -133,8 +133,7 @@ class UciChessEngine(
         return uci
     }
 
-    private fun searchTimeout(limit: SearchLimit): Long =
-        (limit.moveTimeMs ?: 0L) + SEARCH_TIMEOUT_MARGIN_MS
+    private fun searchTimeout(limit: SearchLimit): Long = (limit.moveTimeMs ?: 0L) + SEARCH_TIMEOUT_MARGIN_MS
 
     private companion object {
         const val SEARCH_TIMEOUT_MARGIN_MS = 30_000L

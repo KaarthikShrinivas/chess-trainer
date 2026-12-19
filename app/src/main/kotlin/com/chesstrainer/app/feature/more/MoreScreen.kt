@@ -58,26 +58,38 @@ data class MoreSettings(
 )
 
 @Composable
-fun MoreScreen(
-    settings: MoreSettings,
-    onOpenProfile: () -> Unit,
-    onOpenImport: () -> Unit,
-    onOpenAbout: () -> Unit,
-) {
+fun MoreScreen(settings: MoreSettings, onOpenProfile: () -> Unit, onOpenImport: () -> Unit, onOpenAbout: () -> Unit) {
     Column(Modifier.tabScreen().verticalScroll(rememberScrollState())) {
         ScreenTopBar("More")
         Column(Modifier.readableWidth()) {
             SectionTitle("Account")
             AppCard {
                 MenuRow(Icons.Filled.Person, "Profile", "Ratings, saved games and play style", onClick = onOpenProfile)
-                MenuRow(Icons.Filled.FileDownload, "Import games", "PGN file or chess.com username", onClick = onOpenImport)
+                MenuRow(
+                    Icons.Filled.FileDownload,
+                    "Import games",
+                    "PGN file or chess.com username",
+                    onClick = onOpenImport,
+                )
             }
             SectionTitle("Appearance")
             AppCard { AppearanceControls(settings) }
             SectionTitle("Feel")
             AppCard {
-                SwitchRow(Icons.AutoMirrored.Filled.VolumeUp, "Sounds", "Move, capture and check sounds", settings.soundsEnabled, settings.onSoundsChanged)
-                SwitchRow(Icons.Filled.Vibration, "Haptics", "A light tick on every move", settings.hapticsEnabled, settings.onHapticsChanged)
+                SwitchRow(
+                    Icons.AutoMirrored.Filled.VolumeUp,
+                    "Sounds",
+                    "Move, capture and check sounds",
+                    settings.soundsEnabled,
+                    settings.onSoundsChanged,
+                )
+                SwitchRow(
+                    Icons.Filled.Vibration,
+                    "Haptics",
+                    "A light tick on every move",
+                    settings.hapticsEnabled,
+                    settings.onHapticsChanged,
+                )
             }
             SectionTitle("App")
             AppCard {
@@ -105,7 +117,12 @@ private fun AppearanceControls(settings: MoreSettings) {
         Text("Board", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Spacing.s))
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
             BoardTheme.all.forEach { theme ->
-                BoardSwatch(theme, selected = theme == settings.boardTheme, onClick = { settings.onBoardTheme(theme) }, Modifier.weight(1f))
+                BoardSwatch(
+                    theme,
+                    selected = theme == settings.boardTheme,
+                    onClick = { settings.onBoardTheme(theme) },
+                    Modifier.weight(1f),
+                )
             }
         }
     }

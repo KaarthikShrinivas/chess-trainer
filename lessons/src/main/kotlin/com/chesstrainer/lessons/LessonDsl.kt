@@ -5,7 +5,12 @@ import com.chesstrainer.core.model.Move
 import com.chesstrainer.core.position.Position
 
 /** Compact builders for lesson content. Malformed content fails at start-up and in tests. */
-internal class LessonBuilder(private val id: String, private val level: LessonLevel, private val title: String, private val summary: String) {
+internal class LessonBuilder(
+    private val id: String,
+    private val level: LessonLevel,
+    private val title: String,
+    private val summary: String,
+) {
 
     private val steps = mutableListOf<LessonStep>()
 
@@ -28,7 +33,12 @@ internal class LessonBuilder(private val id: String, private val level: LessonLe
     fun build(): Lesson = Lesson(id, level, title, summary, steps.toList())
 }
 
-internal fun lesson(id: String, level: LessonLevel, title: String, summary: String, steps: LessonBuilder.() -> Unit): Lesson =
-    LessonBuilder(id, level, title, summary).apply(steps).build()
+internal fun lesson(
+    id: String,
+    level: LessonLevel,
+    title: String,
+    summary: String,
+    steps: LessonBuilder.() -> Unit,
+): Lesson = LessonBuilder(id, level, title, summary).apply(steps).build()
 
 private fun uci(text: String): Move = requireNotNull(Move.parseUci(text)) { "Bad UCI move: $text" }

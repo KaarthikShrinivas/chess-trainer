@@ -112,7 +112,11 @@ class PlayStyleViewModel(
             if (report == null) {
                 PlayStyleUiState.NotEnoughGames(games.size, PlayStyleAnalyzer.MIN_GAMES)
             } else {
-                PlayStyleUiState.Ready(report, unreviewed = games.count { it.sample.review == null }, batchError = batchError)
+                PlayStyleUiState.Ready(
+                    report,
+                    unreviewed = games.count { it.sample.review == null },
+                    batchError = batchError,
+                )
             }
         }
     }.getOrElse { PlayStyleUiState.Failed(it.userMessage) }

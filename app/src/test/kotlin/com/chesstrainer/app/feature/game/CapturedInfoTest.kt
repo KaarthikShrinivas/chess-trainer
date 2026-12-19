@@ -14,7 +14,10 @@ class CapturedInfoTest {
     fun showsOpponentPiecesAndLeadOnlyForSideAhead() {
         // White took a black knight; Black took nothing.
         val balance = MaterialBalance.of(Fen.parse("r1bqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"))
-        assertEquals(CapturedInfo(listOf(Piece(Color.BLACK, PieceType.KNIGHT)), 3), CapturedInfo.of(balance, Color.WHITE))
+        assertEquals(
+            CapturedInfo(listOf(Piece(Color.BLACK, PieceType.KNIGHT)), 3),
+            CapturedInfo.of(balance, Color.WHITE),
+        )
         assertEquals(CapturedInfo(emptyList(), 0), CapturedInfo.of(balance, Color.BLACK))
     }
 }

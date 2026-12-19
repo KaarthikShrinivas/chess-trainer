@@ -4,11 +4,7 @@ package com.chesstrainer.core.model
  * A move as from/to squares plus an optional promotion piece.
  * Castling is encoded as the king moving two files, as in UCI.
  */
-data class Move(
-    val from: Square,
-    val to: Square,
-    val promotion: PieceType? = null,
-) {
+data class Move(val from: Square, val to: Square, val promotion: PieceType? = null) {
     init {
         require(from != to) { "Move must change square: $from" }
         require(promotion == null || promotion in PieceType.PROMOTION_TYPES) {

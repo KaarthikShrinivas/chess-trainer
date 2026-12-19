@@ -53,14 +53,17 @@ data class StyleMetrics(
                 pawnStormsPerGame = facts.sumOf { it.pawnStorms }.toDouble() / facts.size,
                 quickLossShare = share(losses) { (it.plies + 1) / 2 <= QUICK_LOSS_MOVES },
                 blundersPerGame = perGame(reviewed) { it.count(MoveClass.BLUNDER) },
-                greatMovesPerGame = perGame(reviewed) { it.count(MoveClass.GREAT) + it.count(MoveClass.BRILLIANT) } ?: 0.0,
+                greatMovesPerGame =
+                perGame(reviewed) { it.count(MoveClass.GREAT) + it.count(MoveClass.BRILLIANT) } ?: 0.0,
                 phaseAccuracy = phaseAccuracy(reviewed),
                 errorsByPhase = reviewed.flatMap { it.errorPhases }.groupingBy { it }.eachCount(),
                 endgameGames = endgames.size,
                 endgameScore = endgames.takeIf { it.isNotEmpty() }?.map { score(it.outcome) }?.average(),
                 openingsAsWhite = openings(facts.filter { it.color == Color.WHITE }),
                 openingsAsBlack = openings(facts.filter { it.color == Color.BLACK }),
-                favouriteFirstMove = facts.mapNotNull { it.firstMove }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key,
+                favouriteFirstMove = facts.mapNotNull { it.firstMove }.groupingBy { it }.eachCount().maxByOrNull {
+                    it.value
+                }?.key,
             )
         }
 
@@ -78,13 +81,18 @@ data class StyleMetrics(
                 if (moves.size < TraitScoring.MIN_PHASE_MOVES) null else phase to moves.average()
             }.toMap()
 
-        private fun openings(facts: List<GameFacts>): List<OpeningStat> =
-            facts.filter { it.outcome != null }
-                .mapNotNull { fact -> fact.openingFamily?.let { it to fact } }
-                .groupBy({ it.first }, { it.second })
-                .map { (name, games) -> OpeningStat(name, games.size, (games.map { score(it.outcome) }.average() * 100).toInt()) }
-                .sortedByDescending { it.games }
-                .take(TOP_OPENINGS)
+        private fun openings(facts: List<GameFacts>): List<OpeningStat> = facts.filter { it.outcome != null }
+            .mapNotNull { fact -> fact.openingFamily?.let { it to fact } }
+            .groupBy({ it.first }, { it.second })
+            .map { (name, games) ->
+                OpeningStat(
+                    name,
+                    games.size,
+                    (games.map { score(it.outcome) }.average() * 100).toInt(),
+                )
+            }
+            .sortedByDescending { it.games }
+            .take(TOP_OPENINGS)
 
         private fun score(outcome: Outcome?): Double = when (outcome) {
             Outcome.WIN -> 1.0

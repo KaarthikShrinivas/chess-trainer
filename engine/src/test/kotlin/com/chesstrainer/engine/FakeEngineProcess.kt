@@ -8,6 +8,7 @@ class FakeEngineProcess(private val responder: (String) -> List<String>) : Engin
 
     val sent = mutableListOf<String>()
     private val output = LinkedBlockingQueue<String>()
+
     @Volatile private var closed = false
 
     @Synchronized

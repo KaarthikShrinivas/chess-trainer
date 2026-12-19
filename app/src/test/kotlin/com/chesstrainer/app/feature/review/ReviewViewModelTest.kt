@@ -45,7 +45,9 @@ class ReviewViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val store = GameStore(Files.createTempDirectory("games").toFile())
     private val engine = CountingEngine()
-    private val book = OpeningBook.parse(sequenceOf("eco\tname\tpgn", "B00\tKing's Pawn\t1. e4", "C20\tKing's Pawn Game\t1. e4 e5"))
+    private val book = OpeningBook.parse(
+        sequenceOf("eco\tname\tpgn", "B00\tKing's Pawn\t1. e4", "C20\tKing's Pawn Game\t1. e4 e5"),
+    )
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
