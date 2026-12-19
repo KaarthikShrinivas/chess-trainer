@@ -17,7 +17,11 @@ class OpeningBook private constructor(private val byPosition: Map<String, Openin
     fun lookup(position: Position): Opening? = byPosition[keyOf(position)]
 
     companion object {
-        private const val RESOURCE = "openings.tsv"
+        /**
+         * Absolute path: a path relative to this class would break in release builds, where R8
+         * moves and renames classes but leaves resource files where they are.
+         */
+        private const val RESOURCE = "/com/chesstrainer/review/openings.tsv"
 
         /** Loads the bundled data set. Takes a moment: call it off the main thread, once. */
         fun loadBundled(): OpeningBook {
