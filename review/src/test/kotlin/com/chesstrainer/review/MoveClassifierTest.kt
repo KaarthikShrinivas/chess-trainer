@@ -13,7 +13,8 @@ class MoveClassifierTest {
         book: Boolean = false,
         sacrifice: Boolean = false,
         opponentErred: Boolean = false,
-    ) = MoveFacts(before, after, best, gap, book, sacrifice, opponentErred)
+        recapture: Boolean = false,
+    ) = MoveFacts(before, after, best, gap, book, sacrifice, opponentErred, recapture)
 
     private fun classOf(facts: MoveFacts) = MoveClassifier.classify(facts)
 
@@ -24,6 +25,12 @@ class MoveClassifierTest {
         assertEquals(MoveClass.EXCELLENT, classOf(facts(after = 0.49)))
         assertEquals(MoveClass.GREAT, classOf(facts(best = true, gap = 0.3)))
         assertEquals(MoveClass.BRILLIANT, classOf(facts(best = true, sacrifice = true, after = 0.55, before = 0.55)))
+    }
+
+    @Test
+    fun obviousOrHopelessOnlyMovesAreNotGreat() {
+        assertEquals(MoveClass.BEST, classOf(facts(best = true, gap = 0.3, recapture = true)))
+        assertEquals(MoveClass.BEST, classOf(facts(before = 0.2, after = 0.2, best = true, gap = 0.15)))
     }
 
     @Test

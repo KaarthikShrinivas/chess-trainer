@@ -8,7 +8,10 @@ import com.chesstrainer.engine.EngineScore
  * classes and accuracy are rebuilt on load, so rule tweaks apply to old reviews too.
  */
 object ReviewCodec {
-    private const val HEADER = "chess-trainer-review v1"
+    private const val HEADER = "chess-trainer-review v2"
+
+    /** Older reviews: same lines without the second-best move. Still read, so nothing is re-analysed. */
+    private const val HEADER_V1 = "chess-trainer-review v1"
     private const val NONE = "-"
 
     fun encode(evals: List<PositionEval>): String = buildString {
@@ -16,26 +19,41 @@ object ReviewCodec {
         evals.forEach { eval ->
             append(encodeScore(eval.score)).append('\t')
             append(eval.best?.toUci() ?: NONE).append('\t')
-            appendLine(eval.secondScore?.let(::encodeScore) ?: NONE)
+            append(eval.secondScore?.let(::encodeScore) ?: NONE).append('\t')
+            appendLine(eval.secondBest?.toUci() ?: NONE)
         }
     }
 
     /** Parses [text]; null when it is not a valid review or does not have [expectedPositions] lines. */
     fun decode(text: String, expectedPositions: Int): List<PositionEval>? {
         val lines = text.lines().filter { it.isNotBlank() }
-        if (lines.firstOrNull() != HEADER) return null
-        val evals = lines.drop(1).map { decodeLine(it) ?: return null }
+        val columns = when (lines.firstOrNull()) {
+            HEADER -> V2_COLUMNS
+            HEADER_V1 -> V1_COLUMNS
+            else -> return null
+        }
+        val evals = lines.drop(1).map { decodeLine(it, columns) ?: return null }
         return evals.takeIf { it.size == expectedPositions }
     }
 
-    private fun decodeLine(line: String): PositionEval? {
+    private const val V1_COLUMNS = 3
+    private const val V2_COLUMNS = 4
+
+    private fun decodeLine(line: String, columns: Int): PositionEval? {
         val parts = line.split('\t')
-        if (parts.size != 3) return null
+        if (parts.size != columns) return null
         val score = decodeScore(parts[0]) ?: return null
-        val best = if (parts[1] == NONE) null else Move.parseUci(parts[1]) ?: return null
+        val best = decodeMove(parts[1]) ?: return null
         val second = if (parts[2] == NONE) null else decodeScore(parts[2]) ?: return null
-        return PositionEval(score, best, second)
+        val secondBest = if (columns == V2_COLUMNS) decodeMove(parts[3]) ?: return null else Decoded(null)
+        return PositionEval(score, best.move, second, secondBest.move)
     }
+
+    /** Wraps a decoded optional move, so "no move" and "unreadable" can be told apart. */
+    private class Decoded(val move: Move?)
+
+    private fun decodeMove(text: String): Decoded? =
+        if (text == NONE) Decoded(null) else Move.parseUci(text)?.let(::Decoded)
 
     private fun encodeScore(score: EngineScore): String = when (score) {
         is EngineScore.Centipawns -> "cp:${score.value}"

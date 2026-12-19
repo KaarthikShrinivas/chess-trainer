@@ -17,6 +17,8 @@ data class MoveReview(
     val winAfter: Double,
     val bestMove: Move?,
     val bestSan: String?,
+    /** How much this move counts in the game accuracy: more in sharp positions (see [WinChance.volatilityWeights]). */
+    val weight: Double = 1.0,
 )
 
 /**
@@ -29,7 +31,10 @@ data class GameReview(
     val opening: Opening?,
     val startSide: Color = Color.WHITE,
 ) {
-    fun accuracy(color: Color): Double? = WinChance.gameAccuracy(moves.filter { it.color == color }.map { it.accuracy })
+    fun accuracy(color: Color): Double? {
+        val own = moves.filter { it.color == color }
+        return WinChance.gameAccuracy(own.map { it.accuracy }, own.map { it.weight })
+    }
 
     fun count(color: Color, moveClass: MoveClass): Int = moves.count { it.color == color && it.moveClass == moveClass }
 
@@ -57,16 +62,17 @@ object ReviewBuilder {
         var stillInBook = book != null
         var opening: Opening? = null
 
+        val weights = WinChance.volatilityWeights((0..game.ply).map { whiteWin(evals[it], game.positionAt(it).sideToMove) })
+
         game.moves.forEachIndexed { index, move ->
             val before = game.positionAt(index)
-            val after = game.positionAt(index + 1)
-            val bookOpening = if (stillInBook) book?.lookup(after) else null
+            val bookOpening = if (stillInBook) book?.lookup(game.positionAt(index + 1)) else null
             stillInBook = bookOpening != null
             if (bookOpening != null) opening = bookOpening
 
             val evalBefore = evals[index]
             val winBefore = evalBefore.winChance
-            val winAfter = 1 - evals[index + 1].winChance
+            val winAfter = playedMoveWin(move, evalBefore, evals[index + 1])
             val facts = MoveFacts(
                 winBefore = winBefore,
                 winAfter = winAfter,
@@ -75,6 +81,7 @@ object ReviewBuilder {
                 isBook = bookOpening != null,
                 isSacrifice = Sacrifice.isSacrifice(before, move),
                 opponentJustErred = reviews.lastOrNull()?.moveClass in PUNISHABLE,
+                isRecapture = isRecapture(game, index),
             )
             val best = evalBefore.best?.takeIf { before.isLegal(it) }
             reviews += MoveReview(
@@ -88,10 +95,43 @@ object ReviewBuilder {
                 winAfter = winAfter,
                 bestMove = best,
                 bestSan = best?.let { San.write(before, it) },
+                weight = weights[index],
             )
         }
         return GameReview(evals, reviews, opening, startSide = game.positionAt(0).sideToMove)
     }
 
     private val PUNISHABLE = setOf(MoveClass.MISTAKE, MoveClass.BLUNDER)
+
+    /**
+     * The mover's winning chance after [move], scored as consistently as possible. Each position
+     * is searched on its own, and a short search can rate the position after the best move a bit
+     * lower than the search before it did. Without care, playing the engine's own best move could
+     * be called an inaccuracy. So:
+     * - the best move keeps the evaluation it had in the search where it was found best;
+     * - the second-best move uses its score from that same search;
+     * - any other move can't be better than the second-best one, so it is capped at that score.
+     */
+    internal fun playedMoveWin(move: Move, before: PositionEval, after: PositionEval): Double {
+        val fromNextPosition = 1 - after.winChance
+        val secondWin = before.secondScore?.let(WinChance::of)
+        return when {
+            move == before.best -> maxOf(before.winChance, fromNextPosition)
+            move == before.secondBest && secondWin != null -> secondWin
+            secondWin != null -> minOf(fromNextPosition, secondWin)
+            else -> fromNextPosition
+        }
+    }
+
+    /** True when the move at [index] captures on the square the opponent's previous move captured on. */
+    private fun isRecapture(game: Game, index: Int): Boolean {
+        if (index == 0) return false
+        val previous = game.moves[index - 1]
+        val beforePrevious = game.positionAt(index - 1)
+        val move = game.moves[index]
+        return beforePrevious.isCapture(previous) && move.to == previous.to && game.positionAt(index).isCapture(move)
+    }
+
+    private fun whiteWin(eval: PositionEval, sideToMove: Color): Double =
+        if (sideToMove == Color.WHITE) eval.winChance else 1 - eval.winChance
 }

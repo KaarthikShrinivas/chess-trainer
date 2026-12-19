@@ -11,6 +11,8 @@ data class MoveFacts(
     val isSacrifice: Boolean,
     /** The opponent's previous move was a mistake or blunder, so there was something to punish. */
     val opponentJustErred: Boolean,
+    /** Takes back on the square where the opponent just captured: obvious, so never "Great". */
+    val isRecapture: Boolean = false,
 ) {
     /** Winning chance given away by this move; never negative. */
     val loss: Double get() = (winBefore - winAfter).coerceAtLeast(0.0)
@@ -30,9 +32,10 @@ object MoveClassifier {
     private const val BRILLIANT_MAX_WIN_BEFORE = 0.97
     private const val BRILLIANT_MIN_WIN_AFTER = 0.50
 
-    /** Great: the only good move; every other move was much worse. */
+    /** Great: the only good move; every other move was much worse, and the game was still alive. */
     private const val GREAT_MIN_GAP = 0.15
     private const val GREAT_MAX_WIN_BEFORE = 0.95
+    private const val GREAT_MIN_WIN_AFTER = 0.30
 
     /** Miss: did not punish the opponent's error, without falling into a lost position. */
     private const val MISS_MIN_WIN_AFTER = 0.30
@@ -52,9 +55,13 @@ object MoveClassifier {
     private fun bestKind(facts: MoveFacts): MoveClass = with(facts) {
         when {
             isSacrifice && winBefore < BRILLIANT_MAX_WIN_BEFORE && winAfter >= BRILLIANT_MIN_WIN_AFTER -> MoveClass.BRILLIANT
-            isBestMove && secondBestGap >= GREAT_MIN_GAP && winBefore < GREAT_MAX_WIN_BEFORE -> MoveClass.GREAT
+            isGreat() -> MoveClass.GREAT
             isBestMove -> MoveClass.BEST
             else -> MoveClass.EXCELLENT
         }
     }
+
+    private fun MoveFacts.isGreat(): Boolean =
+        isBestMove && !isRecapture && secondBestGap >= GREAT_MIN_GAP &&
+            winBefore < GREAT_MAX_WIN_BEFORE && winAfter >= GREAT_MIN_WIN_AFTER
 }
