@@ -12,7 +12,8 @@ object San {
     private const val QUEEN_SIDE_CASTLE = "O-O-O"
     private const val EN_PASSANT_SUFFIX = "e.p."
     private val PROMOTION_SUFFIX = Regex("=?([QRBNqrbn])$")
-    private val PIECE_LETTERS = "KQRBN"
+    private const val PIECE_LETTERS = "KQRBN"
+    private val SEPARATORS = Regex("[x:-]")
 
     // ---- Writing -------------------------------------------------------------------------------
 
@@ -83,28 +84,49 @@ object San {
     }
 
     private fun parseRegularMove(position: Position, text: String): Move? {
-        val pieceType = if (text[0] in PIECE_LETTERS) PieceType.fromSymbol(text[0]) else PieceType.PAWN
-        var body = if (pieceType == PieceType.PAWN) text else text.substring(1)
+        val parts = SanParts.parse(text) ?: return null
+        return position.legalMoves().singleOrNull { move -> parts.matches(position, move) }
+    }
 
-        val promotion = parsePromotion(body, pieceType)
-        if (promotion != null) body = body.replace(PROMOTION_SUFFIX, "")
+    /** A regular (non-castling) SAN move split into its piece, target, promotion and disambiguation hints. */
+    private class SanParts(
+        val pieceType: PieceType,
+        val target: Square,
+        val promotion: PieceType?,
+        val hintFile: Int?,
+        val hintRank: Int?,
+    ) {
+        fun matches(position: Position, move: Move): Boolean = move.to == target &&
+            position.pieceAt(move.from)?.type == pieceType &&
+            move.promotion == promotion &&
+            (hintFile == null || move.from.file == hintFile) &&
+            (hintRank == null || move.from.rank == hintRank)
 
-        body = body.replace("x", "").replace("-", "").replace(":", "")
-        if (body.length < 2) return null
-        val target = Square.parse(body.takeLast(2)) ?: return null
-        val hint = body.dropLast(2)
-        val hintFile = hint.firstOrNull { it in 'a'..'h' }?.let { it - 'a' }
-        val hintRank = hint.firstOrNull { it in '1'..'8' }?.let { it - '1' }
-        if (hint.any { it !in 'a'..'h' && it !in '1'..'8' }) return null
+        companion object {
+            fun parse(text: String): SanParts? {
+                val letter = text[0]
+                val pieceType = if (letter in PIECE_LETTERS) PieceType.fromSymbol(letter) else PieceType.PAWN
+                if (pieceType == null) return null
+                val withPromotion = if (pieceType == PieceType.PAWN) text else text.substring(1)
+                val promotion = parsePromotion(withPromotion, pieceType)
+                val unpromoted = if (promotion == null) withPromotion else withPromotion.replace(PROMOTION_SUFFIX, "")
+                val body = unpromoted.replace(SEPARATORS, "")
+                val target = body.takeLast(2).takeIf { body.length >= 2 }?.let(Square::parse)
+                val hint = body.dropLast(2)
+                if (target == null || hint.any { !it.isFileLetter() && !it.isRankDigit() }) return null
+                return SanParts(
+                    pieceType = pieceType,
+                    target = target,
+                    promotion = promotion,
+                    hintFile = hint.firstOrNull { it.isFileLetter() }?.let { it - 'a' },
+                    hintRank = hint.firstOrNull { it.isRankDigit() }?.let { it - '1' },
+                )
+            }
 
-        val candidates = position.legalMoves().filter { move ->
-            move.to == target &&
-                position.pieceAt(move.from)?.type == pieceType &&
-                move.promotion == promotion &&
-                (hintFile == null || move.from.file == hintFile) &&
-                (hintRank == null || move.from.rank == hintRank)
+            private fun Char.isFileLetter() = this in 'a'..'h'
+
+            private fun Char.isRankDigit() = this in '1'..'8'
         }
-        return candidates.singleOrNull()
     }
 
     private fun parsePromotion(body: String, pieceType: PieceType?): PieceType? {

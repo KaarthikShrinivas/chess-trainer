@@ -32,12 +32,17 @@ data class MaterialBalance(
             PieceType.QUEEN to 1,
         )
 
+        private const val PAWN_POINTS = 1
+        private const val MINOR_POINTS = 3
+        private const val ROOK_POINTS = 5
+        private const val QUEEN_POINTS = 9
+
         /** Usual point values; the king has none. */
         fun value(type: PieceType): Int = when (type) {
-            PieceType.PAWN -> 1
-            PieceType.KNIGHT, PieceType.BISHOP -> 3
-            PieceType.ROOK -> 5
-            PieceType.QUEEN -> 9
+            PieceType.PAWN -> PAWN_POINTS
+            PieceType.KNIGHT, PieceType.BISHOP -> MINOR_POINTS
+            PieceType.ROOK -> ROOK_POINTS
+            PieceType.QUEEN -> QUEEN_POINTS
             PieceType.KING -> 0
         }
 

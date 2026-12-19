@@ -5,6 +5,7 @@ import com.chesstrainer.core.game.GameResult
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.core.model.Move
 import com.chesstrainer.core.model.PieceType
+import com.chesstrainer.core.model.Square
 import com.chesstrainer.core.position.Position
 import com.chesstrainer.review.GameReview
 import com.chesstrainer.review.MoveClass
@@ -50,6 +51,10 @@ object GameFactsExtractor {
 
     private const val EARLY_QUEEN_PLIES = 10
     private const val STORM_FILE_REACH = 2
+
+    /** A pawn reaching this rank (0-based, own side's view: the 5th rank) counts as a storm. */
+    private const val STORM_MIN_RANK = 4
+    private const val KING_FILE = 4
     private const val OPENING_SEARCH_PLIES = 24
     private val SERIOUS_ERRORS = setOf(MoveClass.MISTAKE, MoveClass.BLUNDER, MoveClass.MISS)
 
@@ -102,8 +107,8 @@ object GameFactsExtractor {
     private fun isPawnStorm(before: Position, move: Move, me: Color): Boolean {
         if (before.pieceAt(move.from)?.type != PieceType.PAWN) return false
         val enemyKing = before.kingSquare(me.opposite) ?: return false
-        val relativeRank = if (me == Color.WHITE) move.to.rank else 7 - move.to.rank
-        return relativeRank >= 4 && abs(move.to.file - enemyKing.file) <= STORM_FILE_REACH
+        val relativeRank = if (me == Color.WHITE) move.to.rank else Square.LAST_RANK - move.to.rank
+        return relativeRank >= STORM_MIN_RANK && abs(move.to.file - enemyKing.file) <= STORM_FILE_REACH
     }
 
     /** Kings castled on different wings, the classic race-to-attack setup. */
@@ -115,7 +120,7 @@ object GameFactsExtractor {
         }
         val white = castleFiles[Color.WHITE] ?: return false
         val black = castleFiles[Color.BLACK] ?: return false
-        return (white > 4) != (black > 4)
+        return (white > KING_FILE) != (black > KING_FILE)
     }
 
     /** Family of the deepest named opening position, e.g. "Sicilian Defense" from "Sicilian Defense: Najdorf". */

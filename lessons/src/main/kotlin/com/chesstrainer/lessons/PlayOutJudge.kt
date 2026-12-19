@@ -18,6 +18,7 @@ object PlayOutJudge {
 
     /** Below this advantage (centipawns, user's view) a winning goal counts as thrown away. */
     internal const val WIN_KEPT_CP = 300
+    private const val WIN_SLIPPED = "The win slipped away. Try again."
 
     /** Below minus this advantage a hold goal counts as lost. */
     internal const val HOLD_LOST_CP = 300
@@ -31,43 +32,44 @@ object PlayOutJudge {
         val advantage = userScore?.centipawns
         val movesUsed = userMoves(game, userColor)
         return when (goal) {
-            is PlayGoal.Checkmate -> when {
-                advantage != null && advantage < WIN_KEPT_CP -> PlayOutVerdict.Failed(
-                    "The win slipped away. Try again.",
-                )
+            is PlayGoal.Checkmate -> checkmateVerdict(goal, advantage, movesUsed)
 
-                movesUsed >= goal.maxUserMoves -> PlayOutVerdict.Failed(
-                    "Out of moves: mate in ${goal.maxUserMoves} or fewer.",
-                )
+            is PlayGoal.Promote -> promoteVerdict(
+                goal,
+                advantage,
+                movesUsed,
+                promoted = game.moves.last().promotion != null,
+            )
 
-                else -> PlayOutVerdict.Ongoing
-            }
-
-            is PlayGoal.Promote -> when {
-                advantage != null && advantage < WIN_KEPT_CP -> PlayOutVerdict.Failed(
-                    "The win slipped away. Try again.",
-                )
-
-                game.moves.last().promotion != null -> PlayOutVerdict.Passed("Promoted, and the win is safe.")
-
-                movesUsed >= goal.maxUserMoves -> PlayOutVerdict.Failed(
-                    "Out of moves: promote within ${goal.maxUserMoves}.",
-                )
-
-                else -> PlayOutVerdict.Ongoing
-            }
-
-            is PlayGoal.Hold -> when {
-                advantage != null && advantage < -HOLD_LOST_CP -> PlayOutVerdict.Failed("That move loses. Try again.")
-
-                movesUsed >= goal.maxUserMoves -> PlayOutVerdict.Passed(
-                    "Held for ${goal.maxUserMoves} moves. Well defended.",
-                )
-
-                else -> PlayOutVerdict.Ongoing
-            }
+            is PlayGoal.Hold -> holdVerdict(goal, advantage, movesUsed)
         }
     }
+
+    private fun checkmateVerdict(goal: PlayGoal.Checkmate, advantage: Int?, movesUsed: Int): PlayOutVerdict = when {
+        winSlipped(advantage) -> PlayOutVerdict.Failed(WIN_SLIPPED)
+        movesUsed >= goal.maxUserMoves -> PlayOutVerdict.Failed("Out of moves: mate in ${goal.maxUserMoves} or fewer.")
+        else -> PlayOutVerdict.Ongoing
+    }
+
+    private fun promoteVerdict(
+        goal: PlayGoal.Promote,
+        advantage: Int?,
+        movesUsed: Int,
+        promoted: Boolean,
+    ): PlayOutVerdict = when {
+        winSlipped(advantage) -> PlayOutVerdict.Failed(WIN_SLIPPED)
+        promoted -> PlayOutVerdict.Passed("Promoted, and the win is safe.")
+        movesUsed >= goal.maxUserMoves -> PlayOutVerdict.Failed("Out of moves: promote within ${goal.maxUserMoves}.")
+        else -> PlayOutVerdict.Ongoing
+    }
+
+    private fun holdVerdict(goal: PlayGoal.Hold, advantage: Int?, movesUsed: Int): PlayOutVerdict = when {
+        advantage != null && advantage < -HOLD_LOST_CP -> PlayOutVerdict.Failed("That move loses. Try again.")
+        movesUsed >= goal.maxUserMoves -> PlayOutVerdict.Passed("Held for ${goal.maxUserMoves} moves. Well defended.")
+        else -> PlayOutVerdict.Ongoing
+    }
+
+    private fun winSlipped(advantage: Int?): Boolean = advantage != null && advantage < WIN_KEPT_CP
 
     /** After the opponent's move: only the end of the game can decide anything. */
     fun afterOpponentMove(goal: PlayGoal, game: Game, userColor: Color): PlayOutVerdict =

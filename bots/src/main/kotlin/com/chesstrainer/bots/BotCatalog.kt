@@ -11,29 +11,53 @@ package com.chesstrainer.bots
  */
 object BotCatalog {
 
+    // BotProfile(id, name, rating, style, tagline, BotStrength(depth, candidates, temperatureCp, randomMoveChance))
     val all: List<BotProfile> = listOf(
-        bot("sprout", "Sprout", 250, BotStyle.BALANCED, "Just learned how the pieces move", depth = 1, candidates = 8, temperature = 300.0, random = 0.35),
-        bot("benny", "Benny", 600, BotStyle.ATTACKER, "Charges forward, worries later", depth = 2, candidates = 6, temperature = 200.0, random = 0.20),
-        bot("mira", "Mira", 900, BotStyle.POSITIONAL, "Careful, but misses tactics", depth = 3, candidates = 5, temperature = 180.0, random = 0.17),
-        bot("dax", "Dax", 1200, BotStyle.ATTACKER, "Club player who loves a sacrifice", depth = 4, candidates = 5, temperature = 120.0, random = 0.10),
-        bot("lena", "Lena", 1500, BotStyle.POSITIONAL, "Squeezes small advantages", depth = 6, candidates = 4, temperature = 65.0, random = 0.045),
-        bot("victor", "Victor", 1800, BotStyle.BALANCED, "Strong all-rounder", depth = 6, candidates = 4, temperature = 45.0, random = 0.03),
-        bot("raven", "Raven", 2100, BotStyle.ATTACKER, "Sharp tactician", depth = 7, candidates = 4, temperature = 50.0, random = 0.03),
-        bot("sage", "Sage", 2400, BotStyle.POSITIONAL, "Master-level strategist", depth = 8, candidates = 4, temperature = 35.0, random = 0.015),
-        bot("titan", "Titan", 3200, BotStyle.BALANCED, "Full engine strength", depth = 18, candidates = 1, temperature = 1.0, random = 0.0),
+        BotProfile(
+            "sprout",
+            "Sprout",
+            250,
+            BotStyle.BALANCED,
+            "Just learned how the pieces move",
+            BotStrength(1, 8, 300.0, 0.35),
+        ),
+        BotProfile(
+            "benny",
+            "Benny",
+            600,
+            BotStyle.ATTACKER,
+            "Charges forward, worries later",
+            BotStrength(2, 6, 200.0, 0.20),
+        ),
+        BotProfile(
+            "mira",
+            "Mira",
+            900,
+            BotStyle.POSITIONAL,
+            "Careful, but misses tactics",
+            BotStrength(3, 5, 180.0, 0.17),
+        ),
+        BotProfile(
+            "dax",
+            "Dax",
+            1200,
+            BotStyle.ATTACKER,
+            "Club player who loves a sacrifice",
+            BotStrength(4, 5, 120.0, 0.10),
+        ),
+        BotProfile(
+            "lena",
+            "Lena",
+            1500,
+            BotStyle.POSITIONAL,
+            "Squeezes small advantages",
+            BotStrength(6, 4, 65.0, 0.045),
+        ),
+        BotProfile("victor", "Victor", 1800, BotStyle.BALANCED, "Strong all-rounder", BotStrength(6, 4, 45.0, 0.03)),
+        BotProfile("raven", "Raven", 2100, BotStyle.ATTACKER, "Sharp tactician", BotStrength(7, 4, 50.0, 0.03)),
+        BotProfile("sage", "Sage", 2400, BotStyle.POSITIONAL, "Master-level strategist", BotStrength(8, 4, 35.0, 0.015)),
+        BotProfile("titan", "Titan", 3200, BotStyle.BALANCED, "Full engine strength", BotStrength(18, 1, 1.0, 0.0)),
     )
 
     fun byId(id: String): BotProfile? = all.firstOrNull { it.id == id }
-
-    private fun bot(
-        id: String,
-        name: String,
-        rating: Int,
-        style: BotStyle,
-        tagline: String,
-        depth: Int,
-        candidates: Int,
-        temperature: Double,
-        random: Double,
-    ) = BotProfile(id, name, rating, style, tagline, BotStrength(depth, candidates, temperature, random))
 }

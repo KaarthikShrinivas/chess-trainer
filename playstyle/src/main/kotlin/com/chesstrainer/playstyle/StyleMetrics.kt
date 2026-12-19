@@ -34,6 +34,8 @@ data class StyleMetrics(
     companion object {
         const val QUICK_LOSS_MOVES = 25
         private const val TOP_OPENINGS = 3
+        private const val PERCENT = 100
+        private const val DRAW_SCORE = 0.5
 
         fun of(facts: List<GameFacts>): StyleMetrics {
             require(facts.isNotEmpty()) { "Need at least one game" }
@@ -88,7 +90,7 @@ data class StyleMetrics(
                 OpeningStat(
                     name,
                     games.size,
-                    (games.map { score(it.outcome) }.average() * 100).toInt(),
+                    (games.map { score(it.outcome) }.average() * PERCENT).toInt(),
                 )
             }
             .sortedByDescending { it.games }
@@ -96,7 +98,7 @@ data class StyleMetrics(
 
         private fun score(outcome: Outcome?): Double = when (outcome) {
             Outcome.WIN -> 1.0
-            Outcome.DRAW -> 0.5
+            Outcome.DRAW -> DRAW_SCORE
             Outcome.LOSS, null -> 0.0
         }
     }

@@ -45,8 +45,8 @@ class NativeEngineProcess(executable: File, workingDirectory: File? = null) : En
 
     override fun readLine(): String? = try {
         reader.readLine()
-    } catch (e: IOException) {
-        null
+    } catch (ignored: IOException) {
+        null // The engine's output closed (it exited or was stopped): same as end of stream.
     }
 
     override fun close() {

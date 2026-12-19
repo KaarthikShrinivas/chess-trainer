@@ -12,11 +12,11 @@ value class Square(val index: Int) {
 
     /** File 0..7 (a..h). */
     val file: Int
-        get() = index % 8
+        get() = index % SIDE
 
     /** Rank 0..7 (1..8). */
     val rank: Int
-        get() = index / 8
+        get() = index / SIDE
 
     /** Algebraic name, e.g. "e4". */
     val name: String
@@ -30,19 +30,25 @@ value class Square(val index: Int) {
     fun offset(fileDelta: Int, rankDelta: Int): Square? {
         val newFile = file + fileDelta
         val newRank = rank + rankDelta
-        return if (isOnBoard(newFile, newRank)) Square(newRank * 8 + newFile) else null
+        return if (isOnBoard(newFile, newRank)) Square(newRank * SIDE + newFile) else null
     }
 
     override fun toString(): String = name
 
     companion object {
-        const val BOARD_SIZE = 64
+        /** Files per rank and ranks per file. */
+        const val SIDE = 8
+        const val BOARD_SIZE = SIDE * SIDE
+
+        /** Rank index of the first and last rank (rank 1 and rank 8). */
+        const val FIRST_RANK = 0
+        const val LAST_RANK = SIDE - 1
 
         val ALL: List<Square> = (0 until BOARD_SIZE).map(::Square)
 
         fun of(file: Int, rank: Int): Square {
             require(isOnBoard(file, rank)) { "File/rank out of range: $file/$rank" }
-            return Square(rank * 8 + file)
+            return Square(rank * SIDE + file)
         }
 
         /** Parses an algebraic name like "e4"; null when invalid. */
@@ -50,9 +56,9 @@ value class Square(val index: Int) {
             if (name.length != 2) return null
             val file = name[0] - 'a'
             val rank = name[1] - '1'
-            return if (isOnBoard(file, rank)) Square(rank * 8 + file) else null
+            return if (isOnBoard(file, rank)) Square(rank * SIDE + file) else null
         }
 
-        private fun isOnBoard(file: Int, rank: Int): Boolean = file in 0..7 && rank in 0..7
+        private fun isOnBoard(file: Int, rank: Int): Boolean = file in 0 until SIDE && rank in 0 until SIDE
     }
 }

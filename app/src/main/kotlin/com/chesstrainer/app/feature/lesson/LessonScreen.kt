@@ -48,6 +48,7 @@ import com.chesstrainer.ui.board.ChessBoard
 /** Margin around the board. */
 private val BOARD_GAP = 4.dp
 private val STEP_DOT = 8.dp
+private val CURRENT_STEP_DOT = STEP_DOT * 1.5f
 private const val ARROW_ALPHA = 0.8f
 private const val PENDING_DOT_ALPHA = 0.3f
 
@@ -136,7 +137,7 @@ private fun StepDots(current: Int, total: Int) {
     ) {
         repeat(total) { index ->
             val dotColor = if (index <= current) color else color.copy(alpha = PENDING_DOT_ALPHA)
-            Box(Modifier.size(if (index == current) STEP_DOT * 1.5f else STEP_DOT).background(dotColor, CircleShape))
+            Box(Modifier.size(if (index == current) CURRENT_STEP_DOT else STEP_DOT).background(dotColor, CircleShape))
         }
         Text(
             "Step ${current + 1} of $total",

@@ -54,15 +54,22 @@ fun MoveMarkIcon(symbol: String, color: Color, modifier: Modifier = Modifier, si
     }
 }
 
+// Symbol sizes as fractions of the mark's radius.
+private const val STAR_SIZE = 0.62f
+private const val PLUS_SIZE = 0.48f
+private const val CROSS_SIZE = 0.38f
+private const val BOOK_BAR_WIDTH = 0.16f
+private const val STAR_POINTS = 5
+
 /** Draws the mark: circle plus centred symbol. */
 fun DrawScope.drawMoveMark(center: Offset, radius: Float, symbol: String, color: Color, ink: Color = Color.White) {
     drawCircle(color, radius, center)
     when (symbol) {
-        SYMBOL_STAR -> drawStar(center, radius * 0.62f, ink)
+        SYMBOL_STAR -> drawStar(center, radius * STAR_SIZE, ink)
         SYMBOL_TICK -> drawTick(center, radius, ink)
         SYMBOL_BOOK -> drawBookBars(center, radius, ink)
-        SYMBOL_PLUS -> drawPlus(center, radius * 0.48f, radius, ink)
-        SYMBOL_CROSS -> drawCross(center, radius * 0.38f, radius, ink)
+        SYMBOL_PLUS -> drawPlus(center, radius * PLUS_SIZE, radius, ink)
+        SYMBOL_CROSS -> drawCross(center, radius * CROSS_SIZE, radius, ink)
         else -> drawCentredText(center, radius, symbol, ink)
     }
 }
@@ -75,9 +82,9 @@ private fun DrawScope.drawStar(center: Offset, outer: Float, ink: Color) {
     val inner = outer * 0.45f
     val shiftY = outer * 0.1f
     val path = Path()
-    for (i in 0 until 10) {
+    for (i in 0 until STAR_POINTS * 2) {
         val r = if (i % 2 == 0) outer else inner
-        val angle = -PI / 2 + i * PI / 5
+        val angle = -PI / 2 + i * PI / STAR_POINTS
         val x = center.x + (r * cos(angle)).toFloat()
         val y = center.y + shiftY + (r * sin(angle)).toFloat()
         if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
@@ -100,7 +107,7 @@ private fun DrawScope.drawBookBars(center: Offset, radius: Float, ink: Color) {
     val gap = radius * 0.3f
     for (row in -1..1) {
         val y = center.y + row * gap
-        drawLine(ink, Offset(center.x - half, y), Offset(center.x + half, y), radius * 0.16f, StrokeCap.Round)
+        drawLine(ink, Offset(center.x - half, y), Offset(center.x + half, y), radius * BOOK_BAR_WIDTH, StrokeCap.Round)
     }
 }
 

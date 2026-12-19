@@ -220,11 +220,13 @@ object Pgn {
     }
 
     private fun wordToken(word: String): Token? {
-        GameResult.fromPgnToken(word)?.let { return Token.Result(it) }
-        if (word.startsWith("$")) return null // NAG
-        if (word == "e.p.") return null // optional en passant marker after a capture
-        val withoutNumber = word.replace(MOVE_NUMBER, "")
-        return withoutNumber.takeIf { it.isNotEmpty() }?.let { Token.SanMove(it) }
+        val result = GameResult.fromPgnToken(word)
+        return when {
+            result != null -> Token.Result(result)
+            word.startsWith("$") -> null // NAG
+            word == "e.p." -> null // optional en passant marker after a capture
+            else -> word.replace(MOVE_NUMBER, "").takeIf { it.isNotEmpty() }?.let { Token.SanMove(it) }
+        }
     }
 
     // ---- Writing -------------------------------------------------------------------------------
@@ -239,8 +241,12 @@ object Pgn {
             allTags["SetUp"] = "1"
             allTags["FEN"] = game.startPosition.toFen()
         }
-        val header = allTags.entries.joinToString("\n") { (k, v) -> "[$k \"${escape(v)}\"]" }
-        return header + "\n\n" + wrap(movetextWords(game)) + "\n"
+        val header = allTags.entries.joinToString("\n") { (k, v) -> """[$k "${escape(v)}"]""" }
+        return buildString {
+            appendLine(header)
+            appendLine()
+            appendLine(wrap(movetextWords(game)))
+        }
     }
 
     private fun movetextWords(game: Game): List<String> {

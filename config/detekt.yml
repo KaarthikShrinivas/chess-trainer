@@ -1,11 +1,28 @@
 # Project overrides of detekt's default rules. Everything not listed keeps detekt's default.
 
 naming:
+  # Kotlin style guide: a file with several top-level declarations gets a descriptive name
+  # (CapturedPieces.kt, LessonDsl.kt); detekt only looks at the classes in it.
+  MatchingDeclarationName:
+    active: false
   FunctionNaming:
     # Compose convention: composable functions are named like types (PascalCase).
     ignoreAnnotated: ['Composable']
 
+complexity:
+  TooManyFunctions:
+    # Many small, single-purpose functions are preferred over few long ones.
+    allowedFunctionsPerFile: 20
+    allowedFunctionsPerClass: 25
+    allowedFunctionsPerObject: 15
+  CyclomaticComplexMethod:
+    # A flat `when` over an enum is one decision table, not nested logic.
+    ignoreSimpleWhenEntries: true
+
 style:
+  ThrowsCount:
+    # Parsers validate each field with its own precise error message.
+    excludeGuardClauses: true
   MaxLineLength:
     maxLineLength: 140
     # Lesson text is generated from scripts/lessons/spec.py; its prose lines stay whole.
@@ -14,9 +31,17 @@ style:
     max: 3
     # Early "return when invalid" checks are the defensive style this project wants.
     excludeGuardClauses: true
+  StringShouldBeRawString:
+    # Test inputs spell out exact bytes (\r\n, BOM, tabs); escapes show them best.
+    excludes: ['**/test/**']
   MagicNumber:
+    # A number given a name in a property is no longer magic.
+    ignorePropertyDeclaration: true
     excludes: ['**/test/**', '**/lessons/content/**']
 
 ktlint:
   # Android Studio's Kotlin style, enforced and auto-fixed with ./gradlew detekt -PdetektFix.
   active: true
+  MaximumLineLength:
+    maxLineLength: 140
+    excludes: ['**/lessons/content/**']

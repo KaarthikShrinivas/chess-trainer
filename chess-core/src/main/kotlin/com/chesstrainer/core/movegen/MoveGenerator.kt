@@ -117,10 +117,10 @@ object MoveGenerator {
             tryCastle(
                 position,
                 color,
-                rookFile = 7,
-                emptyFiles = listOf(5, 6),
-                safeFiles = listOf(5, 6),
-                kingTargetFile = 6,
+                rookFile = H_FILE,
+                emptyFiles = listOf(F_FILE, G_FILE),
+                safeFiles = listOf(F_FILE, G_FILE),
+                kingTargetFile = G_FILE,
                 moves,
             )
         }
@@ -128,10 +128,10 @@ object MoveGenerator {
             tryCastle(
                 position,
                 color,
-                rookFile = 0,
-                emptyFiles = listOf(1, 2, 3),
-                safeFiles = listOf(3, 2),
-                kingTargetFile = 2,
+                rookFile = A_FILE,
+                emptyFiles = listOf(B_FILE, C_FILE, D_FILE),
+                safeFiles = listOf(D_FILE, C_FILE),
+                kingTargetFile = C_FILE,
                 moves,
             )
         }
@@ -156,6 +156,13 @@ object MoveGenerator {
 
     private const val INITIAL_CAPACITY = 48
     private const val KING_FILE = 4
+    private const val A_FILE = 0
+    private const val B_FILE = 1
+    private const val C_FILE = 2
+    private const val D_FILE = 3
+    private const val F_FILE = 5
+    private const val G_FILE = 6
+    private const val H_FILE = 7
     private val QUEEN_DIRECTIONS = Attacks.ROOK_DIRECTIONS + Attacks.BISHOP_DIRECTIONS
     private val PROMOTION_ORDER = listOf(PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT)
 }

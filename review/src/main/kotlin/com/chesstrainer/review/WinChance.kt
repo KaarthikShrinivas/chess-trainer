@@ -10,6 +10,7 @@ import kotlin.math.sqrt
  * used by Lichess (fitted to real games), which match how players feel about evaluations.
  */
 object WinChance {
+    private const val PERCENT = 100.0
     private const val CP_SLOPE = 0.00368208
     private const val ACCURACY_SCALE = 103.1668
     private const val ACCURACY_DECAY = 0.04354
@@ -49,9 +50,9 @@ object WinChance {
 
     /** Accuracy (0..100) of a move that dropped the mover's winning chance from [before] to [after]. */
     fun moveAccuracy(before: Double, after: Double): Double {
-        val dropPercent = ((before - after) * 100).coerceAtLeast(0.0)
+        val dropPercent = ((before - after) * PERCENT).coerceAtLeast(0.0)
         val raw = ACCURACY_SCALE * exp(-ACCURACY_DECAY * dropPercent) - ACCURACY_OFFSET + UNCERTAINTY_BONUS
-        return raw.coerceIn(0.0, 100.0)
+        return raw.coerceIn(0.0, PERCENT)
     }
 
     /**

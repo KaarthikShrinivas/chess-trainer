@@ -147,8 +147,8 @@ private fun DrawScope.drawGroundDashes(top: Float, height: Float, scroll: Float,
             drawLine(
                 color,
                 Offset(x, y),
-                Offset(x + gap * 0.35f, y),
-                strokeWidth = height * 0.35f,
+                Offset(x + gap * DASH_LENGTH, y),
+                strokeWidth = height * DASH_THICKNESS,
                 cap = StrokeCap.Round,
             )
         }
@@ -156,7 +156,8 @@ private fun DrawScope.drawGroundDashes(top: Float, height: Float, scroll: Float,
 }
 
 /**
- * One rook mid-stride (internal so screenshot tests can draw single frames). [stride] runs 0..1 per hop: up, lean forward, land with a squash,
+ * One rook mid-stride (internal so screenshot tests can draw single frames).
+ * [stride] runs 0..1 per hop: up, lean forward, land with a squash,
  * and kick up two puffs of dust behind on landing. [feet] is the bottom-left point of the rook at rest.
  */
 internal fun DrawScope.drawRunningRook(feet: Offset, rookPx: Float, stride: Float, color: Color, dust: Color?) {
@@ -168,16 +169,16 @@ internal fun DrawScope.drawRunningRook(feet: Offset, rookPx: Float, stride: Floa
 
     dust?.let { drawDust(Offset(feet.x, feet.y), rookPx, stride, it) }
     // Shadow shrinks as the rook rises.
-    val shadowWidth = rookPx * (0.75f - 0.3f * hop)
+    val shadowWidth = rookPx * (SHADOW_WIDTH - SHADOW_SHRINK * hop)
     drawOval(
-        Color.Black.copy(alpha = 0.18f),
-        Offset(pivot.x - shadowWidth / 2, feet.y - rookPx * 0.05f),
-        Size(shadowWidth, rookPx * 0.1f),
+        Color.Black.copy(alpha = SHADOW_ALPHA),
+        Offset(pivot.x - shadowWidth / 2, feet.y - rookPx * SHADOW_HEIGHT / 2),
+        Size(shadowWidth, rookPx * SHADOW_HEIGHT),
     )
 
     translate(top = -lift) {
         scale(scaleX = 1f + squash, scaleY = 1f - squash, pivot = pivot) {
-            rotate(LEAN_DEGREES * sin(stride * 2 * PI).toFloat() * 0.5f + LEAN_DEGREES * 0.5f, pivot = pivot) {
+            rotate(leanDegrees(stride), pivot = pivot) {
                 translate(feet.x, feet.y - rookPx) { drawRook(rookPx, color) }
             }
         }
@@ -186,40 +187,67 @@ internal fun DrawScope.drawRunningRook(feet: Offset, rookPx: Float, stride: Floa
 
 /** Two puffs behind the rook that grow and fade just after each landing. */
 private fun DrawScope.drawDust(feet: Offset, rookPx: Float, stride: Float, color: Color) {
-    val age = (stride + 0.5f) % 1f // 0 at landing
-    if (age > 0.6f) return
-    val fade = 1f - age / 0.6f
-    listOf(0.15f to 0.10f, 0.32f to 0.07f).forEach { (back, radius) ->
-        val r = rookPx * radius * (0.6f + age)
-        drawCircle(color.copy(alpha = 0.35f * fade), r, Offset(feet.x - rookPx * back * (0.5f + age), feet.y - r))
+    val age = (stride + HALF) % 1f // 0 at landing
+    if (age > DUST_LIFETIME) return
+    val fade = 1f - age / DUST_LIFETIME
+    DUST_PUFFS.forEach { (back, radius) ->
+        val r = rookPx * radius * (DUST_START_SCALE + age)
+        drawCircle(color.copy(alpha = DUST_ALPHA * fade), r, Offset(feet.x - rookPx * back * (HALF + age), feet.y - r))
     }
 }
 
+/** Leans forward on the way up and straightens on landing, between 0 and [LEAN_DEGREES]. */
+private fun leanDegrees(stride: Float): Float = LEAN_DEGREES * HALF * (1f + sin(stride * 2 * PI).toFloat())
+
+private const val HALF = 0.5f
+private const val DASH_LENGTH = 0.35f
+private const val DASH_THICKNESS = 0.35f
+private const val SHADOW_WIDTH = 0.75f
+private const val SHADOW_SHRINK = 0.3f
+private const val SHADOW_HEIGHT = 0.1f
+private const val SHADOW_ALPHA = 0.18f
+
+/** Share of a stride (from landing) during which the dust puffs are visible. */
+private const val DUST_LIFETIME = 0.6f
+private const val DUST_START_SCALE = 0.6f
+private const val DUST_ALPHA = 0.35f
+
+/** Each puff: distance behind the rook and radius, as fractions of the rook's size. */
+private val DUST_PUFFS = listOf(0.15f to 0.10f, 0.32f to 0.07f)
+
 /** An original rook silhouette in a [size] x [size] box: base, plinth, tapered tower, collar, three merlons. */
 private fun DrawScope.drawRook(size: Float, color: Color) {
-    fun box(left: Float, top: Float, right: Float, bottom: Float) = Rect(
-        left * size,
-        top * size,
-        right * size,
-        bottom * size,
-    )
-    val corner = CornerRadius(size * 0.04f)
-    drawRoundRect(color, box(0.14f, 0.86f, 0.86f, 1.0f).topLeft, box(0.14f, 0.86f, 0.86f, 1.0f).size, corner)
-    drawRoundRect(color, box(0.21f, 0.77f, 0.79f, 0.88f).topLeft, box(0.21f, 0.77f, 0.79f, 0.88f).size, corner)
+    val corner = CornerRadius(size * RookShape.CORNER)
+    fun block(unit: Rect, blockColor: Color = color) {
+        drawRoundRect(blockColor, unit.topLeft * size, unit.size * size, corner)
+    }
     val tower = Path().apply {
-        moveTo(0.31f * size, 0.35f * size)
-        lineTo(0.69f * size, 0.35f * size)
-        lineTo(0.73f * size, 0.79f * size)
-        lineTo(0.27f * size, 0.79f * size)
+        RookShape.TOWER.forEachIndexed { i, point ->
+            if (i == 0) moveTo(point.x * size, point.y * size) else lineTo(point.x * size, point.y * size)
+        }
         close()
     }
+    block(RookShape.BASE)
+    block(RookShape.PLINTH)
     drawPath(tower, color)
-    drawRoundRect(color, box(0.22f, 0.25f, 0.78f, 0.37f).topLeft, box(0.22f, 0.25f, 0.78f, 0.37f).size, corner)
-    listOf(0.22f to 0.36f, 0.43f to 0.57f, 0.64f to 0.78f).forEach { (left, right) ->
-        val merlon = box(left, 0.07f, right, 0.27f)
-        drawRoundRect(color, merlon.topLeft, merlon.size, corner)
-    }
+    block(RookShape.COLLAR)
+    RookShape.MERLONS.forEach { block(it) }
     // A slit window gives the tower some character.
-    val window = box(0.46f, 0.47f, 0.54f, 0.63f)
-    drawRoundRect(Color.Black.copy(alpha = 0.22f), window.topLeft, window.size, CornerRadius(size * 0.04f))
+    block(RookShape.WINDOW, Color.Black.copy(alpha = RookShape.WINDOW_ALPHA))
+}
+
+/** Rook silhouette in unit coordinates (0..1 of the rook's box), top-left origin. */
+private object RookShape {
+    const val CORNER = 0.04f
+    const val WINDOW_ALPHA = 0.22f
+    val BASE = Rect(0.14f, 0.86f, 0.86f, 1.0f)
+    val PLINTH = Rect(0.21f, 0.77f, 0.79f, 0.88f)
+    val TOWER = listOf(Offset(0.31f, 0.35f), Offset(0.69f, 0.35f), Offset(0.73f, 0.79f), Offset(0.27f, 0.79f))
+    val COLLAR = Rect(0.22f, 0.25f, 0.78f, 0.37f)
+    val MERLONS = listOf(
+        Rect(0.22f, 0.07f, 0.36f, 0.27f),
+        Rect(0.43f, 0.07f, 0.57f, 0.27f),
+        Rect(0.64f, 0.07f, 0.78f, 0.27f),
+    )
+    val WINDOW = Rect(0.46f, 0.47f, 0.54f, 0.63f)
 }

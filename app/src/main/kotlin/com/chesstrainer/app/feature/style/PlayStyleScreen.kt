@@ -43,11 +43,10 @@ import com.chesstrainer.playstyle.StyleMetrics
 import com.chesstrainer.playstyle.TraitScore
 import kotlin.math.roundToInt
 
-/** Keeps text and bars readable on tablets and in landscape. */
-
 /** Rough quick-analysis cost per position, for the time estimate on the button. */
 private const val SECONDS_PER_POSITION = 0.35
 private const val SECONDS_PER_MINUTE = 60
+private const val MAX_TRAIT_SCORE = 100f
 
 /** Play style profile: personality, traits, openings, accuracy by phase and advice. */
 @Composable
@@ -237,7 +236,7 @@ private fun TraitBar(trait: TraitScore) {
         ) {
             if (score != null) {
                 Box(
-                    Modifier.fillMaxWidth(shown / 100f).height(8.dp).background(
+                    Modifier.fillMaxWidth(shown / MAX_TRAIT_SCORE).height(8.dp).background(
                         MaterialTheme.colorScheme.primary,
                         MaterialTheme.shapes.extraSmall,
                     ),

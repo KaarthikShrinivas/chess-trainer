@@ -49,7 +49,8 @@ fun MoveSoundEffect(
             player.play(soundForMove(before, lastMove, position))
             if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
         }
-        if (before != null && isGameOver && !previous.isOver && isLive) player.play(GameSound.GAME_END)
+        val gameJustEnded = isGameOver && !previous.isOver && isLive
+        if (before != null && gameJustEnded) player.play(GameSound.GAME_END)
 
         previous.position = position
         previous.ply = ply

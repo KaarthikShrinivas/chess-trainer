@@ -13,7 +13,9 @@ class FenException(message: String) : IllegalArgumentException(message)
 object Fen {
 
     private const val MIN_FIELDS = 4
-    private const val RANKS = 8
+    private const val RANKS = Square.SIDE
+    private const val WHITE_EN_PASSANT_RANK = 2
+    private const val BLACK_EN_PASSANT_RANK = 5
 
     fun parse(fen: String): Position {
         val fields = fen.trim().split(Regex("\\s+"))
@@ -61,19 +63,24 @@ object Fen {
         for (char in row) {
             if (char.isDigit()) {
                 val empty = char.digitToInt()
-                if (empty !in 1..8) throw FenException("Bad empty count '$char' in rank '$row'")
+                fenRequire(empty in 1..RANKS) { "Bad empty count '$char' in rank '$row'" }
                 file += empty
             } else {
                 val piece = Piece.fromFenChar(char) ?: throw FenException("Bad piece '$char' in rank '$row'")
-                if (file > 7) throw FenException("Rank too long: '$row'")
-                if (piece.type == PieceType.PAWN && (rank == 0 || rank == 7)) {
-                    throw FenException("Pawn on back rank in '$row'")
-                }
+                fenRequire(file < RANKS) { "Rank too long: '$row'" }
+                fenRequire(!(piece.type == PieceType.PAWN && rank.isBackRank())) { "Pawn on back rank in '$row'" }
                 board[Square.of(file, rank).index] = piece
                 file++
             }
         }
-        if (file != RANKS) throw FenException("Rank must cover 8 files: '$row'")
+        fenRequire(file == RANKS) { "Rank must cover 8 files: '$row'" }
+    }
+
+    private fun Int.isBackRank(): Boolean = this == Square.FIRST_RANK || this == Square.LAST_RANK
+
+    /** Like [require], but throws the [FenException] callers expect. */
+    private inline fun fenRequire(condition: Boolean, message: () -> String) {
+        if (!condition) throw FenException(message())
     }
 
     private fun parseSide(field: String): Color = when (field) {
@@ -85,7 +92,7 @@ object Fen {
     private fun parseEnPassant(field: String): Square? {
         if (field == "-") return null
         val square = Square.parse(field) ?: throw FenException("Bad en passant square: '$field'")
-        if (square.rank != 2 && square.rank != 5) {
+        if (square.rank != WHITE_EN_PASSANT_RANK && square.rank != BLACK_EN_PASSANT_RANK) {
             throw FenException(
                 "En passant square must be on rank 3 or 6: '$field'",
             )

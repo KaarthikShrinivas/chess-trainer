@@ -79,7 +79,8 @@ class UciClient(
         val lines = sortedMapOf<Int, EngineLine>()
         val bestLine = try {
             readUntilMatch(searchTimeoutMs, UciParser::isBestMove) { line -> collectLine(line, lines) }
-        } catch (e: EngineException) {
+        } catch (expectedTimeout: EngineException) {
+            // Out of time: stop the search and use the best move the engine has found so far.
             stopAndDrainLocked()
         } catch (e: CancellationException) {
             // The caller gave up. Stop the search and consume its "bestmove" so the next

@@ -64,7 +64,9 @@ data class TimeControl(val initialSeconds: Int, val incrementSeconds: Int = 0) {
 
 /** The time controls offered in the app, fastest first. */
 object TimeControls {
-    private fun minutes(minutes: Int, increment: Int = 0) = TimeControl(minutes * 60, increment)
+    private fun minutes(minutes: Int, increment: Int = 0) = TimeControl(minutes * SECONDS_PER_MINUTE, increment)
+
+    private const val SECONDS_PER_MINUTE = 60
 
     val all: List<TimeControl> = listOf(
         minutes(1), minutes(1, 1), minutes(2, 1),

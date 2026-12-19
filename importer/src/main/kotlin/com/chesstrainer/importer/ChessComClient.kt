@@ -88,19 +88,24 @@ class ChessComClient(private val fetcher: HttpFetcher, private val baseUrl: Stri
         } catch (e: IOException) {
             throw ImportException(connectionProblem(e), e)
         }
-        when (response.code) {
-            in 200..299 -> Unit
-            404, 410 -> throw ImportException("No chess.com player named \"$name\".")
-            429 -> throw ImportException("chess.com is busy. Please try again in a minute.")
-            else -> throw ImportException("chess.com answered with an error (${response.code}).")
-        }
-        return try {
-            JSON.parseToJsonElement(response.body).jsonObject
-        } catch (e: SerializationException) {
-            throw ImportException("chess.com sent data the app couldn't read.", e)
-        } catch (e: IllegalArgumentException) {
-            throw ImportException("chess.com sent data the app couldn't read.", e)
-        }
+        statusProblem(response.code, name)?.let { throw ImportException(it) }
+        return parseJson(response.body)
+    }
+
+    /** User-facing message for a failed HTTP status; null when the request succeeded. */
+    private fun statusProblem(code: Int, name: String): String? = when (code) {
+        in HTTP_OK_RANGE -> null
+        HTTP_NOT_FOUND, HTTP_GONE -> "No chess.com player named \"$name\"."
+        HTTP_TOO_MANY_REQUESTS -> "chess.com is busy. Please try again in a minute."
+        else -> "chess.com answered with an error ($code)."
+    }
+
+    private fun parseJson(body: String): JsonObject = try {
+        JSON.parseToJsonElement(body).jsonObject
+    } catch (e: SerializationException) {
+        throw ImportException(UNREADABLE_DATA, e)
+    } catch (e: IllegalArgumentException) {
+        throw ImportException(UNREADABLE_DATA, e)
     }
 
     // ---- Checks --------------------------------------------------------------------------------
@@ -149,6 +154,11 @@ class ChessComClient(private val fetcher: HttpFetcher, private val baseUrl: Stri
         private const val STANDARD_RULES = "chess"
         private const val DAILY_CLASS = "daily"
         private const val MILLIS_PER_SECOND = 1000L
+        private const val HTTP_NOT_FOUND = 404
+        private const val HTTP_GONE = 410
+        private const val HTTP_TOO_MANY_REQUESTS = 429
+        private val HTTP_OK_RANGE = 200..299
+        private const val UNREADABLE_DATA = "chess.com sent data the app couldn't read."
         private val USERNAME = Regex("""[a-z0-9_-]{2,30}""")
         private val JSON = Json { ignoreUnknownKeys = true }
     }

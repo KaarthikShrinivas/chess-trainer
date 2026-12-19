@@ -48,48 +48,79 @@ internal object TraitScoring {
     const val MIN_ENDGAME_GAMES = 3
 
     fun aggression(m: StyleMetrics): Int = weighted(
-        scale(m.activeMoveRate, 0.12, 0.35) to 0.6,
-        scale(m.sacrificesPerGame, 0.0, 0.5) to 0.2,
-        scale(m.pawnStormsPerGame, 0.0, 3.0) to 0.2,
+        ACTIVE_MOVES.of(m.activeMoveRate) to ACTIVITY_WEIGHT,
+        SACRIFICES.of(m.sacrificesPerGame) to SACRIFICE_WEIGHT,
+        PAWN_STORMS.of(m.pawnStormsPerGame) to STORM_WEIGHT,
     )
 
     fun tactics(m: StyleMetrics): Int? {
         if (m.reviewedGames < MIN_REVIEWED_GAMES) return null
         val middlegame = m.phaseAccuracy[GamePhase.MIDDLEGAME] ?: return null
-        return weighted(scale(middlegame, 60.0, 95.0) to 0.7, scale(m.greatMovesPerGame, 0.0, 1.0) to 0.3)
+        return weighted(
+            PHASE_ACCURACY.of(middlegame) to TACTICS_ACCURACY_WEIGHT,
+            GREAT_MOVES.of(m.greatMovesPerGame) to GREAT_MOVE_WEIGHT,
+        )
     }
 
     fun solidity(m: StyleMetrics): Int {
-        val quickLosses = scale(m.quickLossShare, 0.4, 0.0)
+        val quickLosses = QUICK_LOSSES.of(m.quickLossShare)
         val blunders =
             m.blundersPerGame?.takeIf { m.reviewedGames >= MIN_REVIEWED_GAMES } ?: return quickLosses.toScore()
-        return weighted(scale(blunders, 2.0, 0.0) to 0.6, quickLosses to 0.4)
+        return weighted(BLUNDERS.of(blunders) to BLUNDER_WEIGHT, quickLosses to QUICK_LOSS_WEIGHT)
     }
 
     fun endgame(m: StyleMetrics): Int? {
-        val conversion = m.endgameScore?.takeIf { m.endgameGames >= MIN_ENDGAME_GAMES }?.let { scale(it, 0.0, 1.0) }
-        val accuracy = m.phaseAccuracy[GamePhase.ENDGAME]?.let { scale(it, 60.0, 95.0) }
+        val conversion = m.endgameScore?.takeIf { m.endgameGames >= MIN_ENDGAME_GAMES }?.let(ENDGAME_SCORE::of)
+        val accuracy = m.phaseAccuracy[GamePhase.ENDGAME]?.let(PHASE_ACCURACY::of)
         return when {
-            accuracy != null && conversion != null -> weighted(accuracy to 0.6, conversion to 0.4)
+            accuracy != null && conversion != null -> weighted(
+                accuracy to ENDGAME_ACCURACY_WEIGHT,
+                conversion to CONVERSION_WEIGHT,
+            )
+
             accuracy != null -> accuracy.toScore()
+
             conversion != null -> conversion.toScore()
+
             else -> null
         }
     }
 
     fun opening(m: StyleMetrics): Int? {
         if (m.reviewedGames < MIN_REVIEWED_GAMES) return null
-        return m.phaseAccuracy[GamePhase.OPENING]?.let { scale(it, 70.0, 98.0).toScore() }
+        return m.phaseAccuracy[GamePhase.OPENING]?.let { OPENING_ACCURACY.of(it).toScore() }
     }
 
-    /** Maps [value] from [from]..[to] onto 0..1 (either direction), clamped. */
-    private fun scale(value: Double, from: Double, to: Double): Double = ((value - from) / (to - from)).coerceIn(
-        0.0,
-        1.0,
-    )
+    /** A reference range from the weak end to the strong end; either end may be the larger number. */
+    private class ReferenceRange(val weak: Double, val strong: Double) {
+        /** Maps [value] onto 0..1 (0 = weak end, 1 = strong end), clamped. */
+        fun of(value: Double): Double = ((value - weak) / (strong - weak)).coerceIn(0.0, 1.0)
+    }
+
+    private val ACTIVE_MOVES = ReferenceRange(weak = 0.12, strong = 0.35)
+    private val SACRIFICES = ReferenceRange(weak = 0.0, strong = 0.5)
+    private val PAWN_STORMS = ReferenceRange(weak = 0.0, strong = 3.0)
+    private val PHASE_ACCURACY = ReferenceRange(weak = 60.0, strong = 95.0)
+    private val OPENING_ACCURACY = ReferenceRange(weak = 70.0, strong = 98.0)
+    private val GREAT_MOVES = ReferenceRange(weak = 0.0, strong = 1.0)
+    private val QUICK_LOSSES = ReferenceRange(weak = 0.4, strong = 0.0)
+    private val BLUNDERS = ReferenceRange(weak = 2.0, strong = 0.0)
+    private val ENDGAME_SCORE = ReferenceRange(weak = 0.0, strong = 1.0)
+    private const val MAX_SCORE = 100
+
+    // Relative weights of the parts of each trait.
+    private const val ACTIVITY_WEIGHT = 0.6
+    private const val SACRIFICE_WEIGHT = 0.2
+    private const val STORM_WEIGHT = 0.2
+    private const val TACTICS_ACCURACY_WEIGHT = 0.7
+    private const val GREAT_MOVE_WEIGHT = 0.3
+    private const val BLUNDER_WEIGHT = 0.6
+    private const val QUICK_LOSS_WEIGHT = 0.4
+    private const val ENDGAME_ACCURACY_WEIGHT = 0.6
+    private const val CONVERSION_WEIGHT = 0.4
 
     private fun weighted(vararg parts: Pair<Double, Double>): Int =
         (parts.sumOf { (value, weight) -> value * weight } / parts.sumOf { it.second }).toScore()
 
-    private fun Double.toScore(): Int = (this * 100).toInt().coerceIn(0, 100)
+    private fun Double.toScore(): Int = (this * MAX_SCORE).toInt().coerceIn(0, MAX_SCORE)
 }

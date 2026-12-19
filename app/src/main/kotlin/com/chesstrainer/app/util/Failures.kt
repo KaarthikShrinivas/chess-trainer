@@ -6,6 +6,7 @@ import kotlinx.coroutines.CancellationException
  * Like [runCatching], but lets coroutine cancellation through, so a cancelled job stops instead
  * of being reported as a failure. Only [Exception]s are caught; errors still crash.
  */
+@Suppress("TooGenericExceptionCaught") // Deliberate: this is the one place that turns any failure into a Result.
 inline fun <T> runCatchingCancellable(block: () -> T): Result<T> = try {
     Result.success(block())
 } catch (e: CancellationException) {

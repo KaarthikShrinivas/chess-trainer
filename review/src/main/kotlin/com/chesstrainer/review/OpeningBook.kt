@@ -21,6 +21,7 @@ class OpeningBook private constructor(private val byPosition: Map<String, Openin
          * Absolute path: a path relative to this class would break in release builds, where R8
          * moves and renames classes but leaves resource files where they are.
          */
+        private const val COLUMNS = 3
         private const val RESOURCE = "/com/chesstrainer/review/openings.tsv"
 
         /** Loads the bundled data set. Takes a moment: call it off the main thread, once. */
@@ -34,11 +35,10 @@ class OpeningBook private constructor(private val byPosition: Map<String, Openin
         fun parse(lines: Sequence<String>): OpeningBook {
             val map = HashMap<String, Opening>()
             lines.drop(1).forEach { line ->
-                val parts = line.split('\t')
-                if (parts.size < 3) return@forEach
-                val position = replay(parts[2]) ?: return@forEach
+                val (eco, name, moves) = line.split('\t').takeIf { it.size >= COLUMNS } ?: return@forEach
+                val position = replay(moves) ?: return@forEach
                 // When several lines reach the same position, the last one listed wins.
-                map[keyOf(position)] = Opening(parts[0], parts[1])
+                map[keyOf(position)] = Opening(eco, name)
             }
             return OpeningBook(map)
         }

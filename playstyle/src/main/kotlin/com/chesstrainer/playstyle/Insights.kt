@@ -9,6 +9,8 @@ internal data class Insights(val strengths: List<String>, val weaknesses: List<S
         private const val STRONG = 65
         private const val WEAK = 40
         private const val MIN_OPENING_GAMES = 3
+        private const val GOOD_OPENING_PERCENT = 60
+        private const val BAD_OPENING_PERCENT = 35
         private const val MIN_ERRORS_FOR_PHASE = 5
         private const val NOTABLE_QUICK_LOSS_SHARE = 0.3
 
@@ -53,14 +55,14 @@ internal data class Insights(val strengths: List<String>, val weaknesses: List<S
         private fun bestOpening(m: StyleMetrics): List<String> =
             (m.openingsAsWhite + m.openingsAsBlack).filter { it.games >= MIN_OPENING_GAMES }
                 .maxByOrNull { it.scorePercent }
-                ?.takeIf { it.scorePercent >= 60 }
+                ?.takeIf { it.scorePercent >= GOOD_OPENING_PERCENT }
                 ?.let { listOf("Your best opening is the ${it.name}: ${it.scorePercent}% score in ${it.games} games.") }
                 .orEmpty()
 
         private fun worstOpening(m: StyleMetrics): List<String> =
             (m.openingsAsWhite + m.openingsAsBlack).filter { it.games >= MIN_OPENING_GAMES }
                 .minByOrNull { it.scorePercent }
-                ?.takeIf { it.scorePercent <= 35 }
+                ?.takeIf { it.scorePercent <= BAD_OPENING_PERCENT }
                 ?.let { listOf("The ${it.name} is going badly: ${it.scorePercent}% score in ${it.games} games.") }
                 .orEmpty()
 

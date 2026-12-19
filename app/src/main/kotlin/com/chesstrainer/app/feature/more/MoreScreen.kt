@@ -147,7 +147,8 @@ private fun BoardSwatch(theme: BoardTheme, selected: Boolean, onClick: () -> Uni
                 .padding(3.dp)
                 .clip(MaterialTheme.shapes.extraSmall),
         ) {
-            listOf(theme.lightSquare to theme.darkSquare, theme.darkSquare to theme.lightSquare).forEach { (left, right) ->
+            val rows = listOf(theme.lightSquare to theme.darkSquare, theme.darkSquare to theme.lightSquare)
+            rows.forEach { (left, right) ->
                 Row(Modifier.weight(1f)) {
                     Box(Modifier.weight(1f).fillMaxHeight().background(left))
                     Box(Modifier.weight(1f).fillMaxHeight().background(right))

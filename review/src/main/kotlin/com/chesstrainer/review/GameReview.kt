@@ -66,41 +66,60 @@ object ReviewBuilder {
             (0..game.ply).map { whiteWin(evals[it], game.positionAt(it).sideToMove) },
         )
 
-        game.moves.forEachIndexed { index, move ->
-            val before = game.positionAt(index)
+        game.moves.indices.forEach { index ->
             val bookOpening = if (stillInBook) book?.lookup(game.positionAt(index + 1)) else null
             stillInBook = bookOpening != null
             if (bookOpening != null) opening = bookOpening
-
-            val evalBefore = evals[index]
-            val winBefore = evalBefore.winChance
-            val winAfter = playedMoveWin(move, evalBefore, evals[index + 1])
-            val facts = MoveFacts(
-                winBefore = winBefore,
-                winAfter = winAfter,
-                isBestMove = move == evalBefore.best,
-                secondBestGap = evalBefore.secondScore?.let { winBefore - WinChance.of(it) } ?: 0.0,
+            reviews += reviewMove(
+                game,
+                index,
+                evals,
                 isBook = bookOpening != null,
-                isSacrifice = Sacrifice.isSacrifice(before, move),
-                opponentJustErred = reviews.lastOrNull()?.moveClass in PUNISHABLE,
-                isRecapture = isRecapture(game, index),
-            )
-            val best = evalBefore.best?.takeIf { before.isLegal(it) }
-            reviews += MoveReview(
-                ply = index + 1,
-                color = before.sideToMove,
-                move = move,
-                san = game.sanMoves[index],
-                moveClass = MoveClassifier.classify(facts),
-                accuracy = WinChance.moveAccuracy(winBefore, winAfter),
-                winBefore = winBefore,
-                winAfter = winAfter,
-                bestMove = best,
-                bestSan = best?.let { San.write(before, it) },
-                weight = weights[index],
+                previous = reviews.lastOrNull(),
+                weights[index],
             )
         }
         return GameReview(evals, reviews, opening, startSide = game.positionAt(0).sideToMove)
+    }
+
+    /** Classifies and scores the move at [index] (0-based ply) from the evaluations before and after it. */
+    private fun reviewMove(
+        game: Game,
+        index: Int,
+        evals: List<PositionEval>,
+        isBook: Boolean,
+        previous: MoveReview?,
+        weight: Double,
+    ): MoveReview {
+        val before = game.positionAt(index)
+        val move = game.moves[index]
+        val evalBefore = evals[index]
+        val winBefore = evalBefore.winChance
+        val winAfter = playedMoveWin(move, evalBefore, evals[index + 1])
+        val facts = MoveFacts(
+            winBefore = winBefore,
+            winAfter = winAfter,
+            isBestMove = move == evalBefore.best,
+            secondBestGap = evalBefore.secondScore?.let { winBefore - WinChance.of(it) } ?: 0.0,
+            isBook = isBook,
+            isSacrifice = Sacrifice.isSacrifice(before, move),
+            opponentJustErred = previous?.moveClass in PUNISHABLE,
+            isRecapture = isRecapture(game, index),
+        )
+        val best = evalBefore.best?.takeIf { before.isLegal(it) }
+        return MoveReview(
+            ply = index + 1,
+            color = before.sideToMove,
+            move = move,
+            san = game.sanMoves[index],
+            moveClass = MoveClassifier.classify(facts),
+            accuracy = WinChance.moveAccuracy(winBefore, winAfter),
+            winBefore = winBefore,
+            winAfter = winAfter,
+            bestMove = best,
+            bestSan = best?.let { San.write(before, it) },
+            weight = weight,
+        )
     }
 
     private val PUNISHABLE = setOf(MoveClass.MISTAKE, MoveClass.BLUNDER)

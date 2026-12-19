@@ -6,6 +6,8 @@ import java.util.Locale
 data class ClockDisplay(val text: String, val isRunning: Boolean, val isLow: Boolean)
 
 private const val MILLIS_PER_SECOND = 1000L
+private const val MILLIS_PER_TENTH = 100L
+private const val TENTHS_PER_SECOND = 10L
 private const val SECONDS_PER_MINUTE = 60L
 private const val TENTHS_BELOW_MILLIS = 20_000L
 private const val LOW_TIME_MILLIS = 20_000L
@@ -17,8 +19,8 @@ fun clockDisplay(remainingMillis: Long, isRunning: Boolean): ClockDisplay =
 fun formatClock(remainingMillis: Long): String {
     val millis = remainingMillis.coerceAtLeast(0)
     if (millis < TENTHS_BELOW_MILLIS) {
-        val tenths = millis / 100
-        return String.format(Locale.ROOT, "0:%02d.%d", tenths / 10, tenths % 10)
+        val tenths = millis / MILLIS_PER_TENTH
+        return String.format(Locale.ROOT, "0:%02d.%d", tenths / TENTHS_PER_SECOND, tenths % TENTHS_PER_SECOND)
     }
     val totalSeconds = millis / MILLIS_PER_SECOND
     return String.format(Locale.ROOT, "%d:%02d", totalSeconds / SECONDS_PER_MINUTE, totalSeconds % SECONDS_PER_MINUTE)

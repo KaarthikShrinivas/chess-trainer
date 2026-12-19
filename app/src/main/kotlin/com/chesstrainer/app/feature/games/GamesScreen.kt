@@ -93,7 +93,8 @@ fun GamesScreen(
             else -> LazyColumn(Modifier.readableWidth()) {
                 item {
                     Text(
-                        "Your last ${viewModel.capacity} games are kept; older ones are removed automatically. Press and hold a game to delete it.",
+                        "Your last ${viewModel.capacity} games are kept; older ones are removed automatically. " +
+                            "Press and hold a game to delete it.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xs),

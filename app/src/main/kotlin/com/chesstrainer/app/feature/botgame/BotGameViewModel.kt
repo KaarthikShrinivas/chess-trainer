@@ -323,4 +323,6 @@ class BotGameViewModel(
     }
 }
 
-private fun monotonicMillis(): Long = System.nanoTime() / 1_000_000
+private fun monotonicMillis(): Long = System.nanoTime() / NANOS_PER_MILLI
+
+private const val NANOS_PER_MILLI = 1_000_000L
