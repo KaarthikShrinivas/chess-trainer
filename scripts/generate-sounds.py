@@ -70,7 +70,7 @@ def room(signal: np.ndarray, amount: float = 0.12) -> np.ndarray:
     return out
 
 
-def knock(pitch: float, loudness: float = 1.0, length: float = 0.16, softness: float = 0.0012) -> np.ndarray:
+def knock(pitch: float, loudness: float = 1.0, length: float = 0.18, softness: float = 0.0018) -> np.ndarray:
     """A weighted wooden piece set down on a wooden board.
 
     Three layers, each from the same contact: the piece (bright, short wooden modes), the board
@@ -78,13 +78,13 @@ def knock(pitch: float, loudness: float = 1.0, length: float = 0.16, softness: f
     """
     hit = contact(length, softness)
     piece_modes = [(1.0, 1.0, 0.016), (1.71, 0.6, 0.011), (2.63, 0.35, 0.007), (3.9, 0.18, 0.004)]
-    board_modes = [(185, 0.9, 0.045), (262, 0.6, 0.035), (395, 0.35, 0.025)]
+    board_modes = [(118, 0.7, 0.030), (185, 0.9, 0.050), (262, 0.6, 0.038), (395, 0.35, 0.026)]
     piece = sum(amp * resonate(hit, pitch * ratio, decay) for ratio, amp, decay in piece_modes)
     board = sum(amp * resonate(hit, freq, decay) for freq, amp, decay in board_modes)
     click = hit / (np.max(np.abs(hit)) + 1e-12)
     t = np.arange(hit.size) / RATE
     fade = np.exp(-t / (length / 3))
-    return room(loudness * fade * (0.55 * piece + 0.85 * board + 0.15 * click))
+    return room(loudness * fade * (0.45 * piece + 1.0 * board + 0.08 * click))
 
 
 def marimba(pitch: float, length: float = 0.5, loudness: float = 0.5) -> np.ndarray:
@@ -105,15 +105,15 @@ def mix(*parts: tuple) -> np.ndarray:
 
 
 RECIPES = {
-    # Soft, weighted placement.
-    "sound_move": lambda: knock(900),
-    # The captured piece is knocked aside (bright clack), then the capturing piece lands harder.
-    "sound_capture": lambda: mix((0.0, knock(1500, 0.55, 0.08, 0.0006)), (0.035, knock(820, 1.25, 0.18, 0.0009))),
+    # A weighted, felt-bottomed piece placed on a wooden board: warm and short.
+    "sound_move": lambda: knock(680),
+    # The captured piece is knocked aside (crisp wood-on-wood clack), then the capturing piece lands firmly.
+    "sound_capture": lambda: mix((0.0, knock(1300, 0.6, 0.07, 0.0005)), (0.04, knock(720, 1.3, 0.2, 0.0012))),
     # King, then rook: two placements, the second a touch lower.
-    "sound_castle": lambda: mix((0.0, knock(900)), (0.10, knock(780, 0.9))),
-    # A firmer, brighter placement with a faint high bar tone.
-    "sound_check": lambda: mix((0.0, knock(1150, 1.2, 0.16, 0.0008)), (0.01, marimba(1760, 0.25, 0.18))),
-    "sound_promote": lambda: mix((0.0, knock(900)), (0.06, marimba(784, 0.4, 0.4)), (0.14, marimba(1175, 0.5, 0.4))),
+    "sound_castle": lambda: mix((0.0, knock(680)), (0.11, knock(600, 0.9))),
+    # A firmer placement with a faint high bar tone.
+    "sound_check": lambda: mix((0.0, knock(860, 1.25, 0.18, 0.0010)), (0.01, marimba(1568, 0.25, 0.16))),
+    "sound_promote": lambda: mix((0.0, knock(680)), (0.06, marimba(784, 0.4, 0.4)), (0.14, marimba(1175, 0.5, 0.4))),
     # Rising three-note arpeggio.
     "sound_game_end": lambda: mix((0.0, marimba(523)), (0.12, marimba(659)), (0.24, marimba(784, 0.7))),
 }

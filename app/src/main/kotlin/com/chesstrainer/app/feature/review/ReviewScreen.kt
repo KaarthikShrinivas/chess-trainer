@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -18,7 +19,6 @@ import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,12 +31,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chesstrainer.app.feature.game.HistoryArrows
 import com.chesstrainer.app.feature.game.MoveSoundEffect
-import com.chesstrainer.app.settings.LocalBoardTheme
-import com.chesstrainer.app.ui.components.boardFrame
 import com.chesstrainer.app.feature.game.MoveStrip
 import com.chesstrainer.app.feature.game.MoveTag
 import com.chesstrainer.app.feature.game.shownAt
+import com.chesstrainer.app.settings.LocalBoardTheme
+import com.chesstrainer.app.ui.components.RookLoader
 import com.chesstrainer.app.ui.components.ScreenTopBar
+import com.chesstrainer.app.ui.components.boardFrame
 import com.chesstrainer.app.ui.components.fullScreen
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.review.MoveClass
@@ -69,11 +70,7 @@ fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit) {
 private fun Progress(text: String, fraction: Float?) {
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(text, color = MaterialTheme.colorScheme.onSurface)
-        if (fraction == null) {
-            LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp), color = MaterialTheme.colorScheme.primary)
-        } else {
-            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), color = MaterialTheme.colorScheme.primary)
-        }
+        RookLoader(progress = fraction, modifier = Modifier.padding(top = 12.dp).widthIn(max = 420.dp))
         Text("Stockfish checks every move once; the result is saved.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
     }
 }

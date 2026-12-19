@@ -20,7 +20,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -37,6 +36,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chesstrainer.app.ui.components.AppCard
+import com.chesstrainer.app.ui.components.RookLoader
 import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.ui.components.SectionTitle
 import com.chesstrainer.app.ui.components.fullScreen
@@ -160,7 +160,7 @@ private fun StatusArea(status: ImportStatus, onOpenGames: () -> Unit) {
             ImportStatus.Idle -> Hint("Only your newest 100 games are kept on the phone; older ones are removed.")
             is ImportStatus.Working -> {
                 Text(status.message, color = MaterialTheme.colorScheme.onSurface)
-                LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = MaterialTheme.colorScheme.primary)
+                RookLoader(progress = null, modifier = Modifier.padding(top = 8.dp))
             }
             is ImportStatus.Done -> {
                 Text(status.summary, color = MaterialTheme.colorScheme.onSurface)

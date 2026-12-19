@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,9 +35,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
-import com.chesstrainer.app.ui.components.InitialAvatar
-import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.settings.LocalBoardTheme
+import com.chesstrainer.app.ui.components.InitialAvatar
+import com.chesstrainer.app.ui.components.RookThinking
+import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.ui.components.boardFrame
 import com.chesstrainer.app.ui.components.fullScreen
 import com.chesstrainer.app.ui.theme.Spacing
@@ -178,7 +178,7 @@ private fun PlayerBar(player: PlayerInfo) {
             CapturedPiecesRow(player.captured, Modifier.padding(top = 2.dp))
         }
         when {
-            player.isThinking -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            player.isThinking -> RookThinking(size = 22.dp)
             player.isToMove && player.clock == null -> Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
         }
         player.clock?.let { ClockBox(it, Modifier.padding(start = Spacing.m)) }

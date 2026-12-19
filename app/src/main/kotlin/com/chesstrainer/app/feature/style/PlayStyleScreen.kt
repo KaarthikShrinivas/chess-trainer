@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chesstrainer.app.ui.components.AppCard
+import com.chesstrainer.app.ui.components.RookLoader
 import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.ui.components.SectionTitle
 import com.chesstrainer.app.ui.components.fullScreen
@@ -57,7 +57,7 @@ fun PlayStyleScreen(viewModel: PlayStyleViewModel, onBack: () -> Unit, onOpenImp
         ScreenTopBar("Play style", onBack = onBack)
         when (val current = state) {
             PlayStyleUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                RookLoader(progress = null, modifier = Modifier.padding(horizontal = 48.dp))
             }
             is PlayStyleUiState.NotEnoughGames -> NotEnoughGames(current, onOpenImport)
             is PlayStyleUiState.Failed -> Message(current.message)
@@ -137,10 +137,9 @@ private fun AnalysisCard(state: PlayStyleUiState.Ready, viewModel: PlayStyleView
             when {
                 batch != null -> {
                     Text("Analysing game ${batch.game} of ${batch.games}...", color = MaterialTheme.colorScheme.onSurface)
-                    LinearProgressIndicator(
-                        progress = { batch.positionsDone.toFloat() / batch.positions.coerceAtLeast(1) },
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        color = MaterialTheme.colorScheme.primary,
+                    RookLoader(
+                        progress = batch.positionsDone.toFloat() / batch.positions.coerceAtLeast(1),
+                        modifier = Modifier.padding(vertical = 8.dp),
                     )
                     TextButton(onClick = viewModel::stopAnalysis) { Text("Stop", color = MaterialTheme.colorScheme.primary) }
                 }

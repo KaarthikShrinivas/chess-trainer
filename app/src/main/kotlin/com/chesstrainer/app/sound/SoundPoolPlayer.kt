@@ -10,7 +10,11 @@ import com.chesstrainer.app.R
  * Plays board sounds with low latency. All sounds are loaded once, up front.
  * Failures are logged and ignored: a missing sound must never break a game.
  */
-class SoundPoolPlayer(context: Context, private val settings: SoundSettings) : SoundPlayer {
+class SoundPoolPlayer(
+    context: Context,
+    private val settings: SoundSettings,
+    private val variation: SoundVariation = SoundVariation(),
+) : SoundPlayer {
 
     private val pool: SoundPool = SoundPool.Builder()
         .setMaxStreams(MAX_STREAMS)
@@ -29,7 +33,9 @@ class SoundPoolPlayer(context: Context, private val settings: SoundSettings) : S
     override fun play(sound: GameSound) {
         if (!settings.enabled.value) return
         val id = soundIds[sound] ?: return
-        if (pool.play(id, VOLUME, VOLUME, 1, 0, 1f) == 0) Log.w(TAG, "Could not play $sound (still loading?)")
+        val playback = variation.next(sound)
+        val volume = VOLUME * playback.volume
+        if (pool.play(id, volume, volume, 1, 0, playback.rate) == 0) Log.w(TAG, "Could not play $sound (still loading?)")
     }
 
     private fun resourceFor(sound: GameSound): Int = when (sound) {

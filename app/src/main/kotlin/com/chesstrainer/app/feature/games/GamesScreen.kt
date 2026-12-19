@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chesstrainer.app.ui.components.InitialAvatar
+import com.chesstrainer.app.ui.components.RookLoader
 import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.ui.components.StatusPill
 import com.chesstrainer.app.ui.components.fullScreen
@@ -80,7 +80,9 @@ fun GamesScreen(
         }
         val list = games
         when {
-            list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                RookLoader(progress = null, modifier = Modifier.padding(horizontal = 48.dp))
+            }
             list.isEmpty() -> EmptyGames(Modifier.readableWidth().padding(Spacing.l))
             else -> LazyColumn(Modifier.readableWidth()) {
                 item {
