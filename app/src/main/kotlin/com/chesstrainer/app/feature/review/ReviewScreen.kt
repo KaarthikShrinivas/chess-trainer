@@ -12,14 +12,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,16 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chesstrainer.app.feature.game.HistoryArrows
+import com.chesstrainer.app.feature.game.MoveSoundEffect
 import com.chesstrainer.app.feature.game.MoveStrip
 import com.chesstrainer.app.feature.game.MoveTag
-import com.chesstrainer.app.feature.game.MoveSoundEffect
 import com.chesstrainer.app.feature.game.shownAt
 import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.ui.components.fullScreen
-import com.chesstrainer.app.ui.theme.AppColors
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.review.MoveClass
 import com.chesstrainer.ui.board.BoardArrow
@@ -68,20 +66,20 @@ fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit) {
 @Composable
 private fun Progress(text: String, fraction: Float?) {
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text, color = AppColors.TextPrimary)
+        Text(text, color = MaterialTheme.colorScheme.onSurface)
         if (fraction == null) {
-            LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp), color = AppColors.Accent)
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp), color = MaterialTheme.colorScheme.primary)
         } else {
-            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), color = AppColors.Accent)
+            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), color = MaterialTheme.colorScheme.primary)
         }
-        Text("Stockfish checks every move once; the result is saved.", color = AppColors.TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
+        Text("Stockfish checks every move once; the result is saved.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
     }
 }
 
 @Composable
 private fun Failure(message: String, onRetry: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(message, color = AppColors.TextPrimary)
+        Text(message, color = MaterialTheme.colorScheme.onSurface)
         Button(onClick = onRetry, modifier = Modifier.padding(top = 12.dp)) { Text("Try again") }
     }
 }
@@ -156,18 +154,18 @@ private fun CoachCard(state: ReviewUiState.Ready) {
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .heightIn(min = 56.dp)
-            .background(AppColors.Surface, RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (moveReview == null) {
             val opening = state.review.opening?.let { " Opening: ${it.name}." } ?: ""
-            Text("Step through the game with the arrows, or tap the graph.$opening", color = AppColors.TextSecondary)
+            Text("Step through the game with the arrows, or tap the graph.$opening", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             ClassIcon(moveReview.moveClass, size = 28.dp)
             Column(Modifier.padding(start = 10.dp)) {
-                Text(explain(moveReview, state.review.opening), color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-                Text(moveClassLine(moveReview.moveClass, moveReview.accuracy), color = AppColors.TextSecondary, fontSize = 12.sp)
+                Text(explain(moveReview, state.review.opening), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                Text(moveClassLine(moveReview.moveClass, moveReview.accuracy), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -184,7 +182,7 @@ private fun NavigationRow(state: ReviewUiState.Ready, viewModel: ReviewViewModel
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = viewModel::flipBoard) { Icon(Icons.Filled.Refresh, "Flip board", tint = AppColors.TextPrimary) }
+        IconButton(onClick = viewModel::flipBoard) { Icon(Icons.Filled.SwapVert, "Flip board") }
         HistoryArrows(state.shownPly, state.game.ply, viewModel::onHistoryStep)
     }
 }

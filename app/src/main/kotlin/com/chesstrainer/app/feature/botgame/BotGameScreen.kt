@@ -1,5 +1,11 @@
 package com.chesstrainer.app.feature.botgame
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -8,8 +14,8 @@ import com.chesstrainer.app.feature.game.CapturedInfo
 import com.chesstrainer.app.feature.game.GameAction
 import com.chesstrainer.app.feature.game.GameBoardLayout
 import com.chesstrainer.app.feature.game.GameScreenModel
-import com.chesstrainer.app.feature.game.gameOverInfo
 import com.chesstrainer.app.feature.game.PlayerInfo
+import com.chesstrainer.app.feature.game.gameOverInfo
 import com.chesstrainer.app.feature.game.shownAt
 import com.chesstrainer.core.position.MaterialBalance
 
@@ -71,9 +77,9 @@ private fun BotGameUiState.title(): String =
  * A finished game offers its review once it has been saved.
  */
 private fun BotGameUiState.actions(viewModel: BotGameViewModel, onOpenReview: (String) -> Unit): List<GameAction> {
-    if (engineError != null) return listOf(GameAction("Retry", onClick = viewModel::retryEngine))
-    val undo = GameAction("Undo", enabled = canUndo, onClick = viewModel::undo).takeUnless { isTimed }
-    if (!game.isOver) return listOfNotNull(undo, GameAction("Resign", confirmText = "Resign this game?", onClick = viewModel::resign))
+    if (engineError != null) return listOf(GameAction("Retry", Icons.Filled.Refresh, onClick = viewModel::retryEngine))
+    val undo = GameAction("Undo", Icons.AutoMirrored.Filled.Undo, enabled = canUndo, onClick = viewModel::undo).takeUnless { isTimed }
+    if (!game.isOver) return listOfNotNull(undo, GameAction("Resign", Icons.Filled.Flag, confirmText = "Resign this game?", onClick = viewModel::resign))
     return resultActions(viewModel, onOpenReview) + listOfNotNull(undo)
 }
 
@@ -81,7 +87,7 @@ private fun BotGameUiState.actions(viewModel: BotGameViewModel, onOpenReview: (S
 private fun BotGameUiState.resultActions(viewModel: BotGameViewModel, onOpenReview: (String) -> Unit): List<GameAction> {
     val reviewId = savedGameId
     return listOf(
-        GameAction("Review", enabled = reviewId != null) { reviewId?.let(onOpenReview) },
-        GameAction("Rematch", onClick = viewModel::rematch),
+        GameAction("Review", Icons.Filled.Insights, enabled = reviewId != null) { reviewId?.let(onOpenReview) },
+        GameAction("Rematch", Icons.Filled.Replay, onClick = viewModel::rematch),
     )
 }

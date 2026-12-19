@@ -7,12 +7,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.chesstrainer.app.ui.theme.AppColors
 
 /**
  * Back and forward arrows for move history, shared by game and review screens.
@@ -56,7 +56,7 @@ private fun HistoryButton(
             imageVector = icon,
             contentDescription = description,
             modifier = Modifier.size(32.dp),
-            tint = if (enabled) AppColors.TextPrimary else AppColors.TextDisabled,
+            tint = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
         )
     }
 }

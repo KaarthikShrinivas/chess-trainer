@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window colour before Compose draws; matches the Material 3 background of the dark theme. -->
+    <style name="Theme.ChessTrainer" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF0E1513</item>
+    </style>
+</resources>

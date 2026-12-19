@@ -11,7 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,8 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.chesstrainer.app.ui.theme.AppColors
 import com.chesstrainer.ui.board.MoveMarkIcon
 
 /** One numbered row of the move table: White's move and, if played, Black's reply. */
@@ -56,7 +54,7 @@ fun MoveTable(moves: List<String>, shownPly: Int, onGoToPly: (Int) -> Unit, modi
         state = listState,
         modifier = modifier
             .fillMaxWidth()
-            .background(AppColors.Surface),
+            .background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
         itemsIndexed(rows, key = { _, row -> row.number }) { index, row ->
             MoveTableRow(row, isStriped = index % 2 == 1, shownPly = shownPly, onGoToPly = onGoToPly)
@@ -69,11 +67,11 @@ private fun MoveTableRow(row: MoveRow, isStriped: Boolean, shownPly: Int, onGoTo
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (isStriped) AppColors.SurfaceRaised.copy(alpha = 0.5f) else Color.Transparent)
+            .background(if (isStriped) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f) else Color.Transparent)
             .padding(horizontal = 12.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("${row.number}.", color = AppColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.width(40.dp))
+        Text("${row.number}.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(40.dp))
         MoveCell(row.white, row.whitePly, shownPly, onGoToPly, tag = null, Modifier.weight(1f))
         Box(Modifier.weight(1f)) {
             row.black?.let { MoveCell(it, row.blackPly, shownPly, onGoToPly, tag = null) }
@@ -99,14 +97,14 @@ fun MoveStrip(
     }
     LazyRow(
         state = listState,
-        modifier = modifier.fillMaxWidth().background(AppColors.Surface, RoundedCornerShape(8.dp)),
+        modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         itemsIndexed(moves) { index, san ->
             val ply = index + 1
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (ply % 2 == 1) {
-                    Text("${(ply + 1) / 2}.", color = AppColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp))
+                    Text("${(ply + 1) / 2}.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
                 }
                 MoveCell(san, ply, shownPly, onGoToPly, tagOf(ply))
             }
@@ -130,11 +128,11 @@ private fun MoveCell(
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = san,
-            color = if (isShown) AppColors.TextPrimary else AppColors.TextSecondary,
-            fontSize = 15.sp,
+            color = if (isShown) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge,
             fontWeight = if (isShown) FontWeight.Bold else FontWeight.Medium,
             modifier = Modifier
-                .background(if (isShown) AppColors.SurfaceRaised else Color.Transparent, RoundedCornerShape(4.dp))
+                .background(if (isShown) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent, MaterialTheme.shapes.extraSmall)
                 .clickable { onGoToPly(ply) }
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         )

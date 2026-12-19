@@ -1,17 +1,19 @@
 package com.chesstrainer.app.feature.bots
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,10 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.chesstrainer.app.ui.theme.AppColors
+import com.chesstrainer.app.ui.theme.Spacing
 import com.chesstrainer.core.clock.TimeControl
 import com.chesstrainer.core.clock.TimeControls
 
@@ -37,17 +37,17 @@ fun TimeControl?.displayLabel(): String = this?.let { "${it.category.label} · $
 @Composable
 fun TimeControlSelector(selected: TimeControl?, onSelect: (TimeControl?) -> Unit, modifier: Modifier = Modifier) {
     var showDialog by remember { mutableStateOf(false) }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .background(AppColors.SurfaceRaised, RoundedCornerShape(12.dp))
-            .clickable { showDialog = true }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    OutlinedCard(
+        onClick = { showDialog = true },
+        modifier = modifier.padding(horizontal = Spacing.l).fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
     ) {
-        Text("Time", color = AppColors.TextSecondary, modifier = Modifier.weight(1f))
-        Text(selected.displayLabel(), color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text("Time", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = Spacing.m).weight(1f))
+            Text(selected.displayLabel(), style = MaterialTheme.typography.titleSmall)
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
     }
     if (showDialog) {
         TimeControlDialog(
@@ -87,18 +87,13 @@ private fun ChipGroup(
     onSelect: (TimeControl?) -> Unit,
 ) {
     Column {
-        Text(title, color = AppColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             options.forEach { (control, label) ->
                 FilterChip(
                     selected = control == selected,
                     onClick = { onSelect(control) },
                     label = { Text(label) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = AppColors.Accent,
-                        selectedLabelColor = AppColors.OnAccent,
-                        labelColor = AppColors.TextPrimary,
-                    ),
                 )
             }
         }

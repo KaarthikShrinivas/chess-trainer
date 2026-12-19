@@ -1,18 +1,17 @@
 package com.chesstrainer.app.feature.games
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,16 +22,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chesstrainer.app.ui.components.InitialAvatar
 import com.chesstrainer.app.ui.components.ScreenTopBar
+import com.chesstrainer.app.ui.components.StatusPill
 import com.chesstrainer.app.ui.components.fullScreen
-import com.chesstrainer.app.ui.theme.AppColors
+import com.chesstrainer.app.ui.components.readableWidth
+import com.chesstrainer.app.ui.theme.ChessColors
+import com.chesstrainer.app.ui.theme.Spacing
 import com.chesstrainer.core.clock.TimeControl
 import com.chesstrainer.core.game.GameResult
 import com.chesstrainer.gamestore.GameInfo
@@ -43,10 +44,10 @@ import com.chesstrainer.core.model.Color as ChessColor
 
 /** Outcome of a saved game from the user's side. */
 enum class Outcome(val label: String, val color: Color) {
-    WON("Won", Color(0xFF7DB43A)),
-    LOST("Lost", Color(0xFFD9413B)),
-    DRAW("Draw", Color(0xFFA7B0B8)),
-    UNFINISHED("-", Color(0xFFA7B0B8)),
+    WON("Won", ChessColors.Win),
+    LOST("Lost", ChessColors.Loss),
+    DRAW("Draw", ChessColors.Draw),
+    UNFINISHED("Unfinished", ChessColors.Draw),
 }
 
 fun StoredGame.outcome(): Outcome {
@@ -75,29 +76,23 @@ fun GamesScreen(
     LaunchedEffect(Unit) { viewModel.refresh() }
     Column(Modifier.fullScreen()) {
         ScreenTopBar("Game review", onBack = onBack) {
-            TextButton(onClick = onOpenImport) { Text("Import", color = AppColors.Accent) }
+            TextButton(onClick = onOpenImport) { Text("Import") }
         }
         val list = games
         when {
-            list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = AppColors.Accent)
-            }
-            list.isEmpty() -> Text(
-                "No games yet. Games you finish against bots, or import, are saved here for review.",
-                color = AppColors.TextSecondary,
-                modifier = Modifier.padding(16.dp),
-            )
-            else -> LazyColumn {
+            list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            list.isEmpty() -> EmptyGames(Modifier.readableWidth().padding(Spacing.l))
+            else -> LazyColumn(Modifier.readableWidth()) {
                 item {
                     Text(
                         "Your last ${viewModel.capacity} games are kept; older ones are removed automatically. Press and hold a game to delete it.",
-                        color = AppColors.TextSecondary,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xs),
                     )
                 }
                 items(list, key = { it.id }) { game ->
-                    GameRow(
+                    GameListItem(
                         game = game,
                         onClick = { onOpenGame(game.id) },
                         onLongClick = { pendingDelete = game },
@@ -109,8 +104,20 @@ fun GamesScreen(
     }
 }
 
+/** Shown when no game is saved yet. */
 @Composable
-private fun GameRow(game: StoredGame, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
+fun EmptyGames(modifier: Modifier = Modifier) {
+    Text(
+        "No games yet. Games you finish against bots, or import, are saved here for review.",
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = modifier,
+    )
+}
+
+/** One saved game: opponent, how it ended, and the result from the user's side. */
+@Composable
+fun GameListItem(game: StoredGame, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null) {
     val title = gameTitle(game.info)
     val outcome = game.outcome()
     val details = listOfNotNull(
@@ -118,26 +125,21 @@ private fun GameRow(game: StoredGame, onClick: () -> Unit, onLongClick: () -> Un
         timeControlLabel(game.info.timeControl),
         DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(game.playedAtMillis)),
     ).joinToString(" · ")
-    Row(
-        modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(AppColors.Surface)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        InitialAvatar(title.avatarName, size = 40.dp)
-        Column(Modifier.padding(start = 12.dp).weight(1f)) {
-            Text(title.text, color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-            Text(details, color = AppColors.TextSecondary, fontSize = 12.sp)
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(outcome.label, color = outcome.color, fontWeight = FontWeight.Bold)
-            Text(if (game.hasReview) "Reviewed" else "Not reviewed", color = AppColors.TextSecondary, fontSize = 11.sp)
-        }
-    }
+    ListItem(
+        modifier = modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        headlineContent = { Text(title.text, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        supportingContent = { Text(details, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        leadingContent = { InitialAvatar(title.avatarName, size = 40.dp) },
+        trailingContent = {
+            Column(horizontalAlignment = Alignment.End) {
+                StatusPill(outcome.label, outcome.color)
+                if (game.hasReview) {
+                    Text("Reviewed", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = Spacing.xs))
+                }
+            }
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }
 
 /** Row heading: "vs Bob" when the user's side is known, else "Alice vs Bob". */
@@ -159,7 +161,7 @@ private fun DeleteDialog(title: String, onConfirm: () -> Unit, onDismiss: () -> 
         onDismissRequest = onDismiss,
         title = { Text("Delete game?") },
         text = { Text("$title and its review will be removed from this phone.") },
-        confirmButton = { TextButton(onClick = { onDismiss(); onConfirm() }) { Text("Delete", color = AppColors.Danger) } },
+        confirmButton = { TextButton(onClick = { onDismiss(); onConfirm() }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

@@ -1,5 +1,9 @@
 package com.chesstrainer.app.feature.board
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,9 +58,9 @@ private fun BoardUiState.toScreenModel(viewModel: BoardViewModel): GameScreenMod
         topPlayer = player(orientation.opposite),
         bottomPlayer = player(orientation),
         actions = listOf(
-            GameAction("New game", onClick = viewModel::newGame),
-            GameAction("Undo", enabled = canUndo, onClick = viewModel::undo),
-            GameAction("Flip", onClick = viewModel::flipBoard),
+            GameAction("New game", Icons.Filled.Add, onClick = viewModel::newGame),
+            GameAction("Undo", Icons.AutoMirrored.Filled.Undo, enabled = canUndo, onClick = viewModel::undo),
+            GameAction("Flip", Icons.Filled.SwapVert, onClick = viewModel::flipBoard),
         ),
     )
 }

@@ -21,6 +21,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,8 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.chesstrainer.app.ui.theme.AppColors
 
 /** How the game ended for the user; picks the card's accent colour. */
 enum class GameOverTone(val color: Color) {
@@ -84,7 +83,7 @@ private fun CardContent(info: GameOverInfo, onClose: () -> Unit) {
     Column(
         Modifier
             .widthIn(max = CARD_MAX_WIDTH)
-            .background(AppColors.Surface, RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large)
             .padding(bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -95,26 +94,26 @@ private fun CardContent(info: GameOverInfo, onClose: () -> Unit) {
             Text(
                 info.title,
                 color = Color.White,
-                fontSize = 22.sp,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).padding(start = 48.dp, top = 12.dp, bottom = 12.dp),
             )
             IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color.White) }
         }
-        Text(info.reason, color = AppColors.TextSecondary, modifier = Modifier.padding(12.dp))
+        Text(info.reason, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             info.actions.forEachIndexed { index, action ->
                 if (index == 0) {
                     Button(
                         onClick = action.onClick,
                         enabled = action.enabled,
-                        colors = ButtonDefaults.buttonColors(containerColor = AppColors.Accent, contentColor = AppColors.OnAccent),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(action.label) }
                 } else {
                     OutlinedButton(onClick = action.onClick, enabled = action.enabled, modifier = Modifier.fillMaxWidth()) {
-                        Text(action.label, color = AppColors.TextPrimary)
+                        Text(action.label, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }

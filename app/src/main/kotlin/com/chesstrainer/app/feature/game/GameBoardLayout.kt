@@ -1,6 +1,7 @@
 package com.chesstrainer.app.feature.game
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,9 +14,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,16 +28,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
-import androidx.compose.ui.unit.sp
 import com.chesstrainer.app.ui.components.InitialAvatar
 import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.ui.components.fullScreen
-import com.chesstrainer.app.ui.theme.AppColors
+import com.chesstrainer.app.ui.theme.Spacing
 import com.chesstrainer.core.model.Piece
 import com.chesstrainer.core.model.PieceType
 import com.chesstrainer.core.model.Square
@@ -45,6 +50,7 @@ import com.chesstrainer.ui.board.PieceImage
 private val PORTRAIT_CHROME = 300.dp
 private val MIN_BOARD = 160.dp
 private const val LANDSCAPE_BOARD_SHARE = 0.6f
+private const val DISABLED_ALPHA = 0.38f
 private val PROMOTION_CHOICES = listOf(PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT)
 
 /** User input callbacks for a playable board and its move history. */
@@ -138,43 +144,50 @@ private fun PlayerBar(player: PlayerInfo) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         InitialAvatar(player.name, size = 36.dp)
-        Column(Modifier.padding(start = 10.dp).weight(1f)) {
+        Column(Modifier.padding(start = Spacing.m).weight(1f)) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(player.name, color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                Text(player.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 player.subtitle?.let {
-                    Text(it, color = AppColors.TextSecondary, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
+                    Text(
+                        it,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
                 }
             }
             CapturedPiecesRow(player.captured, Modifier.padding(top = 2.dp))
         }
         when {
-            player.isThinking -> CircularProgressIndicator(Modifier.size(18.dp), color = AppColors.Accent, strokeWidth = 2.dp)
-            player.isToMove && player.clock == null -> Box(Modifier.size(10.dp).background(AppColors.Accent, CircleShape))
+            player.isThinking -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            player.isToMove && player.clock == null -> Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
         }
-        player.clock?.let { ClockBox(it, Modifier.padding(start = 10.dp)) }
+        player.clock?.let { ClockBox(it, Modifier.padding(start = Spacing.m)) }
     }
 }
 
-/** Clock on the right of a player bar: bright while running, red when low. */
+/** Clock on the right of a player bar: high contrast while running, red when low. */
 @Composable
 private fun ClockBox(clock: ClockDisplay, modifier: Modifier = Modifier) {
-    val background = when {
-        clock.isRunning && clock.isLow -> AppColors.Danger
-        clock.isRunning -> AppColors.TextPrimary
-        else -> AppColors.SurfaceRaised
+    val colors = MaterialTheme.colorScheme
+    val (background, textColor) = when {
+        clock.isRunning && clock.isLow -> colors.error to colors.onError
+        clock.isRunning -> colors.inverseSurface to colors.inverseOnSurface
+        else -> colors.surfaceContainerHigh to colors.onSurfaceVariant
     }
-    val textColor = if (clock.isRunning && !clock.isLow) AppColors.Background else AppColors.TextPrimary
     Text(
         text = clock.text,
         modifier = modifier
-            .background(background, RoundedCornerShape(6.dp))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .background(background, MaterialTheme.shapes.small)
+            .padding(horizontal = Spacing.m, vertical = 6.dp),
         color = textColor,
-        fontSize = 20.sp,
+        style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
         fontFamily = FontFamily.Monospace,
     )
@@ -188,31 +201,49 @@ private fun StatusLine(model: GameScreenModel) {
         text = if (model.isLive) model.statusText else model.historyStatus(),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        color = if (isOver) AppColors.Accent else AppColors.TextSecondary,
+            .padding(horizontal = Spacing.m, vertical = Spacing.xs),
+        color = if (isOver) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
         fontWeight = if (isOver) FontWeight.SemiBold else FontWeight.Normal,
     )
 }
 
-/** Screen actions on the left, history arrows on the right. */
+/** Bottom bar: screen actions as icon buttons with labels, then the history arrows. */
 @Composable
 private fun ActionBar(model: GameScreenModel, onHistoryStep: (HistoryStep) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(AppColors.Surface)
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        var pending by remember { mutableStateOf<GameAction?>(null) }
-        model.actions.forEach { action ->
-            TextButton(onClick = { if (action.confirmText != null) pending = action else action.onClick() }, enabled = action.enabled) {
-                Text(action.label)
+    var pending by remember { mutableStateOf<GameAction?>(null) }
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            model.actions.forEach { action ->
+                ActionButton(
+                    action = action,
+                    onClick = { if (action.confirmText != null) pending = action else action.onClick() },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
+                HistoryArrows(model.shownPly, model.moves.size, onHistoryStep)
             }
         }
-        pending?.let { action -> ConfirmDialog(action, onDismiss = { pending = null }) }
-        HistoryArrows(model.shownPly, model.moves.size, onHistoryStep)
+    }
+    pending?.let { action -> ConfirmDialog(action, onDismiss = { pending = null }) }
+}
+
+@Composable
+private fun ActionButton(action: GameAction, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (action.enabled) 1f else DISABLED_ALPHA)
+    Column(
+        modifier = modifier
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(enabled = action.enabled, role = Role.Button, onClick = onClick)
+            .padding(vertical = Spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(action.icon, contentDescription = null, tint = color)
+        Text(action.label, color = color, style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }
 
@@ -223,7 +254,7 @@ private fun ConfirmDialog(action: GameAction, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         text = { Text(action.confirmText.orEmpty()) },
         confirmButton = {
-            TextButton(onClick = { onDismiss(); action.onClick() }) { Text(action.label, color = AppColors.Danger) }
+            TextButton(onClick = { onDismiss(); action.onClick() }) { Text(action.label, color = MaterialTheme.colorScheme.error) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )

@@ -6,9 +6,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +36,7 @@ import com.chesstrainer.app.feature.botgame.BotGameViewModel
 import com.chesstrainer.app.feature.bots.BotPickerScreen
 import com.chesstrainer.app.feature.games.GamesScreen
 import com.chesstrainer.app.feature.games.GamesViewModel
+import com.chesstrainer.app.feature.home.HomeActions
 import com.chesstrainer.app.feature.home.HomeScreen
 import com.chesstrainer.app.feature.importer.DocumentTextReader
 import com.chesstrainer.app.feature.importer.ImportScreen
@@ -50,7 +52,6 @@ import com.chesstrainer.app.feature.review.ReviewScreen
 import com.chesstrainer.app.feature.review.ReviewViewModel
 import com.chesstrainer.app.feature.style.PlayStyleScreen
 import com.chesstrainer.app.feature.style.PlayStyleViewModel
-import com.chesstrainer.app.ui.theme.AppColors
 import com.chesstrainer.bots.BotCatalog
 import com.chesstrainer.core.clock.TimeControl
 import com.chesstrainer.core.model.Color
@@ -75,7 +76,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
 @Composable
 private fun AppScaffold(navController: NavHostController, currentRoute: String?) {
     Scaffold(
-        containerColor = AppColors.Background,
+        containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
             if (TopLevelTab.isTopLevel(currentRoute)) {
@@ -92,15 +93,7 @@ private fun AppScaffold(navController: NavHostController, currentRoute: String?)
                 popEnterTransition = { ScreenTransitions.popEnter },
                 popExitTransition = { ScreenTransitions.popExit },
             ) {
-                composable(Routes.HOME) {
-                    HomeScreen(
-                        onOpenProfile = { navController.navigate(Routes.PROFILE) },
-                        onOpenBots = { navController.navigate(Routes.BOTS) },
-                        onOpenBoard = { navController.navigate(Routes.BOARD) },
-                        onOpenGames = { navController.navigate(Routes.GAMES) },
-                        onOpenImport = { navController.navigate(Routes.IMPORT) },
-                    )
-                }
+                composable(Routes.HOME) { HomeRoute(navController) }
                 composable(Routes.GAMES) {
                     val container = LocalAppContainer.current
                     GamesScreen(
@@ -149,6 +142,7 @@ private fun AppScaffold(navController: NavHostController, currentRoute: String?)
                         soundsEnabled = soundsEnabled,
                         onSoundsChanged = soundSettings::setEnabled,
                         onOpenProfile = { navController.navigate(Routes.PROFILE) },
+                        onOpenImport = { navController.navigate(Routes.IMPORT) },
                         onOpenAbout = { navController.navigate(Routes.ABOUT) },
                     )
                 }
@@ -177,6 +171,27 @@ private fun AppScaffold(navController: NavHostController, currentRoute: String?)
             }
         }
     }
+}
+
+@Composable
+private fun HomeRoute(navController: NavHostController) {
+    val container = LocalAppContainer.current
+    val gamesViewModel: GamesViewModel = viewModel(factory = GamesViewModel.factory(container.gameStore))
+    val games by gamesViewModel.games.collectAsStateWithLifecycle()
+    // Refreshed each time Home shows, so a finished or imported game appears at once.
+    LaunchedEffect(Unit) { gamesViewModel.refresh() }
+    val actions = remember(navController) {
+        HomeActions(
+            openProfile = { navController.navigate(Routes.PROFILE) },
+            openBots = { navController.navigate(Routes.BOTS) },
+            openBoard = { navController.navigate(Routes.BOARD) },
+            openGames = { navController.navigate(Routes.GAMES) },
+            openImport = { navController.navigate(Routes.IMPORT) },
+            openStyle = { navController.navigate(Routes.STYLE) },
+            openGame = { id -> navController.navigate(Routes.review(id)) },
+        )
+    }
+    HomeScreen(recentGames = games.orEmpty(), actions = actions)
 }
 
 /** Resolves navigation arguments into a bot game; unknown arguments fall back to going back. */
@@ -227,20 +242,14 @@ private fun ReviewRoute(arguments: Bundle?, onBack: () -> Unit) {
 
 @Composable
 private fun BottomMenu(currentRoute: String?, onSelect: (TopLevelTab) -> Unit) {
-    NavigationBar(containerColor = AppColors.Surface) {
+    NavigationBar {
         TopLevelTab.entries.forEach { tab ->
+            val selected = currentRoute == tab.route
             NavigationBarItem(
-                selected = currentRoute == tab.route,
+                selected = selected,
                 onClick = { onSelect(tab) },
-                icon = { Icon(tab.icon, contentDescription = null) },
+                icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
                 label = { Text(tab.label) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = AppColors.Accent,
-                    selectedTextColor = AppColors.Accent,
-                    unselectedIconColor = AppColors.TextSecondary,
-                    unselectedTextColor = AppColors.TextSecondary,
-                    indicatorColor = AppColors.SurfaceRaised,
-                ),
             )
         }
     }

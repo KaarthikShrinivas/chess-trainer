@@ -1,96 +1,132 @@
 package com.chesstrainer.app.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.chesstrainer.app.ui.theme.AppColors
+import com.chesstrainer.app.ui.theme.Spacing
 
 private const val DISABLED_ALPHA = 0.45f
+private const val AVATAR_TEXT_RATIO = 0.45f
+private val LEADING_ICON_BOX = 40.dp
+private val LEADING_ICON = 22.dp
 
-/** Simple top bar: optional back button, title, optional trailing content. */
+// ---- Bars ----------------------------------------------------------------------------------------
+
+/**
+ * Material 3 top app bar. Screens already pad for the status bar, so the bar adds no insets itself.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScreenTopBar(
     title: String,
     onBack: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (onBack != null) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = AppColors.TextPrimary)
+    TopAppBar(
+        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        navigationIcon = {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                }
             }
-        } else {
-            Spacer(Modifier.width(12.dp))
-        }
-        Text(title, color = AppColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.weight(1f))
-        trailing()
-    }
+        },
+        actions = { trailing() },
+        windowInsets = WindowInsets(0),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+    )
 }
+
+// ---- Identity ------------------------------------------------------------------------------------
 
 /** Rounded square avatar showing the first letter of a name. */
 @Composable
 fun InitialAvatar(name: String, size: Dp, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(size)
-            .background(AppColors.Accent, RoundedCornerShape(size / 6)),
-        contentAlignment = Alignment.Center,
+    Surface(
+        modifier = modifier.size(size),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
-        Text(
-            text = name.firstOrNull()?.uppercase() ?: "?",
-            color = AppColors.OnAccent,
-            fontWeight = FontWeight.Bold,
-            fontSize = (size.value * 0.45f).sp,
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = name.firstOrNull()?.uppercase() ?: "?",
+                fontWeight = FontWeight.Bold,
+                fontSize = (size.value * AVATAR_TEXT_RATIO).sp,
+            )
+        }
     }
 }
 
+/** Icon in a tinted circle, used at the start of list rows and tiles. */
 @Composable
-fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
-        color = AppColors.TextSecondary,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold,
-    )
+fun IconBadge(icon: ImageVector, modifier: Modifier = Modifier, boxSize: Dp = LEADING_ICON_BOX) {
+    Surface(
+        modifier = modifier.size(boxSize),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(LEADING_ICON))
+        }
+    }
 }
 
-/**
- * One tappable row in a menu card. Rows that are not built yet show "Coming soon" and do nothing.
- */
+// ---- Lists ---------------------------------------------------------------------------------------
+
+/** Section heading above a card or list, with an optional action such as "See all". */
+@Composable
+fun SectionTitle(text: String, actionLabel: String? = null, onAction: () -> Unit = {}) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = Spacing.xl, end = Spacing.s, top = Spacing.l, bottom = Spacing.xs)
+            .heightIn(min = 40.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        if (actionLabel != null) TextButton(onClick = onAction) { Text(actionLabel) }
+    }
+}
+
+/** One tappable row in a menu card. Rows that are not built yet show "Soon" and do nothing. */
 @Composable
 fun MenuRow(
     icon: ImageVector,
@@ -99,57 +135,65 @@ fun MenuRow(
     enabled: Boolean = true,
     onClick: () -> Unit = {},
 ) {
-    Row(
+    ListItem(
         modifier = Modifier
-            .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick)
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(24.dp))
-        Column(Modifier.padding(start = 16.dp).weight(1f)) {
-            Text(title, color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-            subtitle?.let { Text(it, color = AppColors.TextSecondary, fontSize = 13.sp) }
-        }
-        if (!enabled) {
-            Text("Coming soon", color = AppColors.TextSecondary, fontSize = 12.sp)
-        }
-    }
+            .alpha(if (enabled) 1f else DISABLED_ALPHA),
+        headlineContent = { Text(title, fontWeight = FontWeight.Medium) },
+        supportingContent = subtitle?.let { { Text(it) } },
+        leadingContent = { IconBadge(icon) },
+        trailingContent = {
+            if (enabled) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+            } else {
+                Text("Soon", style = MaterialTheme.typography.labelMedium)
+            }
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }
 
 /** Menu row with an on/off switch; the whole row toggles. */
 @Composable
 fun SwitchRow(icon: ImageVector, title: String, subtitle: String?, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    ListItem(
+        modifier = Modifier.clickable { onCheckedChange(!checked) },
+        headlineContent = { Text(title, fontWeight = FontWeight.Medium) },
+        supportingContent = subtitle?.let { { Text(it) } },
+        leadingContent = { IconBadge(icon) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = onCheckedChange) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
+}
+
+/** Card that groups menu rows or content, with the app's standard side margin. */
+@Composable
+fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = modifier
+            .padding(horizontal = Spacing.l)
+            .fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Icon(icon, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(24.dp))
-        Column(Modifier.padding(start = 16.dp).weight(1f)) {
-            Text(title, color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-            subtitle?.let { Text(it, color = AppColors.TextSecondary, fontSize = 13.sp) }
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = AppColors.Accent, checkedThumbColor = AppColors.OnAccent),
-        )
+        Column(content = content)
     }
 }
 
-/** Raised card that groups menu rows or content. */
+/** Short coloured label, e.g. a game result. */
 @Composable
-fun AppCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(
-        modifier = modifier
-            .padding(horizontal = 12.dp)
-            .fillMaxWidth()
-            .background(AppColors.Surface, RoundedCornerShape(12.dp)),
+fun StatusPill(text: String, color: Color, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = color.copy(alpha = 0.16f),
+        contentColor = color,
     ) {
-        content()
+        Text(
+            text,
+            modifier = Modifier.padding(horizontal = Spacing.s + 2.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }

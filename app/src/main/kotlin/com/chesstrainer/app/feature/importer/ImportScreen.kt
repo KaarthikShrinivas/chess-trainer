@@ -21,6 +21,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -34,16 +35,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chesstrainer.app.ui.components.AppCard
 import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.ui.components.SectionTitle
 import com.chesstrainer.app.ui.components.fullScreen
-import com.chesstrainer.app.ui.theme.AppColors
+import com.chesstrainer.app.ui.components.readableWidth
 
 /** File types offered in the picker; many apps save PGN as plain text, so allow that too. */
-private val MAX_CONTENT_WIDTH = 600.dp
 
 private val PGN_MIME_TYPES = arrayOf("application/x-chess-pgn", "application/vnd.chess-pgn", "text/plain", "application/octet-stream")
 
@@ -65,7 +64,7 @@ fun ImportScreen(
     Column(Modifier.fullScreen().verticalScroll(rememberScrollState())) {
         ScreenTopBar("Import games", onBack = onBack)
         Column(
-            Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = MAX_CONTENT_WIDTH),
+            Modifier.readableWidth(),
         ) { ImportForm(state, viewModel, onPickFile = { pickFile.launch(PGN_MIME_TYPES) }, onOpenGames = onOpenGames) }
     }
 }
@@ -96,11 +95,11 @@ private fun UsernameCard(state: ImportUiState, viewModel: ImportViewModel) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { viewModel.importFromChessCom() }),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = AppColors.TextPrimary,
-                    unfocusedTextColor = AppColors.TextPrimary,
-                    focusedBorderColor = AppColors.Accent,
-                    focusedLabelColor = AppColors.Accent,
-                    unfocusedLabelColor = AppColors.TextSecondary,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    focusedLabelColor = MaterialTheme.colorScheme.primary,
+                    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -114,7 +113,7 @@ private fun ChessComCard(state: ImportUiState, viewModel: ImportViewModel) {
     SectionTitle("From chess.com")
     AppCard {
         Column(Modifier.padding(12.dp)) {
-            Text("Latest games", color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+            Text("Latest games", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ImportViewModel.COUNT_CHOICES.forEach { count ->
                     FilterChip(
@@ -123,9 +122,9 @@ private fun ChessComCard(state: ImportUiState, viewModel: ImportViewModel) {
                         enabled = !state.isWorking,
                         label = { Text("$count") },
                         colors = FilterChipDefaults.filterChipColors(
-                            labelColor = AppColors.TextSecondary,
-                            selectedContainerColor = AppColors.Accent,
-                            selectedLabelColor = AppColors.OnAccent,
+                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                         ),
                     )
                 }
@@ -133,7 +132,7 @@ private fun ChessComCard(state: ImportUiState, viewModel: ImportViewModel) {
             Button(
                 onClick = viewModel::importFromChessCom,
                 enabled = !state.isWorking && state.username.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = AppColors.Accent, contentColor = AppColors.OnAccent),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             ) { Text("Import from chess.com") }
             Hint("Uses chess.com's public data: no password needed. Only standard chess is imported.")
@@ -147,7 +146,7 @@ private fun PgnCard(enabled: Boolean, onPick: () -> Unit) {
     AppCard {
         Column(Modifier.padding(12.dp)) {
             OutlinedButton(onClick = onPick, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-                Text("Choose PGN file", color = if (enabled) AppColors.TextPrimary else AppColors.TextDisabled)
+                Text("Choose PGN file", color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f))
             }
             Hint("Exports from chess.com, lichess or any chess app. Files up to 10 MB.")
         }
@@ -160,21 +159,21 @@ private fun StatusArea(status: ImportStatus, onOpenGames: () -> Unit) {
         when (status) {
             ImportStatus.Idle -> Hint("Only your newest 100 games are kept on the phone; older ones are removed.")
             is ImportStatus.Working -> {
-                Text(status.message, color = AppColors.TextPrimary)
-                LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = AppColors.Accent)
+                Text(status.message, color = MaterialTheme.colorScheme.onSurface)
+                LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = MaterialTheme.colorScheme.primary)
             }
             is ImportStatus.Done -> {
-                Text(status.summary, color = AppColors.TextPrimary)
+                Text(status.summary, color = MaterialTheme.colorScheme.onSurface)
                 if (status.added > 0) {
-                    TextButton(onClick = onOpenGames) { Text("Review your games", color = AppColors.Accent) }
+                    TextButton(onClick = onOpenGames) { Text("Review your games", color = MaterialTheme.colorScheme.primary) }
                 }
             }
-            is ImportStatus.Failed -> Text(status.message, color = AppColors.Danger)
+            is ImportStatus.Failed -> Text(status.message, color = MaterialTheme.colorScheme.error)
         }
     }
 }
 
 @Composable
 private fun Hint(text: String) {
-    Text(text, color = AppColors.TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
 }

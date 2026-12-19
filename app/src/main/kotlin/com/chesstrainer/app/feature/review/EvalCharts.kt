@@ -27,8 +27,9 @@ import androidx.compose.ui.unit.dp
 import com.chesstrainer.review.GameReview
 import kotlin.math.roundToInt
 
-private val WHITE_SIDE = Color(0xFFEDEFF1)
-private val BLACK_SIDE = Color(0xFF3A4149)
+/** Colours for White's and Black's side; the same in light and dark themes. */
+internal val WHITE_SIDE = Color(0xFFEDEFF1)
+internal val BLACK_SIDE = Color(0xFF3A4149)
 private val MID_LINE = Color(0x55A7B0B8)
 private val MARKER = Color(0xFF3FB5A3)
 private val BAR_LABEL_SIZE = 9.dp

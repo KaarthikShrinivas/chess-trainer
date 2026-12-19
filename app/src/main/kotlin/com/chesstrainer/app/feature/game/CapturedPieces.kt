@@ -6,14 +6,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.chesstrainer.app.ui.theme.AppColors
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.core.model.Piece
 import com.chesstrainer.core.model.PieceType
@@ -58,7 +57,7 @@ fun CapturedPiecesRow(info: CapturedInfo, modifier: Modifier = Modifier) {
             }
         }
         if (info.lead > 0) {
-            Text("+${info.lead}", color = AppColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text("+${info.lead}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
         }
     }
 }

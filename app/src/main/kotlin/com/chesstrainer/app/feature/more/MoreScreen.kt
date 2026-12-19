@@ -5,43 +5,45 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.chesstrainer.app.ui.components.AppCard
 import com.chesstrainer.app.ui.components.MenuRow
 import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.ui.components.SectionTitle
 import com.chesstrainer.app.ui.components.SwitchRow
 import com.chesstrainer.app.ui.components.fullScreen
+import com.chesstrainer.app.ui.components.readableWidth
 import com.chesstrainer.app.ui.components.tabScreen
-import com.chesstrainer.app.ui.theme.AppColors
+import com.chesstrainer.app.ui.theme.Spacing
 
 @Composable
 fun MoreScreen(
     soundsEnabled: Boolean,
     onSoundsChanged: (Boolean) -> Unit,
     onOpenProfile: () -> Unit,
+    onOpenImport: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     Column(Modifier.tabScreen().verticalScroll(rememberScrollState())) {
         ScreenTopBar("More")
-        SectionTitle("ACCOUNT")
-        AppCard {
-            MenuRow(Icons.Filled.Person, "Profile", onClick = onOpenProfile)
-            MenuRow(Icons.Filled.Add, "Import games", "PGN file or chess.com username", enabled = false)
-        }
-        SectionTitle("APP")
-        AppCard {
-            SwitchRow(Icons.Filled.Notifications, "Sounds", "Move, capture and check sounds", soundsEnabled, onSoundsChanged)
-            MenuRow(Icons.Filled.Settings, "Settings", "Board theme, engine strength", enabled = false)
-            MenuRow(Icons.Filled.Info, "About and licences", onClick = onOpenAbout)
+        Column(Modifier.readableWidth()) {
+            SectionTitle("Account")
+            AppCard {
+                MenuRow(Icons.Filled.Person, "Profile", "Ratings, saved games and play style", onClick = onOpenProfile)
+                MenuRow(Icons.Filled.FileDownload, "Import games", "PGN file or chess.com username", onClick = onOpenImport)
+            }
+            SectionTitle("App")
+            AppCard {
+                SwitchRow(Icons.AutoMirrored.Filled.VolumeUp, "Sounds", "Move, capture and check sounds", soundsEnabled, onSoundsChanged)
+                MenuRow(Icons.Filled.Info, "About and licences", onClick = onOpenAbout)
+            }
         }
     }
 }
@@ -51,8 +53,15 @@ fun MoreScreen(
 fun AboutScreen(onBack: () -> Unit) {
     Column(Modifier.fullScreen().verticalScroll(rememberScrollState())) {
         ScreenTopBar("About", onBack = onBack)
-        ABOUT_PARAGRAPHS.forEach { paragraph ->
-            Text(paragraph, color = AppColors.TextSecondary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        Column(Modifier.readableWidth()) {
+            ABOUT_PARAGRAPHS.forEach { paragraph ->
+                Text(
+                    paragraph,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s),
+                )
+            }
         }
     }
 }

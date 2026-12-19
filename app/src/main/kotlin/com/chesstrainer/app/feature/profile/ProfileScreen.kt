@@ -9,26 +9,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.chesstrainer.app.ui.components.AppCard
 import com.chesstrainer.app.ui.components.InitialAvatar
 import com.chesstrainer.app.ui.components.MenuRow
 import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.ui.components.SectionTitle
 import com.chesstrainer.app.ui.components.fullScreen
-import com.chesstrainer.app.ui.theme.AppColors
+import com.chesstrainer.app.ui.components.readableWidth
+import com.chesstrainer.app.ui.theme.Spacing
 import com.chesstrainer.playstyle.PlayStyleAnalyzer
 
 /** Profile: header, linked account, ratings per category, play style, recent games. */
@@ -42,40 +42,42 @@ fun ProfileScreen(
 ) {
     Column(Modifier.fullScreen().verticalScroll(rememberScrollState())) {
         ScreenTopBar("Profile", onBack = onBack)
-        ProfileHeader(profile, onOpenImport)
-        SectionTitle("STATS")
-        RatingsGrid(profile)
-        SectionTitle("PLAY STYLE")
-        AppCard {
-            val remaining = (PlayStyleAnalyzer.MIN_GAMES - profile.gamesCount).coerceAtLeast(0)
-            MenuRow(
-                Icons.Filled.Star,
-                "Personality and style",
-                if (remaining == 0) "Your traits, openings and what to work on" else "Play or import $remaining more games to unlock",
-                onClick = onOpenStyle,
-            )
+        Column(Modifier.readableWidth()) {
+            ProfileHeader(profile, onOpenImport)
+            SectionTitle("Stats")
+            RatingsGrid(profile)
+            SectionTitle("Play style")
+            AppCard {
+                val remaining = (PlayStyleAnalyzer.MIN_GAMES - profile.gamesCount).coerceAtLeast(0)
+                MenuRow(
+                    Icons.Filled.Psychology,
+                    "Personality and style",
+                    if (remaining == 0) "Your traits, openings and what to work on" else "Play or import $remaining more games to unlock",
+                    onClick = onOpenStyle,
+                )
+            }
+            SectionTitle("Recent games")
+            AppCard {
+                MenuRow(Icons.Filled.Insights, "Saved games", "${profile.gamesCount} games with your side known", onClick = onOpenGames)
+            }
+            Spacer(Modifier.height(Spacing.l))
         }
-        SectionTitle("RECENT GAMES")
-        AppCard {
-            MenuRow(Icons.Filled.Search, "Saved games", "${profile.gamesCount} games with your side known", onClick = onOpenGames)
-        }
-        Spacer(Modifier.height(16.dp))
     }
 }
 
 @Composable
 private fun ProfileHeader(profile: UserProfile, onOpenImport: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(Spacing.l), verticalAlignment = Alignment.CenterVertically) {
         InitialAvatar(profile.displayName, size = 72.dp)
-        Column(Modifier.padding(start = 16.dp)) {
-            Text(profile.displayName, color = AppColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.padding(start = Spacing.l)) {
+            Text(profile.displayName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
                 profile.chessComUsername?.let { "chess.com: $it" } ?: "No chess.com username yet",
-                color = AppColors.TextSecondary,
-                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
             )
-            OutlinedButton(onClick = onOpenImport, modifier = Modifier.padding(top = 8.dp)) {
-                Text(if (profile.chessComUsername == null) "Import chess.com games" else "Import more games", color = AppColors.TextPrimary)
+            FilledTonalButton(onClick = onOpenImport, modifier = Modifier.padding(top = Spacing.s)) {
+                Text(if (profile.chessComUsername == null) "Import chess.com games" else "Import more games")
             }
         }
     }
@@ -83,9 +85,9 @@ private fun ProfileHeader(profile: UserProfile, onOpenImport: () -> Unit) {
 
 @Composable
 private fun RatingsGrid(profile: UserProfile) {
-    Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(horizontal = Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         RatingCategory.entries.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 row.forEach { category ->
                     RatingTile(category.label, profile.ratings[category], Modifier.weight(1f))
                 }
@@ -98,15 +100,10 @@ private fun RatingsGrid(profile: UserProfile) {
 private fun RatingTile(label: String, rating: Int?, modifier: Modifier) {
     Column(
         modifier = modifier
-            .background(AppColors.Surface, RoundedCornerShape(12.dp))
-            .padding(14.dp),
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.large)
+            .padding(Spacing.l),
     ) {
-        Text(label, color = AppColors.TextSecondary, fontSize = 13.sp)
-        Text(
-            rating?.toString() ?: "--",
-            color = AppColors.TextPrimary,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-        )
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+        Text(rating?.toString() ?: "--", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     }
 }

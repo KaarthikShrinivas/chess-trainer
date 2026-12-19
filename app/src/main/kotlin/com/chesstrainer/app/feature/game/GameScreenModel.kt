@@ -1,5 +1,6 @@
 package com.chesstrainer.app.feature.game
 
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.chesstrainer.core.game.Game
 import com.chesstrainer.core.game.GameResult
 import com.chesstrainer.core.game.GameStatus
@@ -23,6 +24,7 @@ data class PlayerInfo(
  */
 data class GameAction(
     val label: String,
+    val icon: ImageVector,
     val enabled: Boolean = true,
     val confirmText: String? = null,
     val onClick: () -> Unit,

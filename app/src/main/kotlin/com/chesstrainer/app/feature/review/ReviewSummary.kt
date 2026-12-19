@@ -1,6 +1,7 @@
 package com.chesstrainer.app.feature.review
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,26 +9,24 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color as UiColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.chesstrainer.app.ui.components.rememberCountUp
-import com.chesstrainer.app.ui.theme.AppColors
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.gamestore.GameInfo
 import com.chesstrainer.review.GameReview
 import com.chesstrainer.review.MoveClass
 import com.chesstrainer.ui.board.MoveMarkIcon
 import java.util.Locale
+import androidx.compose.ui.graphics.Color as UiColor
 
 /** Accuracy for both players and how many moves of each class they played. */
 @Composable
@@ -36,20 +35,20 @@ fun ReviewSummary(review: GameReview, info: GameInfo, modifier: Modifier = Modif
         modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 8.dp)
-            .background(AppColors.Surface, RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        review.opening?.let { Text("${it.eco} · ${it.name}", color = AppColors.TextSecondary, fontSize = 13.sp) }
+        review.opening?.let { Text("${it.eco} · ${it.name}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("", modifier = Modifier.weight(1f))
             PlayerHeader(info.white)
             PlayerHeader(info.black)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Accuracy", color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            AccuracyBox(review.accuracy(Color.WHITE), UiColor.White, AppColors.Background)
-            AccuracyBox(review.accuracy(Color.BLACK), AppColors.SurfaceRaised, AppColors.TextPrimary)
+            Text("Accuracy", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            AccuracyBox(review.accuracy(Color.WHITE), background = WHITE_SIDE, text = BLACK_SIDE)
+            AccuracyBox(review.accuracy(Color.BLACK), background = BLACK_SIDE, text = WHITE_SIDE)
         }
         MoveClass.entries.forEach { moveClass -> ClassRow(review, moveClass) }
     }
@@ -59,7 +58,7 @@ private val COLUMN = 72.dp
 
 @Composable
 private fun PlayerHeader(name: String) {
-    Text(name, color = AppColors.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.width(COLUMN))
+    Text(name, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.width(COLUMN))
 }
 
 @Composable
@@ -70,9 +69,10 @@ private fun AccuracyBox(accuracy: Double?, background: UiColor, text: UiColor) {
             text = accuracy?.let { String.format(Locale.ROOT, "%.1f", shown) } ?: "-",
             color = text,
             fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
+            style = MaterialTheme.typography.titleMedium,
             modifier = Modifier
-                .background(background, RoundedCornerShape(6.dp))
+                .background(background, MaterialTheme.shapes.extraSmall)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.extraSmall)
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
@@ -81,7 +81,7 @@ private fun AccuracyBox(accuracy: Double?, background: UiColor, text: UiColor) {
 @Composable
 private fun ClassRow(review: GameReview, moveClass: MoveClass) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(moveClass.label, color = AppColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(moveClass.label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         CountCell(review.count(Color.WHITE, moveClass), moveClass)
         CountCell(review.count(Color.BLACK, moveClass), moveClass)
     }
@@ -90,7 +90,7 @@ private fun ClassRow(review: GameReview, moveClass: MoveClass) {
 @Composable
 private fun CountCell(count: Int, moveClass: MoveClass) {
     Row(Modifier.width(COLUMN), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Text("$count", color = if (count > 0) moveClass.color else AppColors.TextSecondary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text("$count", color = if (count > 0) moveClass.color else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
         ClassIcon(moveClass, Modifier.padding(start = 6.dp))
     }
 }
