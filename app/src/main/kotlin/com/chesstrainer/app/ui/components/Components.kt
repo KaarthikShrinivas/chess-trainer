@@ -39,9 +39,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chesstrainer.app.ui.theme.Alpha
 import com.chesstrainer.app.ui.theme.Spacing
 
-private const val DISABLED_ALPHA = 0.45f
 private const val AVATAR_TEXT_RATIO = 0.45f
 private val LEADING_ICON_BOX = 40.dp
 private val LEADING_ICON = 22.dp
@@ -138,7 +138,7 @@ fun MenuRow(
     ListItem(
         modifier = Modifier
             .clickable(enabled = enabled, onClick = onClick)
-            .alpha(if (enabled) 1f else DISABLED_ALPHA),
+            .alpha(if (enabled) 1f else Alpha.DISABLED),
         headlineContent = { Text(title, fontWeight = FontWeight.Medium) },
         supportingContent = subtitle?.let { { Text(it) } },
         leadingContent = { IconBadge(icon) },

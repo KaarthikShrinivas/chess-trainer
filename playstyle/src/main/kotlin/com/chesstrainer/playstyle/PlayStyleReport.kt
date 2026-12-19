@@ -37,9 +37,9 @@ object PlayStyleAnalyzer {
     }
 
     internal fun archetypeOf(traits: List<TraitScore>): Archetype {
-        val scored = traits.filter { it.score != null }
-        val best = scored.maxByOrNull { it.score!! } ?: return Archetype.ALL_ROUNDER
-        val spread = best.score!! - scored.minOf { it.score!! }
-        return if (scored.size > 1 && spread < ALL_ROUNDER_SPREAD) Archetype.ALL_ROUNDER else Archetype.forTrait(best.kind)
+        val scored = traits.mapNotNull { trait -> trait.score?.let { trait.kind to it } }
+        val (bestKind, bestScore) = scored.maxByOrNull { it.second } ?: return Archetype.ALL_ROUNDER
+        val spread = bestScore - scored.minOf { it.second }
+        return if (scored.size > 1 && spread < ALL_ROUNDER_SPREAD) Archetype.ALL_ROUNDER else Archetype.forTrait(bestKind)
     }
 }

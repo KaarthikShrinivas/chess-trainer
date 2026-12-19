@@ -12,6 +12,8 @@ import com.chesstrainer.app.feature.game.MoveInputReducer
 import com.chesstrainer.app.feature.game.MoveInputState
 import com.chesstrainer.app.feature.game.formatClock
 import com.chesstrainer.app.feature.games.FinishedGameSaver
+import com.chesstrainer.app.util.runCatchingCancellable
+import com.chesstrainer.app.util.userMessage
 import com.chesstrainer.bots.BotPlayer
 import com.chesstrainer.bots.BotProfile
 import com.chesstrainer.core.clock.TimeControl
@@ -22,7 +24,6 @@ import com.chesstrainer.core.model.Move
 import com.chesstrainer.core.model.PieceType
 import com.chesstrainer.core.model.Square
 import com.chesstrainer.gamestore.GameInfo
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -225,14 +226,10 @@ class BotGameViewModel(
     }
 
     /** Runs an engine call off the main thread; failures become a visible error instead of a crash. */
-    private suspend fun <T> runEngine(block: suspend () -> T): T? = try {
-        withContext(engineDispatcher) { block() }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        _state.update { it.copy(engineError = e.message ?: e.javaClass.simpleName, isBotThinking = false) }
-        null
-    }
+    private suspend fun <T> runEngine(block: suspend () -> T): T? =
+        runCatchingCancellable { withContext(engineDispatcher) { block() } }
+            .onFailure { e -> _state.update { it.copy(engineError = e.userMessage, isBotThinking = false) } }
+            .getOrNull()
 
     // ---- Clock ---------------------------------------------------------------------------------
 

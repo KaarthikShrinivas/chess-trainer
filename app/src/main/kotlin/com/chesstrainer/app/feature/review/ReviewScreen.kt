@@ -44,9 +44,9 @@ import com.chesstrainer.review.MoveClass
 import com.chesstrainer.ui.board.BoardArrow
 import com.chesstrainer.ui.board.ChessBoard
 import com.chesstrainer.ui.board.SquareBadge
-import androidx.compose.ui.graphics.Color as UiColor
 
-private val BEST_MOVE_ARROW = UiColor(0xCC7DB43A)
+/** The engine's suggestion is drawn in the "best move" colour, slightly see-through. */
+private const val BEST_MOVE_ARROW_ALPHA = 0.8f
 
 /** Game review: analysis progress, then the board with move verdicts, graph and summary. */
 @Composable
@@ -130,7 +130,7 @@ private fun BoardWithBar(state: ReviewUiState.Ready, boardSize: Dp, modifier: Mo
             theme = LocalBoardTheme.current,
             orientation = state.orientation,
             lastMove = shown.lastMove,
-            arrows = listOfNotNull(bestMove?.let { BoardArrow(it.from, it.to, BEST_MOVE_ARROW) }),
+            arrows = listOfNotNull(bestMove?.let { BoardArrow(it.from, it.to, MoveClass.BEST.color.copy(alpha = BEST_MOVE_ARROW_ALPHA)) }),
             badge = moveReview?.let { SquareBadge(it.move.to, it.moveClass.symbol, it.moveClass.color) },
         )
     }

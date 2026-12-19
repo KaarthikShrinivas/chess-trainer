@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.chesstrainer.app.data.SavedReviews
 import com.chesstrainer.app.feature.game.HistoryStep
 import com.chesstrainer.app.feature.game.HistoryView
+import com.chesstrainer.app.util.runCatchingCancellable
+import com.chesstrainer.app.util.userMessage
 import com.chesstrainer.core.game.Game
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.gamestore.GameStore
@@ -15,7 +17,6 @@ import com.chesstrainer.gamestore.StoredGame
 import com.chesstrainer.review.GameAnalyzer
 import com.chesstrainer.review.GameReview
 import com.chesstrainer.review.OpeningBook
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -85,13 +86,7 @@ class ReviewViewModel(
         loadJob?.cancel()
         _state.value = ReviewUiState.Loading
         loadJob = viewModelScope.launch {
-            _state.value = try {
-                buildReady()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ReviewUiState.Failed(e.message ?: e.javaClass.simpleName)
-            }
+            _state.value = runCatchingCancellable { buildReady() }.getOrElse { ReviewUiState.Failed(it.userMessage) }
         }
     }
 

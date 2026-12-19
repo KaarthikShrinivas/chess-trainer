@@ -35,12 +35,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.chesstrainer.app.ui.theme.ChessColors
 
 /** How the game ended for the user; picks the card's accent colour. */
 enum class GameOverTone(val color: Color) {
-    WIN(Color(0xFF7DB43A)),
-    LOSS(Color(0xFFD9413B)),
-    DRAW(Color(0xFFA7B0B8)),
+    WIN(ChessColors.Win),
+    LOSS(ChessColors.Loss),
+    DRAW(ChessColors.Draw),
 }
 
 /** Result card content: e.g. "You won!" / "by checkmate", with Review and Rematch buttons. */

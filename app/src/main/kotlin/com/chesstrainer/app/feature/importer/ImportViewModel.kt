@@ -5,12 +5,13 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.chesstrainer.app.util.runCatchingCancellable
+import com.chesstrainer.app.util.userMessage
 import com.chesstrainer.gamestore.GameStore
 import com.chesstrainer.gamestore.ImportOutcome
 import com.chesstrainer.importer.ChessComClient
 import com.chesstrainer.importer.ImportException
 import com.chesstrainer.importer.PgnImporter
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -82,14 +83,8 @@ class ImportViewModel(
         normaliseUsername()
         setStatus(ImportStatus.Working(startMessage))
         viewModelScope.launch {
-            val result = try {
-                withContext(io) { work() }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: ImportException) {
-                ImportStatus.Failed(e.message ?: "Import failed.")
-            } catch (e: Exception) {
-                ImportStatus.Failed("Import failed: ${e.message ?: e.javaClass.simpleName}")
+            val result = runCatchingCancellable { withContext(io) { work() } }.getOrElse { e ->
+                if (e is ImportException) ImportStatus.Failed(e.message ?: "Import failed.") else ImportStatus.Failed("Import failed: ${e.userMessage}")
             }
             setStatus(result)
         }

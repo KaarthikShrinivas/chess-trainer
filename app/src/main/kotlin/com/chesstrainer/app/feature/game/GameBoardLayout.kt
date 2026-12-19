@@ -41,6 +41,7 @@ import com.chesstrainer.app.ui.components.RookThinking
 import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.ui.components.boardFrame
 import com.chesstrainer.app.ui.components.fullScreen
+import com.chesstrainer.app.ui.theme.Alpha
 import com.chesstrainer.app.ui.theme.Spacing
 import com.chesstrainer.app.ui.theme.TABULAR_NUMBERS
 import com.chesstrainer.core.model.PieceType
@@ -51,7 +52,6 @@ import com.chesstrainer.ui.board.ChessBoard
 private val PORTRAIT_CHROME = 260.dp
 private val MIN_BOARD = 160.dp
 private const val LANDSCAPE_BOARD_SHARE = 0.6f
-private const val DISABLED_ALPHA = 0.38f
 
 /** User input callbacks for a playable board and its move history. */
 class BoardCallbacks(
@@ -239,7 +239,7 @@ private fun ActionBar(model: GameScreenModel, onHistoryStep: (HistoryStep) -> Un
 
 @Composable
 private fun ActionButton(action: GameAction, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (action.enabled) 1f else DISABLED_ALPHA)
+    val color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (action.enabled) 1f else Alpha.DISABLED)
     Column(
         modifier = modifier
             .clip(MaterialTheme.shapes.medium)

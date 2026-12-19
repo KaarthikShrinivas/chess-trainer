@@ -9,6 +9,8 @@ import com.chesstrainer.app.feature.game.MoveInputOutcome
 import com.chesstrainer.app.feature.game.MoveInputReducer
 import com.chesstrainer.app.feature.game.MoveInputState
 import com.chesstrainer.app.feature.learn.LessonProgressStore
+import com.chesstrainer.app.util.runCatchingCancellable
+import com.chesstrainer.app.util.userMessage
 import com.chesstrainer.core.game.Game
 import com.chesstrainer.core.model.Move
 import com.chesstrainer.core.model.PieceType
@@ -22,7 +24,6 @@ import com.chesstrainer.lessons.LessonStep
 import com.chesstrainer.lessons.PlayOutJudge
 import com.chesstrainer.lessons.PlayOutVerdict
 import com.chesstrainer.lessons.fromOtherSide
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -195,14 +196,10 @@ class LessonViewModel(
     }
 
     /** Runs an engine call off the main thread; a failure becomes a visible error instead of a crash. */
-    private suspend fun <T> runEngine(block: suspend () -> T): T? = try {
-        withContext(engineDispatcher) { block() }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        _state.update { it.copy(engineError = "Engine error: ${e.message ?: e.javaClass.simpleName}", isOpponentThinking = false) }
-        null
-    }
+    private suspend fun <T> runEngine(block: suspend () -> T): T? =
+        runCatchingCancellable { withContext(engineDispatcher) { block() } }
+            .onFailure { e -> _state.update { it.copy(engineError = "Engine error: ${e.userMessage}", isOpponentThinking = false) } }
+            .getOrNull()
 
     companion object {
         /** Pause before a scripted reply, so the user sees their own move land first. */

@@ -79,8 +79,9 @@ data class StyleMetrics(
             }.toMap()
 
         private fun openings(facts: List<GameFacts>): List<OpeningStat> =
-            facts.filter { it.openingFamily != null && it.outcome != null }
-                .groupBy { it.openingFamily!! }
+            facts.filter { it.outcome != null }
+                .mapNotNull { fact -> fact.openingFamily?.let { it to fact } }
+                .groupBy({ it.first }, { it.second })
                 .map { (name, games) -> OpeningStat(name, games.size, (games.map { score(it.outcome) }.average() * 100).toInt()) }
                 .sortedByDescending { it.games }
                 .take(TOP_OPENINGS)

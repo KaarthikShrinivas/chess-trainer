@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.chesstrainer.app.data.SavedReviews
+import com.chesstrainer.app.util.runCatchingCancellable
+import com.chesstrainer.app.util.userMessage
 import com.chesstrainer.core.game.Game
 import com.chesstrainer.gamestore.GameStore
 import com.chesstrainer.gamestore.StoredGame
@@ -14,7 +16,6 @@ import com.chesstrainer.playstyle.PlayStyleAnalyzer
 import com.chesstrainer.playstyle.PlayStyleReport
 import com.chesstrainer.review.GameAnalyzer
 import com.chesstrainer.review.OpeningBook
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -77,14 +78,7 @@ class PlayStyleViewModel(
     fun analyseUnreviewed() {
         if (batchJob?.isActive == true) return
         batchJob = viewModelScope.launch {
-            val error = try {
-                runBatch()
-                null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                e.message ?: e.javaClass.simpleName
-            }
+            val error = runCatchingCancellable { runBatch() }.exceptionOrNull()?.userMessage
             _state.value = buildState(batchError = error)
         }
     }
@@ -111,7 +105,7 @@ class PlayStyleViewModel(
         _state.update { if (it is PlayStyleUiState.Ready) it.copy(batch = progress, batchError = null) else it }
     }
 
-    private suspend fun buildState(batchError: String? = null): PlayStyleUiState = try {
+    private suspend fun buildState(batchError: String? = null): PlayStyleUiState = runCatchingCancellable {
         withContext(io) {
             val games = userGames()
             val report = PlayStyleAnalyzer.analyze(games.map { it.sample }, openingBook())
@@ -121,11 +115,7 @@ class PlayStyleViewModel(
                 PlayStyleUiState.Ready(report, unreviewed = games.count { it.sample.review == null }, batchError = batchError)
             }
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        PlayStyleUiState.Failed(e.message ?: e.javaClass.simpleName)
-    }
+    }.getOrElse { PlayStyleUiState.Failed(it.userMessage) }
 
     /** Saved games where the user's side is known; unreadable games are skipped. */
     private fun userGames(): List<UserGame> = store.list().mapNotNull { stored ->

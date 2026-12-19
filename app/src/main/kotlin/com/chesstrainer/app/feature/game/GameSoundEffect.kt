@@ -39,10 +39,8 @@ fun MoveSoundEffect(position: Position, lastMove: Move?, ply: Int, isGameOver: B
     val previous = remember { ShownSnapshot() }
     LaunchedEffect(position, ply, isGameOver) {
         val before = previous.position
-        val steppedForward = before != null && lastMove != null && ply == previous.ply + 1 &&
-            before.isLegal(lastMove) && before.play(lastMove) == position
-        if (steppedForward) {
-            player.play(soundForMove(before!!, lastMove!!, position))
+        if (before != null && lastMove != null && isStepForward(before, lastMove, position, ply, previous.ply)) {
+            player.play(soundForMove(before, lastMove, position))
             if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
         }
         if (before != null && isGameOver && !previous.isOver && isLive) player.play(GameSound.GAME_END)
@@ -52,3 +50,7 @@ fun MoveSoundEffect(position: Position, lastMove: Move?, ply: Int, isGameOver: B
         previous.isOver = isGameOver
     }
 }
+
+/** True when [position] is [before] plus [lastMove]: one move forward, not a jump or a step back. */
+private fun isStepForward(before: Position, lastMove: Move, position: Position, ply: Int, previousPly: Int): Boolean =
+    ply == previousPly + 1 && before.isLegal(lastMove) && before.play(lastMove) == position
