@@ -71,6 +71,13 @@ class AppContainer(context: Context) {
         }
     }
 
+    /** Deletes a saved game and its review; failures are logged, not thrown. */
+    val removeSavedGame: suspend (String) -> Unit = { id ->
+        withContext(Dispatchers.IO) {
+            runCatching { gameStore.delete(id) }.onFailure { Log.w(TAG, "Could not delete game", it) }
+        }
+    }
+
     /** chess.com public API client; requests run one at a time, as the API asks. */
     val chessComClient: ChessComClient by lazy {
         ChessComClient(UrlConnectionFetcher(userAgent = "ChessTrainer/${BuildConfig.VERSION_NAME} (open-source Android app)"))

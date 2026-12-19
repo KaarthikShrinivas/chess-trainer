@@ -3,11 +3,12 @@ package com.chesstrainer.app.feature.board
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chesstrainer.app.feature.game.BoardCallbacks
 import com.chesstrainer.app.feature.game.CapturedInfo
 import com.chesstrainer.app.feature.game.GameAction
@@ -20,11 +21,11 @@ import com.chesstrainer.core.position.MaterialBalance
 
 /** Analysis board screen: both sides are moved by hand. */
 @Composable
-fun BoardScreen(onBack: () -> Unit, viewModel: BoardViewModel = viewModel()) {
+fun BoardScreen(viewModel: BoardViewModel, onBack: () -> Unit, onOpenReview: (gameId: String) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     GameBoardLayout(
         title = "Analysis board",
-        model = state.toScreenModel(viewModel),
+        model = state.toScreenModel(viewModel, onOpenReview),
         callbacks = BoardCallbacks(
             onSquareTap = viewModel::onSquareTap,
             onPromotionChosen = viewModel::onPromotionChosen,
@@ -36,7 +37,7 @@ fun BoardScreen(onBack: () -> Unit, viewModel: BoardViewModel = viewModel()) {
     )
 }
 
-private fun BoardUiState.toScreenModel(viewModel: BoardViewModel): GameScreenModel {
+private fun BoardUiState.toScreenModel(viewModel: BoardViewModel, onOpenReview: (String) -> Unit): GameScreenModel {
     // While browsing, moves are played from the shown position, so its side is the one to move.
     val shown = game.shownAt(history)
     val shownIsOver = shownGame.isOver
@@ -58,9 +59,20 @@ private fun BoardUiState.toScreenModel(viewModel: BoardViewModel): GameScreenMod
         topPlayer = player(orientation.opposite),
         bottomPlayer = player(orientation),
         actions = listOf(
-            GameAction("New game", Icons.Filled.Add, onClick = viewModel::newGame),
+            GameAction("New", Icons.Filled.Add, onClick = viewModel::newGame),
             GameAction("Undo", Icons.AutoMirrored.Filled.Undo, enabled = canUndo, onClick = viewModel::undo),
             GameAction("Flip", Icons.Filled.SwapVert, onClick = viewModel::flipBoard),
+            saveOrReview(viewModel, onOpenReview),
         ),
     )
+}
+
+/** "Save" while the board has unsaved moves; "Review" once the saved copy matches the board. */
+private fun BoardUiState.saveOrReview(viewModel: BoardViewModel, onOpenReview: (String) -> Unit): GameAction {
+    val savedId = saved?.gameId
+    return if (isSavedUpToDate && savedId != null) {
+        GameAction("Review", Icons.Filled.Insights) { onOpenReview(savedId) }
+    } else {
+        GameAction("Save", Icons.Filled.Save, enabled = canSave, onClick = viewModel::save)
+    }
 }

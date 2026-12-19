@@ -31,6 +31,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.chesstrainer.app.di.LocalAppContainer
 import com.chesstrainer.app.feature.board.BoardScreen
+import com.chesstrainer.app.feature.board.BoardViewModel
 import com.chesstrainer.app.feature.botgame.BotGameScreen
 import com.chesstrainer.app.feature.botgame.BotGameViewModel
 import com.chesstrainer.app.feature.bots.BotPickerScreen
@@ -168,7 +169,14 @@ private fun AppScaffold(navController: NavHostController, currentRoute: String?)
                         onOpenImport = { navController.navigate(Routes.IMPORT) },
                     )
                 }
-                composable(Routes.BOARD) { BoardScreen(onBack = navController::popBackStack) }
+                composable(Routes.BOARD) {
+                    val container = LocalAppContainer.current
+                    BoardScreen(
+                        viewModel = viewModel(factory = BoardViewModel.factory(container.gameSaver, container.removeSavedGame)),
+                        onBack = navController::popBackStack,
+                        onOpenReview = { id -> navController.navigate(Routes.review(id)) },
+                    )
+                }
                 composable(Routes.ABOUT) { AboutScreen(onBack = navController::popBackStack) }
             }
         }
