@@ -42,6 +42,9 @@ import com.chesstrainer.app.feature.importer.DocumentTextReader
 import com.chesstrainer.app.feature.importer.ImportScreen
 import com.chesstrainer.app.feature.importer.ImportViewModel
 import com.chesstrainer.app.feature.learn.LearnScreen
+import com.chesstrainer.app.feature.lesson.LessonActions
+import com.chesstrainer.app.feature.lesson.LessonScreen
+import com.chesstrainer.app.feature.lesson.LessonViewModel
 import com.chesstrainer.app.feature.more.AboutScreen
 import com.chesstrainer.app.feature.more.MoreScreen
 import com.chesstrainer.app.feature.more.MoreSettings
@@ -56,6 +59,7 @@ import com.chesstrainer.app.feature.style.PlayStyleViewModel
 import com.chesstrainer.bots.BotCatalog
 import com.chesstrainer.core.clock.TimeControl
 import com.chesstrainer.core.model.Color
+import com.chesstrainer.lessons.LessonCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -135,7 +139,14 @@ private fun AppScaffold(navController: NavHostController, currentRoute: String?)
                         onOpenReview = { id -> navController.navigate(Routes.review(id)) },
                     )
                 }
-                composable(Routes.LEARN) { LearnScreen() }
+                composable(Routes.LEARN) {
+                    val completed by LocalAppContainer.current.lessonProgress.completed.collectAsStateWithLifecycle()
+                    LearnScreen(completed, onOpenLesson = { id -> navController.navigate(Routes.lesson(id)) })
+                }
+                composable(
+                    route = Routes.LESSON,
+                    arguments = listOf(navArgument(Routes.ARG_LESSON_ID) { type = NavType.StringType }),
+                ) { entry -> LessonRoute(entry.arguments, navController) }
                 composable(Routes.MORE) { MoreRoute(navController) }
                 composable(Routes.PROFILE) {
                     ProfileScreen(
@@ -240,6 +251,28 @@ private fun ImportRoute(navController: NavHostController) {
         onOpenGames = {
             navController.navigate(Routes.GAMES) { popUpTo(Routes.IMPORT) { inclusive = true } }
         },
+    )
+}
+
+/** Resolves the lesson id; an unknown id goes back. "Next lesson" replaces this screen. */
+@Composable
+private fun LessonRoute(arguments: Bundle?, navController: NavHostController) {
+    val lesson = arguments?.getString(Routes.ARG_LESSON_ID)?.let(LessonCatalog::byId)
+    if (lesson == null) {
+        LaunchedEffect(Unit) { navController.popBackStack() }
+        return
+    }
+    val container = LocalAppContainer.current
+    val viewModel: LessonViewModel = viewModel(factory = LessonViewModel.factory(lesson, container.engine, container.lessonProgress))
+    val next = LessonCatalog.all.getOrNull(LessonCatalog.all.indexOf(lesson) + 1)
+    LessonScreen(
+        viewModel = viewModel,
+        actions = LessonActions(
+            onBack = navController::popBackStack,
+            onNextLesson = next?.let { nextLesson ->
+                { navController.navigate(Routes.lesson(nextLesson.id)) { popUpTo(Routes.LESSON) { inclusive = true } } }
+            },
+        ),
     )
 }
 

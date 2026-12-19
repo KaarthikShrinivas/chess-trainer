@@ -8,6 +8,7 @@ import com.chesstrainer.app.engine.EngineFactory
 import com.chesstrainer.app.engine.StockfishInstaller
 import com.chesstrainer.app.feature.games.FinishedGameSaver
 import com.chesstrainer.app.feature.importer.ImportSettings
+import com.chesstrainer.app.feature.learn.LessonProgress
 import com.chesstrainer.app.feature.profile.ProfileSource
 import com.chesstrainer.app.settings.AppearanceSettings
 import com.chesstrainer.app.sound.SoundPlayer
@@ -56,6 +57,9 @@ class AppContainer(context: Context) {
 
     /** Faster, shallower analysis for reviewing many games at once (play style profile). */
     val quickAnalyzer: GameAnalyzer by lazy { GameAnalyzer(engine, QUICK_ANALYSIS) }
+
+    /** Which lessons the user finished. */
+    val lessonProgress: LessonProgress by lazy { LessonProgress(appContext) }
 
     val savedReviews: SavedReviews by lazy { SavedReviews(gameStore) { openingBook } }
 

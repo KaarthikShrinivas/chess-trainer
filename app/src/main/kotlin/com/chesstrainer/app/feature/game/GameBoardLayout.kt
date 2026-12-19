@@ -43,18 +43,15 @@ import com.chesstrainer.app.ui.components.boardFrame
 import com.chesstrainer.app.ui.components.fullScreen
 import com.chesstrainer.app.ui.theme.Spacing
 import com.chesstrainer.app.ui.theme.TABULAR_NUMBERS
-import com.chesstrainer.core.model.Piece
 import com.chesstrainer.core.model.PieceType
 import com.chesstrainer.core.model.Square
 import com.chesstrainer.ui.board.ChessBoard
-import com.chesstrainer.ui.board.PieceImage
 
 /** Height kept free around the board in portrait: move strip, two player bars, status and actions. */
 private val PORTRAIT_CHROME = 260.dp
 private val MIN_BOARD = 160.dp
 private const val LANDSCAPE_BOARD_SHARE = 0.6f
 private const val DISABLED_ALPHA = 0.38f
-private val PROMOTION_CHOICES = listOf(PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT)
 
 /** User input callbacks for a playable board and its move history. */
 class BoardCallbacks(
@@ -84,11 +81,7 @@ fun GameBoardLayout(title: String, model: GameScreenModel, callbacks: BoardCallb
         }
     }
     if (model.input.pendingPromotion != null) {
-        PromotionDialog(
-            piece = { type -> Piece(model.position.sideToMove, type) },
-            onChosen = callbacks.onPromotionChosen,
-            onDismiss = callbacks.onPromotionCancelled,
-        )
+        PromotionDialog(model.position.sideToMove, callbacks.onPromotionChosen, callbacks.onPromotionCancelled)
     }
 }
 
@@ -268,25 +261,6 @@ private fun ConfirmDialog(action: GameAction, onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(onClick = { onDismiss(); action.onClick() }) { Text(action.label, color = MaterialTheme.colorScheme.error) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
-}
-
-@Composable
-private fun PromotionDialog(piece: (PieceType) -> Piece, onChosen: (PieceType) -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Promote to") },
-        text = {
-            Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
-                PROMOTION_CHOICES.forEach { type ->
-                    TextButton(onClick = { onChosen(type) }) {
-                        PieceImage(piece(type), contentDescription = type.name.lowercase(), modifier = Modifier.size(44.dp))
-                    }
-                }
-            }
-        },
-        confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

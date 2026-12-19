@@ -30,6 +30,11 @@ object Routes {
 
     fun review(gameId: String): String = "review/${Uri.encode(gameId)}"
 
+    const val ARG_LESSON_ID = "lessonId"
+    const val LESSON = "lesson/{$ARG_LESSON_ID}"
+
+    fun lesson(lessonId: String): String = "lesson/${Uri.encode(lessonId)}"
+
     const val ARG_BOT_ID = "botId"
     const val ARG_COLOR = "color"
     const val ARG_TIME = "time"
