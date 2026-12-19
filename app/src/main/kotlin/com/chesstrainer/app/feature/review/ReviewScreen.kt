@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chesstrainer.app.feature.game.HistoryArrows
 import com.chesstrainer.app.feature.game.MoveSoundEffect
+import com.chesstrainer.app.settings.LocalBoardTheme
+import com.chesstrainer.app.ui.components.boardFrame
 import com.chesstrainer.app.feature.game.MoveStrip
 import com.chesstrainer.app.feature.game.MoveTag
 import com.chesstrainer.app.feature.game.shownAt
@@ -127,7 +129,8 @@ private fun BoardWithBar(state: ReviewUiState.Ready, boardSize: Dp, modifier: Mo
         ChessBoard(
             position = shown.position,
             onSquareTap = {},
-            modifier = Modifier.size(boardSize),
+            modifier = Modifier.size(boardSize).boardFrame(),
+            theme = LocalBoardTheme.current,
             orientation = state.orientation,
             lastMove = shown.lastMove,
             arrows = listOfNotNull(bestMove?.let { BoardArrow(it.from, it.to, BEST_MOVE_ARROW) }),

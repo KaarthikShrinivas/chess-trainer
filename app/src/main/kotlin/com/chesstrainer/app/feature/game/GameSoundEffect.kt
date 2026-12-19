@@ -3,6 +3,9 @@ package com.chesstrainer.app.feature.game
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.chesstrainer.app.settings.LocalHapticsEnabled
 import com.chesstrainer.app.sound.GameSound
 import com.chesstrainer.app.sound.LocalSoundPlayer
 import com.chesstrainer.app.sound.soundForMove
@@ -13,7 +16,7 @@ import com.chesstrainer.core.position.Position
 private class ShownSnapshot(var position: Position? = null, var ply: Int = 0, var isOver: Boolean = false)
 
 /**
- * Plays a sound when the board moves forward by one move (a move played, or one step forward
+ * Plays a sound (and a light haptic tick, if enabled) when the board moves forward by one move (a move played, or one step forward
  * through history) and when the game ends. Jumps and steps back are silent.
  */
 @Composable
@@ -31,12 +34,17 @@ fun GameSoundEffect(model: GameScreenModel) {
 @Composable
 fun MoveSoundEffect(position: Position, lastMove: Move?, ply: Int, isGameOver: Boolean = false, isLive: Boolean = true) {
     val player = LocalSoundPlayer.current
+    val haptics = LocalHapticFeedback.current
+    val hapticsEnabled = LocalHapticsEnabled.current
     val previous = remember { ShownSnapshot() }
     LaunchedEffect(position, ply, isGameOver) {
         val before = previous.position
         val steppedForward = before != null && lastMove != null && ply == previous.ply + 1 &&
             before.isLegal(lastMove) && before.play(lastMove) == position
-        if (steppedForward) player.play(soundForMove(before!!, lastMove!!, position))
+        if (steppedForward) {
+            player.play(soundForMove(before!!, lastMove!!, position))
+            if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
         if (before != null && isGameOver && !previous.isOver && isLive) player.play(GameSound.GAME_END)
 
         previous.position = position

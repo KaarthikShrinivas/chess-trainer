@@ -44,6 +44,7 @@ import com.chesstrainer.app.feature.importer.ImportViewModel
 import com.chesstrainer.app.feature.learn.LearnScreen
 import com.chesstrainer.app.feature.more.AboutScreen
 import com.chesstrainer.app.feature.more.MoreScreen
+import com.chesstrainer.app.feature.more.MoreSettings
 import com.chesstrainer.app.feature.play.PlayScreen
 import com.chesstrainer.app.feature.profile.LocalProfile
 import com.chesstrainer.app.feature.profile.ProfileScreen
@@ -135,17 +136,7 @@ private fun AppScaffold(navController: NavHostController, currentRoute: String?)
                     )
                 }
                 composable(Routes.LEARN) { LearnScreen() }
-                composable(Routes.MORE) {
-                    val soundSettings = LocalAppContainer.current.soundSettings
-                    val soundsEnabled by soundSettings.enabled.collectAsStateWithLifecycle()
-                    MoreScreen(
-                        soundsEnabled = soundsEnabled,
-                        onSoundsChanged = soundSettings::setEnabled,
-                        onOpenProfile = { navController.navigate(Routes.PROFILE) },
-                        onOpenImport = { navController.navigate(Routes.IMPORT) },
-                        onOpenAbout = { navController.navigate(Routes.ABOUT) },
-                    )
-                }
+                composable(Routes.MORE) { MoreRoute(navController) }
                 composable(Routes.PROFILE) {
                     ProfileScreen(
                         onBack = navController::popBackStack,
@@ -174,6 +165,32 @@ private fun AppScaffold(navController: NavHostController, currentRoute: String?)
 }
 
 @Composable
+private fun MoreRoute(navController: NavHostController) {
+    val container = LocalAppContainer.current
+    val sound = container.soundSettings
+    val appearance = container.appearanceSettings
+    val soundsEnabled by sound.enabled.collectAsStateWithLifecycle()
+    val haptics by appearance.haptics.collectAsStateWithLifecycle()
+    val themeMode by appearance.themeMode.collectAsStateWithLifecycle()
+    val boardTheme by appearance.boardTheme.collectAsStateWithLifecycle()
+    MoreScreen(
+        settings = MoreSettings(
+            soundsEnabled = soundsEnabled,
+            onSoundsChanged = sound::setEnabled,
+            hapticsEnabled = haptics,
+            onHapticsChanged = appearance::setHaptics,
+            themeMode = themeMode,
+            onThemeMode = appearance::setThemeMode,
+            boardTheme = boardTheme,
+            onBoardTheme = appearance::setBoardTheme,
+        ),
+        onOpenProfile = { navController.navigate(Routes.PROFILE) },
+        onOpenImport = { navController.navigate(Routes.IMPORT) },
+        onOpenAbout = { navController.navigate(Routes.ABOUT) },
+    )
+}
+
+@Composable
 private fun HomeRoute(navController: NavHostController) {
     val container = LocalAppContainer.current
     val gamesViewModel: GamesViewModel = viewModel(factory = GamesViewModel.factory(container.gameStore))
@@ -191,7 +208,7 @@ private fun HomeRoute(navController: NavHostController) {
             openGame = { id -> navController.navigate(Routes.review(id)) },
         )
     }
-    HomeScreen(recentGames = games.orEmpty(), actions = actions)
+    HomeScreen(games = games.orEmpty(), actions = actions)
 }
 
 /** Resolves navigation arguments into a bot game; unknown arguments fall back to going back. */

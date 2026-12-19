@@ -21,23 +21,77 @@ def silence(seconds: float) -> np.ndarray:
     return np.zeros(int(RATE * seconds))
 
 
-def knock(pitch: float, loudness: float = 1.0, length: float = 0.12) -> np.ndarray:
-    """A wooden piece set down on a wooden board: a click plus a few fast-decaying body modes."""
-    t = np.arange(int(RATE * length)) / RATE
-    # Inharmonic modes of a small wooden block; higher modes die faster.
-    modes = [(1.0, 1.0, 0.030), (2.32, 0.55, 0.018), (3.87, 0.30, 0.011), (5.41, 0.15, 0.007)]
-    body = sum(amp * np.sin(2 * np.pi * pitch * ratio * t) * np.exp(-t / decay) for ratio, amp, decay in modes)
-    thump = 0.6 * np.sin(2 * np.pi * 130 * t) * np.exp(-t / 0.015)
-    click = RNG.normal(0, 1, t.size) * np.exp(-t / 0.0015)
-    attack = np.minimum(1.0, t / 0.0004)  # avoids a hard edge
-    return loudness * attack * (body + thump + 0.5 * click)
+def resonate(signal: np.ndarray, freq: float, decay: float) -> np.ndarray:
+    """Two-pole resonator: rings at [freq] Hz and dies away with time constant [decay] seconds.
+
+    Driving resonators with noise (instead of adding pure sines) is what makes the result sound
+    like a struck object rather than a synthesiser.
+    """
+    radius = np.exp(-1.0 / (decay * RATE))
+    theta = 2 * np.pi * freq / RATE
+    a1, a2 = -2 * radius * np.cos(theta), radius * radius
+    gain = 1 - radius
+    out = np.zeros_like(signal)
+    y1 = y2 = 0.0
+    for i, x in enumerate(signal):
+        y = gain * x - a1 * y1 - a2 * y2
+        out[i] = y
+        y2, y1 = y1, y
+    return out / (np.max(np.abs(out)) + 1e-12)
 
 
-def bell(pitch: float, length: float = 0.45, loudness: float = 0.5) -> np.ndarray:
-    """Soft bell tone for notifications such as game end."""
+def lowpass(signal: np.ndarray, cutoff: float) -> np.ndarray:
+    """One-pole low-pass, used to soften the contact (felt under the piece)."""
+    alpha = 1 - np.exp(-2 * np.pi * cutoff / RATE)
+    out = np.zeros_like(signal)
+    y = 0.0
+    for i, x in enumerate(signal):
+        y += alpha * (x - y)
+        out[i] = y
+    return out
+
+
+def contact(length: float, softness: float) -> np.ndarray:
+    """The impact itself: a short noise burst under a half-sine pulse. Softer = longer, duller."""
+    n = int(RATE * length)
+    pulse_len = max(8, int(RATE * softness))
+    burst = RNG.normal(0, 1, n)
+    envelope = np.zeros(n)
+    envelope[:pulse_len] = np.sin(np.linspace(0, np.pi, pulse_len))
+    return lowpass(burst * envelope, cutoff=6000 * (0.0012 / softness))
+
+
+def room(signal: np.ndarray, amount: float = 0.12) -> np.ndarray:
+    """A few early reflections and a faint tail, like a table in a quiet room."""
+    out = np.concatenate([signal, silence(0.09)])
+    for delay, gain in [(0.007, 0.35), (0.013, 0.22), (0.021, 0.14), (0.034, 0.08)]:
+        start = int(RATE * delay)
+        out[start:start + signal.size] += amount * gain * 3 * signal
+    return out
+
+
+def knock(pitch: float, loudness: float = 1.0, length: float = 0.16, softness: float = 0.0012) -> np.ndarray:
+    """A weighted wooden piece set down on a wooden board.
+
+    Three layers, each from the same contact: the piece (bright, short wooden modes), the board
+    (low, hollow body modes that ring a little longer) and the click of the contact itself.
+    """
+    hit = contact(length, softness)
+    piece_modes = [(1.0, 1.0, 0.016), (1.71, 0.6, 0.011), (2.63, 0.35, 0.007), (3.9, 0.18, 0.004)]
+    board_modes = [(185, 0.9, 0.045), (262, 0.6, 0.035), (395, 0.35, 0.025)]
+    piece = sum(amp * resonate(hit, pitch * ratio, decay) for ratio, amp, decay in piece_modes)
+    board = sum(amp * resonate(hit, freq, decay) for freq, amp, decay in board_modes)
+    click = hit / (np.max(np.abs(hit)) + 1e-12)
+    t = np.arange(hit.size) / RATE
+    fade = np.exp(-t / (length / 3))
+    return room(loudness * fade * (0.55 * piece + 0.85 * board + 0.15 * click))
+
+
+def marimba(pitch: float, length: float = 0.5, loudness: float = 0.5) -> np.ndarray:
+    """Warm wooden bar tone (fundamental plus the bar's 4x overtone) for promotions and game end."""
     t = np.arange(int(RATE * length)) / RATE
-    tone = np.sin(2 * np.pi * pitch * t) + 0.3 * np.sin(2 * np.pi * pitch * 2.01 * t)
-    return loudness * np.minimum(1.0, t / 0.005) * tone * np.exp(-t / 0.15)
+    tone = np.sin(2 * np.pi * pitch * t) * np.exp(-t / 0.22) + 0.25 * np.sin(2 * np.pi * pitch * 3.93 * t) * np.exp(-t / 0.05)
+    return room(loudness * np.minimum(1.0, t / 0.002) * tone, amount=0.08)
 
 
 def mix(*parts: tuple) -> np.ndarray:
@@ -51,12 +105,17 @@ def mix(*parts: tuple) -> np.ndarray:
 
 
 RECIPES = {
-    "sound_move": lambda: knock(520),
-    "sound_capture": lambda: mix((0.0, knock(610, 0.7)), (0.028, knock(440, 1.2, 0.14))),
-    "sound_castle": lambda: mix((0.0, knock(520)), (0.11, knock(470, 0.9))),
-    "sound_check": lambda: mix((0.0, knock(700, 1.1)), (0.0, bell(1400, 0.18, 0.25))),
-    "sound_promote": lambda: mix((0.0, knock(520)), (0.07, bell(880, 0.2, 0.3)), (0.15, bell(1320, 0.3, 0.3))),
-    "sound_game_end": lambda: mix((0.0, bell(660)), (0.18, bell(990))),
+    # Soft, weighted placement.
+    "sound_move": lambda: knock(900),
+    # The captured piece is knocked aside (bright clack), then the capturing piece lands harder.
+    "sound_capture": lambda: mix((0.0, knock(1500, 0.55, 0.08, 0.0006)), (0.035, knock(820, 1.25, 0.18, 0.0009))),
+    # King, then rook: two placements, the second a touch lower.
+    "sound_castle": lambda: mix((0.0, knock(900)), (0.10, knock(780, 0.9))),
+    # A firmer, brighter placement with a faint high bar tone.
+    "sound_check": lambda: mix((0.0, knock(1150, 1.2, 0.16, 0.0008)), (0.01, marimba(1760, 0.25, 0.18))),
+    "sound_promote": lambda: mix((0.0, knock(900)), (0.06, marimba(784, 0.4, 0.4)), (0.14, marimba(1175, 0.5, 0.4))),
+    # Rising three-note arpeggio.
+    "sound_game_end": lambda: mix((0.0, marimba(523)), (0.12, marimba(659)), (0.24, marimba(784, 0.7))),
 }
 
 

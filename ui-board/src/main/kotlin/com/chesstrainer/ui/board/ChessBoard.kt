@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -31,6 +33,9 @@ private const val FILES = 8
 private const val COORD_SCALE = 0.2f
 private const val DOT_RADIUS = 0.16f
 private const val CAPTURE_RING_WIDTH = 0.08f
+private const val PIECE_SHADOW_OFFSET = 0.025f
+private const val PIECE_SHADOW_ALPHA = 0.28f
+private val PIECE_SHADOW = ColorFilter.tint(Color.Black)
 
 /**
  * Stateless chess board. The caller owns the selection and reacts to taps.
@@ -185,9 +190,15 @@ private fun DrawScope.drawPieces(
     }
 }
 
+/** Draws a piece over a soft offset shadow, so pieces sit on the board instead of floating flat. */
 private fun DrawScope.drawPiece(painter: Painter?, topLeft: Offset, cell: Float, alpha: Float = 1f) {
     if (painter == null) return
+    val shown = alpha.coerceIn(0f, 1f)
+    val shadowOffset = cell * PIECE_SHADOW_OFFSET
+    translate(topLeft.x + shadowOffset, topLeft.y + shadowOffset) {
+        with(painter) { draw(Size(cell, cell), alpha = shown * PIECE_SHADOW_ALPHA, colorFilter = PIECE_SHADOW) }
+    }
     translate(topLeft.x, topLeft.y) {
-        with(painter) { draw(Size(cell, cell), alpha = alpha.coerceIn(0f, 1f)) }
+        with(painter) { draw(Size(cell, cell), alpha = shown) }
     }
 }

@@ -9,6 +9,7 @@ import com.chesstrainer.app.engine.StockfishInstaller
 import com.chesstrainer.app.feature.games.FinishedGameSaver
 import com.chesstrainer.app.feature.importer.ImportSettings
 import com.chesstrainer.app.feature.profile.ProfileSource
+import com.chesstrainer.app.settings.AppearanceSettings
 import com.chesstrainer.app.sound.SoundPlayer
 import com.chesstrainer.app.sound.SoundPoolPlayer
 import com.chesstrainer.app.sound.SoundSettings
@@ -76,6 +77,8 @@ class AppContainer(context: Context) {
     val profileSource: ProfileSource by lazy { ProfileSource(importSettings, gameStore) }
 
     val soundSettings: SoundSettings by lazy { SoundSettings(appContext) }
+
+    val appearanceSettings: AppearanceSettings by lazy { AppearanceSettings(appContext) }
 
     val soundPlayer: SoundPlayer by lazy { SoundPoolPlayer(appContext, soundSettings) }
 

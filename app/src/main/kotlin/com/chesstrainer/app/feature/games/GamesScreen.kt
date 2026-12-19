@@ -143,9 +143,9 @@ fun GameListItem(game: StoredGame, onClick: () -> Unit, modifier: Modifier = Mod
 }
 
 /** Row heading: "vs Bob" when the user's side is known, else "Alice vs Bob". */
-private data class GameTitle(val text: String, val avatarName: String)
+internal data class GameTitle(val text: String, val avatarName: String)
 
-private fun gameTitle(info: GameInfo): GameTitle = when (info.userColor) {
+internal fun gameTitle(info: GameInfo): GameTitle = when (info.userColor) {
     ChessColor.WHITE -> GameTitle("vs ${info.black}", info.black)
     ChessColor.BLACK -> GameTitle("vs ${info.white}", info.white)
     null -> GameTitle("${info.white} vs ${info.black}", info.white)

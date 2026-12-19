@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -38,16 +38,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.chesstrainer.app.ui.components.InitialAvatar
 import com.chesstrainer.app.ui.components.ScreenTopBar
+import com.chesstrainer.app.settings.LocalBoardTheme
+import com.chesstrainer.app.ui.components.boardFrame
 import com.chesstrainer.app.ui.components.fullScreen
 import com.chesstrainer.app.ui.theme.Spacing
+import com.chesstrainer.app.ui.theme.TABULAR_NUMBERS
 import com.chesstrainer.core.model.Piece
 import com.chesstrainer.core.model.PieceType
 import com.chesstrainer.core.model.Square
 import com.chesstrainer.ui.board.ChessBoard
 import com.chesstrainer.ui.board.PieceImage
 
-/** Height kept free around the board in portrait: two player bars, status, actions and a few move rows. */
-private val PORTRAIT_CHROME = 300.dp
+/** Height kept free around the board in portrait: move strip, two player bars, status and actions. */
+private val PORTRAIT_CHROME = 260.dp
 private val MIN_BOARD = 160.dp
 private const val LANDSCAPE_BOARD_SHARE = 0.6f
 private const val DISABLED_ALPHA = 0.38f
@@ -89,14 +92,23 @@ fun GameBoardLayout(title: String, model: GameScreenModel, callbacks: BoardCallb
     }
 }
 
+/** Board-first portrait: one-line move strip on top, the board as large as fits, actions at the bottom. */
 @Composable
 private fun PortraitLayout(model: GameScreenModel, callbacks: BoardCallbacks, boardSize: Dp) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        MoveStrip(
+            moves = model.moves,
+            shownPly = model.shownPly,
+            onGoToPly = callbacks.onGoToPly,
+            modifier = Modifier.padding(horizontal = Spacing.s, vertical = Spacing.xs),
+        )
+        // Equal flexible space above and below keeps players and board centred on tall screens.
+        Spacer(Modifier.weight(1f))
         PlayerBar(model.topPlayer)
         Board(model, callbacks.onSquareTap, boardSize)
         PlayerBar(model.bottomPlayer)
         StatusLine(model)
-        MoveTable(model.moves, model.shownPly, callbacks.onGoToPly, Modifier.weight(1f))
+        Spacer(Modifier.weight(1f))
         ActionBar(model, callbacks.onHistoryStep)
     }
 }
@@ -131,7 +143,8 @@ private fun PlainBoard(model: GameScreenModel, onSquareTap: (Square) -> Unit, si
     ChessBoard(
         position = model.position,
         onSquareTap = onSquareTap,
-        modifier = Modifier.size(size),
+        modifier = Modifier.size(size).boardFrame(),
+        theme = LocalBoardTheme.current,
         orientation = model.orientation,
         selected = model.input.selected,
         legalTargets = model.input.legalTargets,
@@ -187,9 +200,8 @@ private fun ClockBox(clock: ClockDisplay, modifier: Modifier = Modifier) {
             .background(background, MaterialTheme.shapes.small)
             .padding(horizontal = Spacing.m, vertical = 6.dp),
         color = textColor,
-        style = MaterialTheme.typography.titleLarge,
+        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = TABULAR_NUMBERS),
         fontWeight = FontWeight.Bold,
-        fontFamily = FontFamily.Monospace,
     )
 }
 
