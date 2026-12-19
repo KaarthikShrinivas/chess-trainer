@@ -1,5 +1,6 @@
 package com.chesstrainer.engine
 
+import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
 
 /** Scripted engine: replies to each command with lines chosen by [responder]. */
@@ -11,7 +12,7 @@ class FakeEngineProcess(private val responder: (String) -> List<String>) : Engin
 
     @Synchronized
     override fun send(command: String) {
-        check(!closed) { "closed" }
+        if (closed) throw IOException("closed") // like a pipe to an exited process
         sent.add(command)
         responder(command).forEach(output::put)
     }

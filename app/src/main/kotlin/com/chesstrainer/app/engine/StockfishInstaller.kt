@@ -33,7 +33,13 @@ class StockfishInstaller(
         context.assets.open(netAssetName).use { input -> temp.outputStream().use { input.copyTo(it) } }
         check(temp.length() == netBytes) { "Network copy is incomplete" }
         check(temp.renameTo(target)) { "Could not install network to $target" }
+        deleteOtherNetworks(target)
         return target
+    }
+
+    /** An app update can switch networks; the old ~100 MB file would otherwise stay forever. */
+    private fun deleteOtherNetworks(keep: File) {
+        keep.parentFile?.listFiles()?.filter { it != keep }?.forEach { it.delete() }
     }
 
     private companion object {

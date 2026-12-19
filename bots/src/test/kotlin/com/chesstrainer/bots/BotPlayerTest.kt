@@ -32,7 +32,7 @@ class BotPlayerTest {
         val bot = BotCatalog.byId("titan")!!
         val move = BotPlayer(engine, BotMoveSelector(Random(0))).chooseMove(Position.START, bot)
         assertEquals("e2e4", move?.toUci())
-        assertEquals(SearchLimit(depth = bot.strength.depth, multiPv = bot.strength.candidates), engine.limits.single())
+        assertEquals(SearchLimit(depth = bot.strength.depth, moveTimeMs = BotPlayer.UNTIMED_MAX_THINK_MS, multiPv = bot.strength.candidates), engine.limits.single())
     }
 
     @Test

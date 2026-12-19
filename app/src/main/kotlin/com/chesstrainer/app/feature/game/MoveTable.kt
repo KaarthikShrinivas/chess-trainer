@@ -22,33 +22,47 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.chesstrainer.ui.board.MoveMarkIcon
 
-/** One numbered row of the move table: White's move and, if played, Black's reply. */
-data class MoveRow(val number: Int, val white: String, val black: String?) {
-    /** Ply reached after White's move in this row; Black's move is the next ply. */
-    val whitePly: Int get() = number * 2 - 1
-    val blackPly: Int get() = number * 2
+/**
+ * One numbered row of the move table. [white] is null only in the first row of a game where Black
+ * moved first. [whitePly] is the ply of White's move (0 when there is none); Black's is the next ply.
+ */
+data class MoveRow(val number: Int, val white: String?, val black: String?, val whitePly: Int) {
+    val blackPly: Int get() = whitePly + 1
 }
 
 /** A small round mark shown after a move, e.g. the review verdict "??" in red. */
 data class MoveTag(val symbol: String, val color: Color)
 
 /** Groups SAN moves into numbered rows: ["e4", "e5", "Nf3"] -> 1. e4 e5, 2. Nf3. */
-fun moveRows(moves: List<String>): List<MoveRow> =
-    moves.chunked(2).mapIndexed { index, pair -> MoveRow(index + 1, pair[0], pair.getOrNull(1)) }
+fun moveRows(moves: List<String>, numbering: MoveNumbering = MoveNumbering.STANDARD): List<MoveRow> {
+    // With Black first, a blank White cell (ply 0) keeps every row aligned.
+    val padded: List<String?> = if (numbering.blackMovesFirst) listOf(null) + moves else moves
+    val firstPly = if (numbering.blackMovesFirst) 0 else 1
+    return padded.chunked(2).mapIndexed { index, pair ->
+        MoveRow(numbering.firstMoveNumber + index, pair[0], pair.getOrNull(1), whitePly = firstPly + index * 2)
+    }
+}
 
 /** Row that holds [ply], for scrolling; 0 (start position) maps to the first row. */
-fun rowIndexOfPly(ply: Int): Int = ((ply - 1) / 2).coerceAtLeast(0)
+fun rowIndexOfPly(ply: Int, numbering: MoveNumbering = MoveNumbering.STANDARD): Int =
+    if (ply <= 0) 0 else numbering.moveNumber(ply) - numbering.firstMoveNumber
 
 /**
  * Vertical move list: number, White, Black per row, striped, scrolling to the move on screen.
  * Tapping a move shows the position after it.
  */
 @Composable
-fun MoveTable(moves: List<String>, shownPly: Int, onGoToPly: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val rows = moveRows(moves)
+fun MoveTable(
+    moves: List<String>,
+    shownPly: Int,
+    onGoToPly: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    numbering: MoveNumbering = MoveNumbering.STANDARD,
+) {
+    val rows = moveRows(moves, numbering)
     val listState = rememberLazyListState()
     LaunchedEffect(shownPly, rows.size) {
-        if (rows.isNotEmpty()) listState.animateScrollToItem(rowIndexOfPly(shownPly))
+        if (rows.isNotEmpty()) listState.animateScrollToItem(rowIndexOfPly(shownPly, numbering))
     }
     LazyColumn(
         state = listState,
@@ -72,7 +86,14 @@ private fun MoveTableRow(row: MoveRow, isStriped: Boolean, shownPly: Int, onGoTo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("${row.number}.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(40.dp))
-        MoveCell(row.white, row.whitePly, shownPly, onGoToPly, tag = null, Modifier.weight(1f))
+        Box(Modifier.weight(1f)) {
+            val white = row.white
+            if (white != null) {
+                MoveCell(white, row.whitePly, shownPly, onGoToPly, tag = null)
+            } else {
+                Text("...", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp))
+            }
+        }
         Box(Modifier.weight(1f)) {
             row.black?.let { MoveCell(it, row.blackPly, shownPly, onGoToPly, tag = null) }
         }
@@ -90,6 +111,7 @@ fun MoveStrip(
     onGoToPly: (Int) -> Unit,
     modifier: Modifier = Modifier,
     tagOf: (ply: Int) -> MoveTag? = { null },
+    numbering: MoveNumbering = MoveNumbering.STANDARD,
 ) {
     val listState = rememberLazyListState()
     LaunchedEffect(shownPly, moves.size) {
@@ -103,8 +125,8 @@ fun MoveStrip(
         itemsIndexed(moves) { index, san ->
             val ply = index + 1
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (ply % 2 == 1) {
-                    Text("${(ply + 1) / 2}.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
+                if (ply == 1 || numbering.isWhiteMove(ply)) {
+                    Text(numbering.prefix(ply), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
                 }
                 MoveCell(san, ply, shownPly, onGoToPly, tagOf(ply))
             }

@@ -51,6 +51,7 @@ data class GameScreenModel(
     val actions: List<GameAction>,
     /** Result card shown over the board when the game has just ended; null otherwise. */
     val gameOver: GameOverInfo? = null,
+    val numbering: MoveNumbering = MoveNumbering.STANDARD,
 )
 
 /** True when the latest position is on screen rather than an earlier one. */
@@ -60,9 +61,7 @@ val GameScreenModel.isLive: Boolean
 /** Status shown while browsing, e.g. "Viewing move 12... e5 of 30". */
 fun GameScreenModel.historyStatus(): String {
     if (shownPly == 0) return "Viewing the start position"
-    val moveNumber = (shownPly + 1) / 2
-    val dots = if (shownPly % 2 == 1) "." else "..."
-    return "Viewing $moveNumber$dots ${moves[shownPly - 1]} (move $shownPly of ${moves.size})"
+    return "Viewing ${numbering.prefix(shownPly)} ${moves[shownPly - 1]} (move $shownPly of ${moves.size})"
 }
 
 /** Human-readable status line for a game. */

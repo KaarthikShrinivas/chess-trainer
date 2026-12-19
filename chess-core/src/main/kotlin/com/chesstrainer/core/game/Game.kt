@@ -66,11 +66,18 @@ class Game private constructor(
 
     fun resign(color: Color): Game = endManually(GameStatus.RESIGNATION, GameResult.winFor(color.opposite))
 
-    /** [color] ran out of time. It is a draw when the opponent has only a king left and so cannot win. */
+    /**
+     * [color] ran out of time. It is a draw when the opponent lacks mating material (a lone king,
+     * or king and one knight or bishop), as on the major chess sites.
+     */
     fun timeout(color: Color): Game {
-        val opponentHasOnlyKing = position.pieces(color.opposite).all { it.second.type == PieceType.KING }
-        val result = if (opponentHasOnlyKing) GameResult.DRAW else GameResult.winFor(color.opposite)
+        val result = if (lacksMatingMaterial(color.opposite)) GameResult.DRAW else GameResult.winFor(color.opposite)
         return endManually(GameStatus.TIMEOUT, result)
+    }
+
+    private fun lacksMatingMaterial(color: Color): Boolean {
+        val others = position.pieces(color).map { it.second.type }.filter { it != PieceType.KING }
+        return others.isEmpty() || (others.size == 1 && others.single() in MINOR_PIECES)
     }
 
     fun agreeDraw(): Game = endManually(GameStatus.DRAW_AGREED, GameResult.DRAW)
@@ -105,6 +112,7 @@ class Game private constructor(
     companion object {
         private const val FIFTY_MOVE_HALFMOVES = 100
         private const val REPETITION_COUNT = 3
+        private val MINOR_PIECES = setOf(PieceType.BISHOP, PieceType.KNIGHT)
 
         fun new(start: Position = Position.START): Game = Game(start, listOf(start), emptyList(), emptyList(), null)
 
@@ -113,7 +121,7 @@ class Game private constructor(
             val nonKings = position.pieces().filter { it.second.type != PieceType.KING }
             if (nonKings.isEmpty()) return true
             if (nonKings.size == 1) {
-                return nonKings.single().second.type in setOf(PieceType.BISHOP, PieceType.KNIGHT)
+                return nonKings.single().second.type in MINOR_PIECES
             }
             val allBishops = nonKings.all { it.second.type == PieceType.BISHOP }
             return allBishops && nonKings.map { it.first.isDark }.distinct().size == 1

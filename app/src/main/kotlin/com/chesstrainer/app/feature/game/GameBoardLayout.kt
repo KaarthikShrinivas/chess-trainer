@@ -94,6 +94,7 @@ private fun PortraitLayout(model: GameScreenModel, callbacks: BoardCallbacks, bo
             shownPly = model.shownPly,
             onGoToPly = callbacks.onGoToPly,
             modifier = Modifier.padding(horizontal = Spacing.s, vertical = Spacing.xs),
+            numbering = model.numbering,
         )
         // Equal flexible space above and below keeps players and board centred on tall screens.
         Spacer(Modifier.weight(1f))
@@ -115,7 +116,7 @@ private fun LandscapeLayout(model: GameScreenModel, callbacks: BoardCallbacks, b
         Column(Modifier.weight(1f).fillMaxHeight()) {
             PlayerBar(model.topPlayer)
             StatusLine(model)
-            MoveTable(model.moves, model.shownPly, callbacks.onGoToPly, Modifier.weight(1f))
+            MoveTable(model.moves, model.shownPly, callbacks.onGoToPly, Modifier.weight(1f), model.numbering)
             PlayerBar(model.bottomPlayer)
             ActionBar(model, callbacks.onHistoryStep)
         }

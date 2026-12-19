@@ -78,4 +78,13 @@ class GameTest {
         assertEquals(0, game.atPly(-5).ply)
         assertSame(game, game.atPly(99))
     }
+
+    @Test
+    fun timeoutIsADrawOnlyWhenTheOpponentCannotMate() {
+        fun flag(fen: String) = Game.new(Position.fromFen(fen)).timeout(Color.WHITE).result
+        assertEquals(GameResult.DRAW, flag("4k3/8/8/8/8/8/8/R3K3 w - - 0 1"))
+        assertEquals(GameResult.DRAW, flag("4k3/8/4n3/8/8/8/8/R3K3 w - - 0 1"))
+        assertEquals(GameResult.BLACK_WINS, flag("4k3/8/4n3/8/8/8/4p3/R3K3 w - - 0 1"))
+        assertEquals(GameResult.BLACK_WINS, flag("4k3/8/2nn4/8/8/8/8/R3K3 w - - 0 1"))
+    }
 }

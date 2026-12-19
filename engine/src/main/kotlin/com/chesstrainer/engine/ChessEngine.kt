@@ -59,18 +59,39 @@ class UciChessEngine(
         private set
 
     override suspend fun newGame() {
-        searchMutex.withLock { ensureStarted().newGame() }
+        searchMutex.withLock { withClient { it.newGame() } }
     }
 
     override suspend fun search(position: Position, limit: SearchLimit): SearchResult {
         if (position.legalMoves().isEmpty()) return SearchResult(bestMove = null, lines = emptyList())
         return searchMutex.withLock {
-            val uci = ensureStarted()
-            if (limit.multiPv != currentMultiPv) {
-                uci.setOption("MultiPV", limit.multiPv.toString())
-                currentMultiPv = limit.multiPv
+            withClient { uci ->
+                if (limit.multiPv != currentMultiPv) {
+                    uci.setOption("MultiPV", limit.multiPv.toString())
+                    currentMultiPv = limit.multiPv
+                }
+                uci.search(position.toFen(), limit, searchTimeout(limit))
             }
-            uci.search(position.toFen(), limit, searchTimeout(limit))
+        }
+    }
+
+    /**
+     * Runs [block] on the running engine, starting it if needed. If the engine fails (crashed,
+     * killed by the system, or hung) it is discarded, so the next call starts a fresh one instead
+     * of failing forever. Caller holds [searchMutex].
+     */
+    private suspend fun <T> withClient(block: suspend (UciClient) -> T): T {
+        val uci = ensureStarted()
+        try {
+            return block(uci)
+        } catch (e: EngineException) {
+            startMutex.withLock {
+                if (client === uci) {
+                    uci.close()
+                    client = null
+                }
+            }
+            throw e
         }
     }
 

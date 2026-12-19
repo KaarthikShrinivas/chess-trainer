@@ -60,6 +60,18 @@ class UciChessEngineTest {
     }
 
     @Test
+    fun restartsAfterTheEngineDies(): Unit = runBlocking {
+        val processes = mutableListOf<FakeEngineProcess>()
+        val engine = UciChessEngine({ FakeEngineProcess.stockfishLike(searchOutput).also { processes += it } })
+        engine.search(Position.START, SearchLimit(depth = 2))
+        processes.last().close() // the system killed the engine
+        assertFailsWith<EngineException> { engine.search(Position.START, SearchLimit(depth = 2)) }
+        assertEquals(Move.parseUci("e2e4"), engine.search(Position.START, SearchLimit(depth = 2)).bestMove)
+        assertEquals(2, processes.size)
+        engine.close()
+    }
+
+    @Test
     fun skipsEngineWhenNoLegalMoves(): Unit = runBlocking {
         var started = false
         val engine = UciChessEngine({ started = true; FakeEngineProcess.stockfishLike(searchOutput) })

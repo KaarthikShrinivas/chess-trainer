@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chesstrainer.app.feature.game.HistoryArrows
+import com.chesstrainer.app.feature.game.MoveNumbering
 import com.chesstrainer.app.feature.game.MoveSoundEffect
 import com.chesstrainer.app.feature.game.MoveStrip
 import com.chesstrainer.app.feature.game.MoveTag
@@ -197,5 +198,6 @@ private fun ReviewMoveStrip(state: ReviewUiState.Ready, viewModel: ReviewViewMod
         onGoToPly = viewModel::onGoToPly,
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
         tagOf = { ply -> moves.getOrNull(ply - 1)?.moveClass?.let { MoveTag(it.symbol, it.color) } },
+        numbering = MoveNumbering.of(state.game.startPosition),
     )
 }
