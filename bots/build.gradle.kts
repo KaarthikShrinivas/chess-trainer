@@ -25,4 +25,8 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // Settings for the optional calibration run (see CalibrationRun).
+    System.getProperties().forEach { key, value ->
+        if (key.toString().startsWith("calib.")) systemProperty(key.toString(), value)
+    }
 }

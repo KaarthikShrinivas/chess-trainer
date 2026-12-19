@@ -50,7 +50,7 @@ class BotMoveSelectorTest {
     fun attackerPrefersCheckBetweenEqualMoves() {
         val position = Position.fromFen("4k3/8/8/8/8/8/3Q4/4K3 w - - 0 1")
         val lines = listOf(line(1, "d2d3", 900), line(2, "d2e2", 900)) // e2 gives check
-        val attacker = BotProfile("t", "T", 2400, BotStyle.ATTACKER, "")
+        val attacker = BotCatalog.byId("sage")!!.copy(style = BotStyle.ATTACKER)
         val picks = (1..200).map { BotMoveSelector(Random(it)).select(position, lines, attacker).toUci() }
         assertTrue(picks.count { it == "d2e2" } > picks.count { it == "d2d3" })
     }

@@ -18,7 +18,7 @@ class BotCatalogTest {
         val strengths = BotCatalog.all.map { it.strength }
         strengths.zipWithNext().forEach { (weaker, stronger) ->
             assertTrue(stronger.depth >= weaker.depth)
-            assertTrue(stronger.temperatureCp <= weaker.temperatureCp)
+            assertTrue(stronger.randomMoveChance <= weaker.randomMoveChance)
         }
     }
 

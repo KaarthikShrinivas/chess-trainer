@@ -16,7 +16,8 @@ enum class BotTier(val label: String) {
 }
 
 /**
- * A bot opponent. [rating] is an approximate playing strength, not a calibrated Elo.
+ * A bot opponent. [rating] is the strength [strength] was tuned to, measured against Stockfish's
+ * own Elo-limited levels (see [BotCatalog]); human ratings on other sites may differ.
  */
 data class BotProfile(
     val id: String,
@@ -24,6 +25,8 @@ data class BotProfile(
     val rating: Int,
     val style: BotStyle,
     val tagline: String,
+    /** Engine settings that play at [rating]. */
+    val strength: BotStrength,
 ) {
     init {
         require(id.isNotBlank()) { "Bot id must not be blank" }
@@ -37,9 +40,6 @@ data class BotProfile(
             rating < MASTER_FROM -> BotTier.ADVANCED
             else -> BotTier.MASTER
         }
-
-    val strength: BotStrength
-        get() = BotStrength.forRating(rating)
 
     companion object {
         const val MIN_RATING = 100
