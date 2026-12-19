@@ -20,7 +20,10 @@ import com.chesstrainer.importer.UrlConnectionFetcher
 import com.chesstrainer.review.AnalysisSettings
 import com.chesstrainer.review.GameAnalyzer
 import com.chesstrainer.review.OpeningBook
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -32,9 +35,13 @@ class AppContainer(context: Context) {
 
     private val appContext = context.applicationContext
 
-    val engine: ChessEngine by lazy {
-        EngineFactory.create(StockfishInstaller(appContext, BuildConfig.STOCKFISH_NET))
+    private val engineDelegate = lazy {
+        EngineFactory.create(appContext, StockfishInstaller(appContext, BuildConfig.STOCKFISH_NET, BuildConfig.STOCKFISH_NET_BYTES))
     }
+    val engine: ChessEngine by engineDelegate
+
+    /** Lives as long as the process; only short engine calls run here. */
+    private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val botPlayer: BotPlayer by lazy { BotPlayer(engine) }
 
@@ -71,6 +78,16 @@ class AppContainer(context: Context) {
     val soundSettings: SoundSettings by lazy { SoundSettings(appContext) }
 
     val soundPlayer: SoundPlayer by lazy { SoundPoolPlayer(appContext, soundSettings) }
+
+    /** Stops Stockfish (about 100 MB network plus hash) unless it is searching. Never starts it. */
+    fun releaseEngineIfIdle() {
+        if (!engineDelegate.isInitialized()) return
+        backgroundScope.launch {
+            runCatching { engine.releaseIfIdle() }
+                .onSuccess { released -> if (released) Log.i(TAG, "Engine released to free memory") }
+                .onFailure { Log.w(TAG, "Could not release engine", it) }
+        }
+    }
 
     private companion object {
         const val TAG = "AppContainer"

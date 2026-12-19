@@ -7,7 +7,12 @@ import java.io.File
  * Locates the Stockfish executable and copies its network file out of the APK on first use.
  * The network must be a real file because Stockfish opens it by path.
  */
-class StockfishInstaller(private val context: Context, private val netAssetName: String) {
+class StockfishInstaller(
+    private val context: Context,
+    private val netAssetName: String,
+    /** Size of the network; the asset is compressed in the APK, so its size can't be read from it. */
+    private val netBytes: Long,
+) {
 
     /** The executable Android extracted from jniLibs at install time. */
     val executable: File
@@ -21,18 +26,15 @@ class StockfishInstaller(private val context: Context, private val netAssetName:
     @Synchronized
     fun ensureNetwork(): File {
         val target = networkFile
-        val expectedSize = assetSize()
-        if (target.isFile && target.length() == expectedSize) return target
+        if (target.isFile && target.length() == netBytes) return target
 
         target.parentFile?.mkdirs()
         val temp = File(target.parentFile, "$netAssetName.part")
         context.assets.open(netAssetName).use { input -> temp.outputStream().use { input.copyTo(it) } }
-        check(temp.length() == expectedSize) { "Network copy is incomplete" }
+        check(temp.length() == netBytes) { "Network copy is incomplete" }
         check(temp.renameTo(target)) { "Could not install network to $target" }
         return target
     }
-
-    private fun assetSize(): Long = context.assets.openFd(netAssetName).use { it.length }
 
     private companion object {
         const val EXECUTABLE_NAME = "libstockfish.so"

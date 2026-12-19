@@ -46,6 +46,20 @@ class UciChessEngineTest {
     }
 
     @Test
+    fun releasesWhenIdleAndRestartsOnNextSearch(): Unit = runBlocking {
+        var starts = 0
+        val engine = UciChessEngine({ starts++; FakeEngineProcess.stockfishLike(searchOutput) })
+        assertTrue(!engine.releaseIfIdle(), "nothing to release before the first search")
+
+        engine.search(Position.START, SearchLimit(depth = 2))
+        assertTrue(engine.releaseIfIdle())
+        engine.search(Position.START, SearchLimit(depth = 2, multiPv = 2))
+
+        assertEquals(2, starts)
+        engine.close()
+    }
+
+    @Test
     fun skipsEngineWhenNoLegalMoves(): Unit = runBlocking {
         var started = false
         val engine = UciChessEngine({ started = true; FakeEngineProcess.stockfishLike(searchOutput) })

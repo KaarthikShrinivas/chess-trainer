@@ -34,6 +34,19 @@ class GameStoreTest {
     }
 
     @Test
+    fun cachedListFollowsEveryWrite() {
+        val store = store()
+        val game = store.save(Game.new(), info, "Abandoned")
+        assertFalse(store.list().single().hasReview)
+
+        store.saveReview(game.id, "review-data")
+        assertTrue(store.list().single().hasReview)
+
+        store.delete(game.id)
+        assertTrue(store.list().isEmpty())
+    }
+
+    @Test
     fun keepsOnlyNewestGamesAndDeletesTheirReviews() {
         val store = store(capacity = 3)
         val first = store.save(Game.new(), info, "Abandoned")

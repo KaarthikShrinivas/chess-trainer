@@ -65,10 +65,14 @@ class GameStore(
         require(capacity >= 1) { "capacity must be >= 1" }
     }
 
+    /** Last [list] result. This store is the only writer, so every write just clears it. */
+    private var listCache: List<StoredGame>? = null
+
     /** Saves a game just finished in the app and trims the store to [capacity]. */
     @Synchronized
     fun save(game: Game, info: GameInfo, termination: String): StoredGame {
         ensureDirectory()
+        listCache = null
         val stored = write(game, info, termination, playedAt = clock())
         prune()
         return stored
@@ -82,6 +86,7 @@ class GameStore(
     @Synchronized
     fun saveAll(games: List<ImportedGame>): ImportOutcome {
         ensureDirectory()
+        listCache = null
         val knownSources = gameIds().mapNotNull { readGame(it)?.info?.sourceId }.toMutableSet()
         val fallbackTime = clock()
         val writtenIds = mutableListOf<String>()
@@ -103,7 +108,8 @@ class GameStore(
 
     /** All saved games, newest first. Unreadable files are skipped. */
     @Synchronized
-    fun list(): List<StoredGame> = gameIds().sortedDescending().mapNotNull(::readGame)
+    fun list(): List<StoredGame> =
+        listCache ?: gameIds().sortedDescending().mapNotNull(::readGame).also { listCache = it }
 
     @Synchronized
     fun load(id: String): StoredGame? = if (isValidId(id)) readGame(id) else null
@@ -112,6 +118,7 @@ class GameStore(
     @Synchronized
     fun saveReview(id: String, review: String): Boolean {
         if (!isValidId(id) || !pgnFile(id).exists()) return false
+        listCache = null
         writeAtomically(reviewFile(id), review)
         return true
     }
@@ -123,6 +130,7 @@ class GameStore(
     @Synchronized
     fun delete(id: String) {
         if (!isValidId(id)) return
+        listCache = null
         pgnFile(id).delete()
         reviewFile(id).delete()
     }

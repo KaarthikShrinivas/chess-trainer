@@ -13,6 +13,12 @@ interface ChessEngine : Closeable {
 
     /** Searches a position. A position with no legal moves returns an empty result without asking the engine. */
     suspend fun search(position: Position, limit: SearchLimit): SearchResult
+
+    /**
+     * Frees the engine's memory if no search is running; the next call starts it again.
+     * Returns true if memory was freed. Engines that hold nothing worth freeing return false.
+     */
+    suspend fun releaseIfIdle(): Boolean = false
 }
 
 /** Engine settings applied once at start-up. */
@@ -39,7 +45,11 @@ class UciChessEngine(
 
     private val startMutex = Mutex()
 
-    /** Keeps "set MultiPV" and the search that needs it together when callers overlap (bot + review). */
+    /**
+     * Held for every command sent to a running engine, so "set MultiPV" stays with the search that
+     * needs it when callers overlap (bot + review), and the process is never released mid-search.
+     * Lock order: [searchMutex] before [startMutex].
+     */
     private val searchMutex = Mutex()
     private var client: UciClient? = null
     private var currentMultiPv = 1
@@ -49,18 +59,32 @@ class UciChessEngine(
         private set
 
     override suspend fun newGame() {
-        ensureStarted().newGame()
+        searchMutex.withLock { ensureStarted().newGame() }
     }
 
     override suspend fun search(position: Position, limit: SearchLimit): SearchResult {
         if (position.legalMoves().isEmpty()) return SearchResult(bestMove = null, lines = emptyList())
-        val uci = ensureStarted()
         return searchMutex.withLock {
+            val uci = ensureStarted()
             if (limit.multiPv != currentMultiPv) {
                 uci.setOption("MultiPV", limit.multiPv.toString())
                 currentMultiPv = limit.multiPv
             }
             uci.search(position.toFen(), limit, searchTimeout(limit))
+        }
+    }
+
+    override suspend fun releaseIfIdle(): Boolean {
+        if (!searchMutex.tryLock()) return false
+        try {
+            return startMutex.withLock {
+                val running = client ?: return@withLock false
+                running.close()
+                client = null
+                true
+            }
+        } finally {
+            searchMutex.unlock()
         }
     }
 

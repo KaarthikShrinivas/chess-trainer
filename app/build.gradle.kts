@@ -33,13 +33,10 @@ android {
         }
     }
 
-    androidResources {
-        // The 98 MB network is already compressed data; storing it uncompressed speeds up the first-run copy.
-        noCompress += "nnue"
-    }
-
     buildTypes {
         release {
+            // Signed with the debug key so the release APK can be sideloaded and installs over debug builds.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -89,6 +86,8 @@ dependencies {
 // The NNUE network (98 MB) is downloaded at build time instead of being committed to the repo.
 
 val stockfishNet = "nn-1a298aa575a0.nnue"
+/** The network's size; fixed by the hash in its name. The app checks its installed copy against it. */
+val stockfishNetBytes = 98_511_183L
 
 abstract class DownloadStockfishNet : DefaultTask() {
     @get:Input abstract val fileName: Property<String>
@@ -135,6 +134,10 @@ androidComponents {
         variant.buildConfigFields?.put(
             "STOCKFISH_NET",
             com.android.build.api.variant.BuildConfigField("String", "\"$stockfishNet\"", "Stockfish network asset"),
+        )
+        variant.buildConfigFields?.put(
+            "STOCKFISH_NET_BYTES",
+            com.android.build.api.variant.BuildConfigField("long", "${stockfishNetBytes}L", "Stockfish network size in bytes"),
         )
     }
 }

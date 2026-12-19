@@ -1,6 +1,7 @@
 package com.chesstrainer.app
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import com.chesstrainer.app.di.AppContainer
 
 class ChessTrainerApp : Application() {
@@ -11,5 +12,11 @@ class ChessTrainerApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+    }
+
+    /** Leaving the app (or the system running low) frees the engine; it restarts on the next move. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) container.releaseEngineIfIdle()
     }
 }
