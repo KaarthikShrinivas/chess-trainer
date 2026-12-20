@@ -18,9 +18,12 @@ class StockfishInstaller(
     val executable: File
         get() = File(context.applicationInfo.nativeLibraryDir, EXECUTABLE_NAME)
 
-    /** Where the network lives once installed. */
+    /**
+     * Where the network lives once installed: in no-backup storage, because it is rebuilt from the APK
+     * and its ~100 MB would push the app over Android's backup quota (so nothing would be backed up).
+     */
     val networkFile: File
-        get() = File(File(context.filesDir, ENGINE_DIR), netAssetName)
+        get() = File(File(context.noBackupFilesDir, ENGINE_DIR), netAssetName)
 
     /** Copies the network if it is missing or incomplete. Blocking: call off the main thread. */
     @Synchronized
@@ -34,6 +37,7 @@ class StockfishInstaller(
         check(temp.length() == netBytes) { "Network copy is incomplete" }
         check(temp.renameTo(target)) { "Could not install network to $target" }
         deleteOtherNetworks(target)
+        File(context.filesDir, ENGINE_DIR).deleteRecursively() // where earlier versions kept it
         return target
     }
 

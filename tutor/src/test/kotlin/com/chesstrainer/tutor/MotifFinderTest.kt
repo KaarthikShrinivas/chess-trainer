@@ -53,7 +53,7 @@ class MotifFinderTest {
 
     @Test
     fun mateElsewhereIsAMatingAttack() {
-        val hit = find("7k/8/6KQ/8/8/8/8/8 w - - 0 1", "h6g7", score = EngineScore.Mate(1))
+        val hit = find("7k/8/5K2/8/8/8/8/6Q1 w - - 0 1", "g1g7", score = EngineScore.Mate(1))
         assertEquals(Motif.MATE, hit.motif)
     }
 

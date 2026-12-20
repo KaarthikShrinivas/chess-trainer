@@ -31,7 +31,7 @@ class MaterialBalanceTest {
     @Test
     fun promotedQueenCountsAsThePawnNotACapture() {
         // White promoted a pawn to a second queen; nothing captured by Black.
-        val balance = MaterialBalance.of(Fen.parse("Q3k3/8/8/8/8/8/1PPPPPPP/RNBQKBNR w KQ - 0 1"))
+        val balance = MaterialBalance.of(Fen.parse("Q7/8/8/7k/8/8/1PPPPPPP/RNBQKBNR w KQ - 0 1"))
         assertEquals(emptyList(), balance.capturedByBlack)
     }
 }

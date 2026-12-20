@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.chesstrainer.app.data.BackgroundGate
 import com.chesstrainer.app.feature.game.HistoryStep
 import com.chesstrainer.app.feature.game.HistoryView
 import com.chesstrainer.app.feature.game.MoveInputOutcome
@@ -51,7 +52,11 @@ class BotGameViewModel(
     private val saver: FinishedGameSaver = FinishedGameSaver.NONE,
     private val engineDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val timeSource: () -> Long = ::monotonicMillis,
+    private val backgroundGate: BackgroundGate? = null,
 ) : ViewModel() {
+
+    /** Held while a game is in progress: background reviews wait, so the bot always has the engine. */
+    private var engineLease: AutoCloseable? = null
 
     private val _state = MutableStateFlow(BotGameUiState(bot = bot, userColor = userColor, timeControl = timeControl))
     val state: StateFlow<BotGameUiState> = _state.asStateFlow()
@@ -139,6 +144,8 @@ class BotGameViewModel(
     private fun startNewGame() {
         cancelBotMove()
         stopTicker()
+        releaseEngineLease()
+        engineLease = backgroundGate?.hold()
         _state.update { BotGameUiState(bot = it.bot, userColor = it.userColor, timeControl = it.timeControl) }
         viewModelScope.launch {
             runEngine { botPlayer.newGame() }
@@ -199,6 +206,7 @@ class BotGameViewModel(
         val game = current.game
         if (!game.isOver || lastSavedGame === game) return
         lastSavedGame = game
+        releaseEngineLease()
         viewModelScope.launch {
             val id = saver.save(game, gameInfo(current), game.status.label)
             _state.update { if (it.game === game) it.copy(savedGameId = id) else it }
@@ -209,6 +217,15 @@ class BotGameViewModel(
         val you = "You"
         val (white, black) = if (state.userColor == Color.WHITE) you to state.bot.name else state.bot.name to you
         return GameInfo(white = white, black = black, userColor = state.userColor, timeControl = state.timeControl?.id)
+    }
+
+    private fun releaseEngineLease() {
+        engineLease?.close()
+        engineLease = null
+    }
+
+    override fun onCleared() {
+        releaseEngineLease()
     }
 
     // ---- Bot -----------------------------------------------------------------------------------
@@ -318,8 +335,19 @@ class BotGameViewModel(
             timeControl: TimeControl?,
             botPlayer: BotPlayer,
             saver: FinishedGameSaver,
-        ): ViewModelProvider.Factory =
-            viewModelFactory { initializer { BotGameViewModel(bot, userColor, timeControl, botPlayer, saver) } }
+            backgroundGate: BackgroundGate,
+        ): ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                BotGameViewModel(
+                    bot,
+                    userColor,
+                    timeControl,
+                    botPlayer,
+                    saver,
+                    backgroundGate = backgroundGate,
+                )
+            }
+        }
     }
 }
 

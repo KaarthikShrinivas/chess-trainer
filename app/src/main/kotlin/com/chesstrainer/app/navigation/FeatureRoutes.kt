@@ -97,7 +97,16 @@ internal fun BotGameRoute(arguments: Bundle?, onBack: () -> Unit, links: PostGam
     }
     val container = LocalAppContainer.current
     val viewModel: BotGameViewModel =
-        viewModel(factory = BotGameViewModel.factory(bot, color, timeControl, container.botPlayer, container.gameSaver))
+        viewModel(
+            factory = BotGameViewModel.factory(
+                bot,
+                color,
+                timeControl,
+                container.botPlayer,
+                container.gameSaver,
+                container.backgroundGate,
+            ),
+        )
     BotGameScreen(viewModel, onBack, links)
 }
 

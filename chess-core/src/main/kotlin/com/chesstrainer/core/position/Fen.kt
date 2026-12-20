@@ -13,6 +13,9 @@ class FenException(message: String) : IllegalArgumentException(message)
 object Fen {
 
     private const val MIN_FIELDS = 4
+    private const val KING_FILE = 4
+    private const val A_FILE = 0
+    private const val H_FILE = 7
     private const val RANKS = Square.SIDE
     private const val WHITE_EN_PASSANT_RANK = 2
     private const val BLACK_EN_PASSANT_RANK = 5
@@ -29,7 +32,47 @@ object Fen {
         val fullmove = fields.getOrNull(5)?.toIntOrNull()?.takeIf { it >= 1 } ?: 1
 
         validateKings(board)
-        return Position(board, side, castling, enPassant, halfmove, fullmove)
+        val position = Position(
+            board,
+            side,
+            playableCastling(board, castling),
+            playableEnPassant(board, side, enPassant),
+            halfmove,
+            fullmove,
+        )
+        // The side that just moved cannot be in check; engines may crash on such positions.
+        if (position.isInCheck(side.opposite)) throw FenException("The side not to move is in check: '$fen'")
+        return position
+    }
+
+    /** Drops castling rights whose king or rook is not on its home square, so no engine is fed a false right. */
+    private fun playableCastling(board: Array<Piece?>, rights: CastlingRights): CastlingRights {
+        fun at(file: Int, color: Color, type: PieceType) = board[Square.of(file, color.backRank).index] == Piece(
+            color,
+            type,
+        )
+        fun can(color: Color, rookFile: Int) = at(KING_FILE, color, PieceType.KING) && at(
+            rookFile,
+            color,
+            PieceType.ROOK,
+        )
+        return CastlingRights(
+            whiteKingSide = rights.whiteKingSide && can(Color.WHITE, H_FILE),
+            whiteQueenSide = rights.whiteQueenSide && can(Color.WHITE, A_FILE),
+            blackKingSide = rights.blackKingSide && can(Color.BLACK, H_FILE),
+            blackQueenSide = rights.blackQueenSide && can(Color.BLACK, A_FILE),
+        )
+    }
+
+    /** Keeps the en passant square only when it fits the side to move and a pawn just double-stepped past it. */
+    private fun playableEnPassant(board: Array<Piece?>, side: Color, square: Square?): Square? {
+        square ?: return null
+        val expectedRank = if (side == Color.WHITE) BLACK_EN_PASSANT_RANK else WHITE_EN_PASSANT_RANK
+        val pawnRank = if (side == Color.WHITE) square.rank - 1 else square.rank + 1
+        val pawn = board[Square.of(square.file, pawnRank).index]
+        val valid =
+            square.rank == expectedRank && pawn == Piece(side.opposite, PieceType.PAWN) && board[square.index] == null
+        return square.takeIf { valid }
     }
 
     fun write(position: Position): String = listOf(

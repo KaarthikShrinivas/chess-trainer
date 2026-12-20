@@ -85,7 +85,7 @@ class ReviewQueue(
         val game = reviews.gameOf(stored) ?: return ReviewJob.Failed("This game could not be read.")
         if (reviews.savedReview(gameId, game) != null) return ReviewJob.Done
         setJob(gameId, ReviewJob.Running(0, game.ply + 1))
-        reviews.analyse(gameId, game, analyzer, resumable = true) { done, total ->
+        reviews.analyse(gameId, game, analyzer) { done, total ->
             setJob(
                 gameId,
                 ReviewJob.Running(done, total),

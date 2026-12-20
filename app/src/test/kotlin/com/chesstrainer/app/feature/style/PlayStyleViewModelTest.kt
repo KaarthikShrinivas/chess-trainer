@@ -26,6 +26,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayStyleViewModelTest {
@@ -82,5 +83,7 @@ class PlayStyleViewModelTest {
         val ready = assertIs<PlayStyleUiState.Ready>(vm.state.value)
         assertEquals(0, ready.unreviewed)
         assertEquals(10, ready.report.metrics.reviewedGames)
+        // The quick analysis never stands in for a game's full review.
+        assertTrue(store.list().none { it.hasReview })
     }
 }

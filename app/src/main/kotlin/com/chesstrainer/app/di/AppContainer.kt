@@ -3,6 +3,8 @@ package com.chesstrainer.app.di
 import android.content.Context
 import android.util.Log
 import com.chesstrainer.app.BuildConfig
+import com.chesstrainer.app.data.BackgroundGate
+import com.chesstrainer.app.data.GatedEngine
 import com.chesstrainer.app.data.JobJournal
 import com.chesstrainer.app.data.ReviewQueue
 import com.chesstrainer.app.data.SavedReviews
@@ -60,10 +62,16 @@ class AppContainer(context: Context) {
     /** Loads the opening names on first use; access it off the main thread. */
     val openingBook: OpeningBook by lazy { OpeningBook.loadBundled() }
 
-    val gameAnalyzer: GameAnalyzer by lazy { GameAnalyzer(engine) }
+    /** Paused while a bot game is being played, so background reviews never slow the bot down. */
+    val backgroundGate = BackgroundGate()
+
+    /** The shared engine as background work sees it: it waits while [backgroundGate] is held. */
+    private val backgroundEngine: ChessEngine by lazy { GatedEngine(engine, backgroundGate) }
+
+    val gameAnalyzer: GameAnalyzer by lazy { GameAnalyzer(backgroundEngine) }
 
     /** Engine lines that explain the key moments of a game, for the post-game tutor. */
-    val tutorAnalyzer: TutorAnalyzer by lazy { TutorAnalyzer(engine) }
+    val tutorAnalyzer: TutorAnalyzer by lazy { TutorAnalyzer(backgroundEngine) }
 
     /** Faster, shallower analysis for reviewing many games at once (play style profile). */
     val quickAnalyzer: GameAnalyzer by lazy { GameAnalyzer(engine, QUICK_ANALYSIS) }

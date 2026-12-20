@@ -2,8 +2,8 @@ package com.chesstrainer.app.data
 
 import com.chesstrainer.core.game.Game
 import com.chesstrainer.core.notation.Pgn
+import com.chesstrainer.gamestore.ExtraFile
 import com.chesstrainer.gamestore.GameStore
-import com.chesstrainer.gamestore.ProgressKind
 import com.chesstrainer.gamestore.StoredGame
 import com.chesstrainer.review.GameAnalyzer
 import com.chesstrainer.review.GameReview
@@ -26,32 +26,50 @@ class SavedReviews(private val store: GameStore, private val openingBook: () -> 
     fun savedReview(gameId: String, game: Game): GameReview? =
         savedEvals(gameId, game)?.let { ReviewBuilder.build(game, it, openingBook()) }
 
+    /** The full review if there is one, else the quick one made for the play style profile. */
+    fun reviewForStyle(gameId: String, game: Game): GameReview? = savedReview(gameId, game)
+        ?: store.loadExtra(gameId, ExtraFile.QUICK_REVIEW)
+            ?.let { ReviewCodec.decode(it, game.ply + 1) }
+            ?.let { ReviewBuilder.build(game, it, openingBook()) }
+
     /**
-     * Analyses [game] with [analyzer], saves the evaluations, and returns the review. With [resumable],
-     * progress is saved after each position and an interrupted run continues where it stopped.
+     * Analyses [game] with [analyzer], saves the evaluations as the game's review, and returns it.
+     * Progress is saved after each position, so an interrupted run continues where it stopped.
      */
     suspend fun analyse(
         gameId: String,
         game: Game,
         analyzer: GameAnalyzer,
-        resumable: Boolean = false,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     ): GameReview {
-        val total = game.ply + 1
-        val earlier = if (resumable) savedProgress(gameId, total) else emptyList()
         val evals = analyzer.evaluate(
             game,
-            resumeFrom = earlier,
-            onCheckpoint = { if (resumable) store.saveProgress(gameId, ProgressKind.REVIEW, ReviewCodec.encode(it)) },
+            resumeFrom = savedProgress(gameId, game.ply + 1),
+            onCheckpoint = { store.saveExtra(gameId, ExtraFile.REVIEW_PROGRESS, ReviewCodec.encode(it)) },
             onProgress = onProgress,
         )
         store.saveReview(gameId, ReviewCodec.encode(evals))
-        store.clearProgress(gameId, ProgressKind.REVIEW)
+        store.deleteExtra(gameId, ExtraFile.REVIEW_PROGRESS)
+        return ReviewBuilder.build(game, evals, openingBook())
+    }
+
+    /**
+     * A shallow review for the play style profile only. Kept apart from the game's review, so the
+     * review and tutor screens always use a full-depth analysis.
+     */
+    suspend fun analyseQuick(
+        gameId: String,
+        game: Game,
+        analyzer: GameAnalyzer,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): GameReview {
+        val evals = analyzer.evaluate(game, onProgress = onProgress)
+        store.saveExtra(gameId, ExtraFile.QUICK_REVIEW, ReviewCodec.encode(evals))
         return ReviewBuilder.build(game, evals, openingBook())
     }
 
     private fun savedProgress(gameId: String, total: Int): List<PositionEval> =
-        store.loadProgress(gameId, ProgressKind.REVIEW)?.let { ReviewCodec.decodePartial(it, total) }.orEmpty()
+        store.loadExtra(gameId, ExtraFile.REVIEW_PROGRESS)?.let { ReviewCodec.decodePartial(it, total) }.orEmpty()
 
     private fun savedEvals(gameId: String, game: Game): List<PositionEval>? =
         store.loadReview(gameId)?.let { ReviewCodec.decode(it, game.ply + 1) }

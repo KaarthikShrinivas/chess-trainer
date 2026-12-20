@@ -14,9 +14,9 @@ import com.chesstrainer.engine.EngineLine
 import com.chesstrainer.engine.EngineScore
 import com.chesstrainer.engine.SearchLimit
 import com.chesstrainer.engine.SearchResult
+import com.chesstrainer.gamestore.ExtraFile
 import com.chesstrainer.gamestore.GameInfo
 import com.chesstrainer.gamestore.GameStore
-import com.chesstrainer.gamestore.ProgressKind
 import com.chesstrainer.review.GameAnalyzer
 import com.chesstrainer.review.OpeningBook
 import com.chesstrainer.review.ReviewCodec
@@ -120,7 +120,7 @@ class ReviewViewModelTest {
         val id = savedGameId()
         val firstTwo = GameAnalyzer(engine).evaluate(reviews.gameOf(store.load(id)!!)!!).take(2)
         engine.searches = 0
-        store.saveProgress(id, ProgressKind.REVIEW, ReviewCodec.encode(firstTwo))
+        store.saveExtra(id, ExtraFile.REVIEW_PROGRESS, ReviewCodec.encode(firstTwo))
         val journal = JobJournal(Files.createTempDirectory("jobs").resolve("review-jobs.txt").toFile())
         journal.add(id)
 
@@ -132,7 +132,7 @@ class ReviewViewModelTest {
         assertEquals(ReviewJob.Done, resumed.jobs.value[id])
         assertEquals(2, engine.searches) // 5 positions, 2 saved, final position needs no engine
         assertTrue(journal.entries().isEmpty())
-        assertEquals(null, store.loadProgress(id, ProgressKind.REVIEW))
+        assertEquals(null, store.loadExtra(id, ExtraFile.REVIEW_PROGRESS))
     }
 
     @Test

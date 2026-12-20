@@ -4,8 +4,8 @@ import com.chesstrainer.app.util.runCatchingCancellable
 import com.chesstrainer.app.util.userMessage
 import com.chesstrainer.core.game.Game
 import com.chesstrainer.core.model.Color
+import com.chesstrainer.gamestore.ExtraFile
 import com.chesstrainer.gamestore.GameStore
-import com.chesstrainer.gamestore.ProgressKind
 import com.chesstrainer.review.GameReview
 import com.chesstrainer.tutor.MomentLines
 import com.chesstrainer.tutor.TutorAnalyzer
@@ -114,22 +114,22 @@ class TutorQueue(
             userColor,
             resumeFrom = savedProgress(gameId, userColor),
             onCheckpoint = {
-                store.saveProgress(
+                store.saveExtra(
                     gameId,
-                    ProgressKind.TUTOR,
+                    ExtraFile.TUTOR_PROGRESS,
                     TutorCodec.encode(TutorSession(userColor, it)),
                 )
             },
             onProgress = { done, total -> setJob(gameId, TutorJob.Studying(done, total)) },
         )
         val saved = store.saveTutor(gameId, TutorCodec.encode(TutorSession(userColor, lines)))
-        store.clearProgress(gameId, ProgressKind.TUTOR)
+        store.deleteExtra(gameId, ExtraFile.TUTOR_PROGRESS)
         return if (saved) TutorJob.Done else TutorJob.Failed("This game is no longer saved.")
     }
 
     /** Moments searched before the app was closed, when they were for the same side. */
     private fun savedProgress(gameId: String, userColor: Color): List<MomentLines> =
-        store.loadProgress(gameId, ProgressKind.TUTOR)
+        store.loadExtra(gameId, ExtraFile.TUTOR_PROGRESS)
             ?.let(TutorCodec::decode)
             ?.takeIf { it.userColor == userColor }
             ?.moments

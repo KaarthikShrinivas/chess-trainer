@@ -94,7 +94,7 @@ class PlayStyleViewModel(
         pending.forEachIndexed { index, item ->
             showBatch(BatchProgress(index + 1, pending.size, 0, item.game.ply + 1))
             withContext(io) {
-                reviews.analyse(item.stored.id, item.game, quickAnalyzer) { done, total ->
+                reviews.analyseQuick(item.stored.id, item.game, quickAnalyzer) { done, total ->
                     showBatch(BatchProgress(index + 1, pending.size, done, total))
                 }
             }
@@ -125,7 +125,7 @@ class PlayStyleViewModel(
     private fun userGames(): List<UserGame> = store.list().mapNotNull { stored ->
         val color = stored.info.userColor ?: return@mapNotNull null
         val game = reviews.gameOf(stored) ?: return@mapNotNull null
-        UserGame(stored, game, GameSample(game, color, reviews.savedReview(stored.id, game)))
+        UserGame(stored, game, GameSample(game, color, reviews.reviewForStyle(stored.id, game)))
     }
 
     companion object {

@@ -50,10 +50,16 @@ data class StoredGame(
     val hasTutor: Boolean = false,
 )
 
-/** Unfinished background work saved next to a game. */
-enum class ProgressKind(internal val suffix: String) {
-    REVIEW(".review.part"),
-    TUTOR(".tutor.part"),
+/** Other files kept next to a game and deleted with it. */
+enum class ExtraFile(internal val suffix: String) {
+    /** Unfinished review, so it can resume after the app is closed. */
+    REVIEW_PROGRESS(".review.part"),
+
+    /** Unfinished tutor study, likewise. */
+    TUTOR_PROGRESS(".tutor.part"),
+
+    /** Shallow review for the play style profile; never shown as the game's review. */
+    QUICK_REVIEW(".quick"),
 }
 
 /**
@@ -136,16 +142,16 @@ class GameStore(
     @Synchronized
     fun loadTutor(id: String): String? = loadSidecar(id, TUTOR_SUFFIX)
 
-    /** Saves unfinished work on a game, so it can resume after the app is closed; false when the game is gone. */
+    /** Saves an [ExtraFile] for a game; false when the game is gone. */
     @Synchronized
-    fun saveProgress(id: String, kind: ProgressKind, text: String): Boolean = saveSidecar(id, kind.suffix, text)
+    fun saveExtra(id: String, kind: ExtraFile, text: String): Boolean = saveSidecar(id, kind.suffix, text)
 
     @Synchronized
-    fun loadProgress(id: String, kind: ProgressKind): String? = loadSidecar(id, kind.suffix)
+    fun loadExtra(id: String, kind: ExtraFile): String? = loadSidecar(id, kind.suffix)
 
-    /** Drops unfinished work, once it is finished or no longer wanted. */
+    /** Deletes an [ExtraFile], once it is no longer needed. */
     @Synchronized
-    fun clearProgress(id: String, kind: ProgressKind) {
+    fun deleteExtra(id: String, kind: ExtraFile) {
         if (isValidId(id)) sidecarFile(id, kind.suffix).delete()
     }
 
@@ -168,7 +174,8 @@ class GameStore(
 
     private fun saveSidecar(id: String, suffix: String, text: String): Boolean {
         if (!isValidId(id) || !pgnFile(id).exists()) return false
-        listCache = null
+        // Only review and tutor files show in the list; extra files are rewritten often (progress).
+        if (suffix == REVIEW_SUFFIX || suffix == TUTOR_SUFFIX) listCache = null
         AtomicFile.write(sidecarFile(id, suffix), text)
         return true
     }
@@ -262,7 +269,7 @@ class GameStore(
         private const val TUTOR_SUFFIX = ".tutor"
 
         /** Files stored next to a game's PGN; deleted with it. */
-        private val SIDECAR_SUFFIXES = listOf(REVIEW_SUFFIX, TUTOR_SUFFIX) + ProgressKind.entries.map { it.suffix }
+        private val SIDECAR_SUFFIXES = listOf(REVIEW_SUFFIX, TUTOR_SUFFIX) + ExtraFile.entries.map { it.suffix }
         private const val TAG_PLAYED_AT = "PlayedAt"
 
         /** Tag used by earlier versions for the same value; still read so their games keep their order. */
