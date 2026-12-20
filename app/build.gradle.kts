@@ -64,6 +64,7 @@ dependencies {
     implementation(project(":importer"))
     implementation(project(":playstyle"))
     implementation(project(":lessons"))
+    implementation(project(":tutor"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

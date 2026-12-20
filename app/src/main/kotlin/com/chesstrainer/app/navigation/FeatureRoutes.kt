@@ -12,6 +12,7 @@ import androidx.navigation.NavHostController
 import com.chesstrainer.app.di.LocalAppContainer
 import com.chesstrainer.app.feature.botgame.BotGameScreen
 import com.chesstrainer.app.feature.botgame.BotGameViewModel
+import com.chesstrainer.app.feature.game.PostGameLinks
 import com.chesstrainer.app.feature.games.GamesViewModel
 import com.chesstrainer.app.feature.home.HomeActions
 import com.chesstrainer.app.feature.home.HomeScreen
@@ -25,6 +26,9 @@ import com.chesstrainer.app.feature.more.MoreScreen
 import com.chesstrainer.app.feature.more.MoreSettings
 import com.chesstrainer.app.feature.review.ReviewScreen
 import com.chesstrainer.app.feature.review.ReviewViewModel
+import com.chesstrainer.app.feature.tutor.TutorActions
+import com.chesstrainer.app.feature.tutor.TutorScreen
+import com.chesstrainer.app.feature.tutor.TutorViewModel
 import com.chesstrainer.bots.BotCatalog
 import com.chesstrainer.core.clock.TimeControl
 import com.chesstrainer.core.model.Color
@@ -81,7 +85,7 @@ internal fun HomeRoute(navController: NavHostController) {
 
 /** Resolves navigation arguments into a bot game; unknown arguments fall back to going back. */
 @Composable
-internal fun BotGameRoute(arguments: Bundle?, onBack: () -> Unit, onOpenReview: (String) -> Unit) {
+internal fun BotGameRoute(arguments: Bundle?, onBack: () -> Unit, links: PostGameLinks) {
     val bot = arguments?.getString(Routes.ARG_BOT_ID)?.let(BotCatalog::byId)
     val color = arguments?.getString(Routes.ARG_COLOR)?.let { name -> Color.entries.firstOrNull { it.name == name } }
     val timeArg = arguments?.getString(Routes.ARG_TIME)
@@ -94,7 +98,7 @@ internal fun BotGameRoute(arguments: Bundle?, onBack: () -> Unit, onOpenReview: 
     val container = LocalAppContainer.current
     val viewModel: BotGameViewModel =
         viewModel(factory = BotGameViewModel.factory(bot, color, timeControl, container.botPlayer, container.gameSaver))
-    BotGameScreen(viewModel, onBack, onOpenReview)
+    BotGameScreen(viewModel, onBack, links)
 }
 
 @Composable
@@ -138,7 +142,7 @@ internal fun LessonRoute(arguments: Bundle?, navController: NavHostController) {
 }
 
 @Composable
-internal fun ReviewRoute(arguments: Bundle?, onBack: () -> Unit) {
+internal fun ReviewRoute(arguments: Bundle?, onBack: () -> Unit, onOpenTutor: (String) -> Unit) {
     val gameId = arguments?.getString(Routes.ARG_GAME_ID)
     if (gameId == null) {
         LaunchedEffect(Unit) { onBack() }
@@ -148,5 +152,33 @@ internal fun ReviewRoute(arguments: Bundle?, onBack: () -> Unit) {
     val viewModel: ReviewViewModel = viewModel(
         factory = ReviewViewModel.factory(gameId, container.gameStore, container.gameAnalyzer) { container.openingBook },
     )
-    ReviewScreen(viewModel, onBack)
+    ReviewScreen(viewModel, onBack, onOpenTutor = { onOpenTutor(gameId) })
+}
+
+/** The post-game tutor for a saved game; a missing id goes back. */
+@Composable
+internal fun TutorRoute(arguments: Bundle?, navController: NavHostController) {
+    val gameId = arguments?.getString(Routes.ARG_GAME_ID)
+    if (gameId == null) {
+        LaunchedEffect(Unit) { navController.popBackStack() }
+        return
+    }
+    val container = LocalAppContainer.current
+    val viewModel: TutorViewModel = viewModel(
+        factory = TutorViewModel.factory(
+            gameId,
+            container.gameStore,
+            container.savedReviews,
+            container.gameAnalyzer,
+            container.tutorAnalyzer,
+        ),
+    )
+    TutorScreen(
+        viewModel = viewModel,
+        actions = TutorActions(
+            onBack = navController::popBackStack,
+            onOpenLesson = { id -> navController.navigate(Routes.lesson(id)) },
+            lessonTitle = { id -> LessonCatalog.byId(id)?.title },
+        ),
+    )
 }

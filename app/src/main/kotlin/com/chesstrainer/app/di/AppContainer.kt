@@ -22,6 +22,7 @@ import com.chesstrainer.importer.UrlConnectionFetcher
 import com.chesstrainer.review.AnalysisSettings
 import com.chesstrainer.review.GameAnalyzer
 import com.chesstrainer.review.OpeningBook
+import com.chesstrainer.tutor.TutorAnalyzer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -57,6 +58,9 @@ class AppContainer(context: Context) {
     val openingBook: OpeningBook by lazy { OpeningBook.loadBundled() }
 
     val gameAnalyzer: GameAnalyzer by lazy { GameAnalyzer(engine) }
+
+    /** Engine lines that explain the key moments of a game, for the post-game tutor. */
+    val tutorAnalyzer: TutorAnalyzer by lazy { TutorAnalyzer(engine) }
 
     /** Faster, shallower analysis for reviewing many games at once (play style profile). */
     val quickAnalyzer: GameAnalyzer by lazy { GameAnalyzer(engine, QUICK_ANALYSIS) }

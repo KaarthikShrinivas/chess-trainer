@@ -12,6 +12,7 @@ import com.chesstrainer.app.di.LocalAppContainer
 import com.chesstrainer.app.feature.board.BoardScreen
 import com.chesstrainer.app.feature.board.BoardViewModel
 import com.chesstrainer.app.feature.bots.BotPickerScreen
+import com.chesstrainer.app.feature.game.PostGameLinks
 import com.chesstrainer.app.feature.games.GamesScreen
 import com.chesstrainer.app.feature.games.GamesViewModel
 import com.chesstrainer.app.feature.learn.LearnScreen
@@ -45,7 +46,17 @@ private fun NavGraphBuilder.homeRoutes(navController: NavHostController) {
     composable(
         route = Routes.REVIEW,
         arguments = listOf(navArgument(Routes.ARG_GAME_ID) { type = NavType.StringType }),
-    ) { entry -> ReviewRoute(entry.arguments, onBack = navController::popBackStack) }
+    ) { entry ->
+        ReviewRoute(
+            entry.arguments,
+            onBack = navController::popBackStack,
+            onOpenTutor = { id -> navController.navigate(Routes.tutor(id)) },
+        )
+    }
+    composable(
+        route = Routes.TUTOR,
+        arguments = listOf(navArgument(Routes.ARG_GAME_ID) { type = NavType.StringType }),
+    ) { entry -> TutorRoute(entry.arguments, navController) }
     composable(Routes.PROFILE) {
         ProfileScreen(
             onBack = navController::popBackStack,
@@ -97,7 +108,10 @@ private fun NavGraphBuilder.playRoutes(navController: NavHostController) {
         BotGameRoute(
             arguments = entry.arguments,
             onBack = navController::popBackStack,
-            onOpenReview = { id -> navController.navigate(Routes.review(id)) },
+            links = PostGameLinks(
+                onOpenReview = { id -> navController.navigate(Routes.review(id)) },
+                onOpenTutor = { id -> navController.navigate(Routes.tutor(id)) },
+            ),
         )
     }
     composable(Routes.BOARD) {

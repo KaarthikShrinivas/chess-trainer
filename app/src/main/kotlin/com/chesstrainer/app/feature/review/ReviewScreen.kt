@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -40,6 +42,7 @@ import com.chesstrainer.app.ui.components.RookLoader
 import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.ui.components.boardFrame
 import com.chesstrainer.app.ui.components.fullScreen
+import com.chesstrainer.app.ui.theme.Spacing
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.review.MoveClass
 import com.chesstrainer.ui.board.BoardArrow
@@ -51,10 +54,17 @@ private const val BEST_MOVE_ARROW_ALPHA = 0.8f
 
 /** Game review: analysis progress, then the board with move verdicts, graph and summary. */
 @Composable
-fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit) {
+fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpenTutor: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(Modifier.fullScreen()) {
-        ScreenTopBar("Game review", onBack = onBack)
+        ScreenTopBar("Game review", onBack = onBack) {
+            if (state is ReviewUiState.Ready) {
+                TextButton(onClick = onOpenTutor) {
+                    Icon(Icons.Filled.School, contentDescription = null)
+                    Text("Tutor", modifier = Modifier.padding(start = Spacing.s))
+                }
+            }
+        }
         when (val current = state) {
             ReviewUiState.Loading -> Progress("Loading game...", null)
 

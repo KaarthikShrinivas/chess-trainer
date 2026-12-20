@@ -1,0 +1,92 @@
+package com.chesstrainer.app.feature.tutor
+
+import com.chesstrainer.app.feature.game.MoveInputState
+import com.chesstrainer.core.model.Color
+import com.chesstrainer.core.model.Move
+import com.chesstrainer.core.position.Position
+import com.chesstrainer.tutor.CoachNotes
+import com.chesstrainer.tutor.Motif
+import com.chesstrainer.tutor.PatternCount
+import com.chesstrainer.tutor.PatternGuide
+import com.chesstrainer.tutor.TutorMoment
+
+/** What the tutor screen shows. */
+sealed interface TutorUiState {
+    data object Loading : TutorUiState
+
+    /** The game has no review yet: the engine is checking every move first. */
+    data class Reviewing(val done: Int, val total: Int) : TutorUiState
+
+    /** The tutor is studying the key moments in depth. */
+    data class Studying(val done: Int, val total: Int) : TutorUiState
+
+    data class Failed(val message: String) : TutorUiState
+
+    /** The player made no notable error in this game. */
+    data object CleanGame : TutorUiState
+
+    data class Session(
+        val lessons: List<MomentLesson>,
+        val index: Int = 0,
+        val phase: MomentPhase = MomentPhase.Quiz(),
+        val input: MoveInputState = MoveInputState.Idle,
+        val orientation: Color,
+        val summary: List<PatternCount>,
+        val isFinished: Boolean = false,
+    ) : TutorUiState {
+        val current: MomentLesson get() = lessons[index]
+        val isLastMoment: Boolean get() = index == lessons.lastIndex
+
+        /** Position on the board: the moment itself while quizzing, the best line while explaining. */
+        val boardPosition: Position
+            get() = when (val p = phase) {
+                is MomentPhase.Quiz -> current.moment.before
+                is MomentPhase.Explained -> current.linePosition(p.lineStep)
+            }
+
+        /** The move that led to [boardPosition], for the last-move highlight. */
+        val boardLastMove: Move?
+            get() = (phase as? MomentPhase.Explained)?.lineStep?.takeIf { it > 0 }?.let {
+                current.moment.best.moves[
+                    it -
+                        1,
+                ]
+            }
+
+        val canMove: Boolean get() = phase is MomentPhase.Quiz && !isFinished
+    }
+}
+
+/** One key moment with the coach's notes. */
+data class MomentLesson(val moment: TutorMoment, val notes: CoachNotes) {
+    val lineLength: Int get() = moment.best.moves.size
+
+    /** A nudge towards the answer: the pattern to look for and the piece that starts it. */
+    val hint: String
+        get() {
+            val from = moment.bestMove.from
+            val pieceName = moment.before.pieceAt(from)?.type?.name?.lowercase() ?: "piece"
+            val piece = "your $pieceName on ${from.name}"
+            return when {
+                moment.missed.motif == Motif.WINS_MATERIAL -> "Look for a way to win material, starting with $piece."
+                moment.missed.motif.isTactical -> "Look for a ${patternName()}, starting with $piece."
+                else -> "Think about what $piece could do better."
+            }
+        }
+
+    private fun patternName(): String = PatternGuide.of(moment.missed.motif).name.lowercase()
+
+    /** Position after the first [plies] moves of the best line. */
+    fun linePosition(plies: Int): Position =
+        moment.best.moves.take(plies).fold(moment.before) { position, move -> position.play(move) }
+}
+
+/** Where the player is within one moment. */
+sealed interface MomentPhase {
+    /** "Find the better move". [wrongTries] counts misses; [lastWrong] is the last one, for feedback. */
+    data class Quiz(val wrongTries: Int = 0, val lastWrong: String? = null, val hintShown: Boolean = false) :
+        MomentPhase
+
+    /** The answer is shown. [solved] when the player found it; [lineStep] plies of the best line are played on the board. */
+    data class Explained(val solved: Boolean, val lineStep: Int = 0) : MomentPhase
+}
