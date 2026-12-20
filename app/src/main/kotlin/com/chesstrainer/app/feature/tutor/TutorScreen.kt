@@ -56,6 +56,8 @@ class TutorActions(
     val onOpenLesson: (lessonId: String) -> Unit,
     /** Title of a lesson by id; null when the lesson does not exist. */
     val lessonTitle: (lessonId: String) -> String?,
+    /** Opens the AI coach settings, to download a model for the in-depth lesson. */
+    val onOpenAiCoach: () -> Unit = {},
 )
 
 /** The post-game tutor: board on one side, the coach's panel on the other (or below). */
@@ -240,6 +242,8 @@ private fun TutorPanel(state: TutorUiState.Session, viewModel: TutorViewModel, a
             SummaryCard(state, viewModel, actions)
             return@Column
         }
+        LessonModeSwitch(state.inDepth, viewModel::setInDepth)
+        if (state.inDepth && !state.aiReady) AiCoachSetupCard(actions.onOpenAiCoach)
         Text(
             "Key moment ${state.index + 1} of ${state.lessons.size}",
             style = MaterialTheme.typography.labelMedium,
@@ -252,8 +256,9 @@ private fun TutorPanel(state: TutorUiState.Session, viewModel: TutorViewModel, a
             }
 
             is MomentPhase.Explained -> {
-                ExplanationCard(state.current, phase)
+                ExplanationCard(state.current, phase, state.currentAiNote.takeIf { state.inDepth })
                 LinePlayer(state.current, phase, onStep = viewModel::stepLine)
+                SpotCard(state.current.spot)
                 PatternCard(state.current.notes, actions)
                 Button(onClick = viewModel::next, modifier = Modifier.align(Alignment.End)) {
                     Text(if (state.isLastMoment) "See summary" else "Next moment")

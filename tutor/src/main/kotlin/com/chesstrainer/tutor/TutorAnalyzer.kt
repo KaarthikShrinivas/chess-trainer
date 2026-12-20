@@ -23,6 +23,7 @@ import com.chesstrainer.review.MoveReview
  * @property threatLine what the opponent would play if it were their move in [before]; null when unknown.
  * @property threat the tactic in [threatLine]: what the opponent was threatening; null when nothing.
  * @property plan the strategic idea behind a quiet best move; null when [missed] is a tactic or no plan fits.
+ * @property opponentLast the opponent's move that led to [before]; null at the start of the game.
  */
 data class TutorMoment(
     val review: MoveReview,
@@ -34,9 +35,13 @@ data class TutorMoment(
     val threatLine: EngineLineSan? = null,
     val threat: MotifHit? = null,
     val plan: PlanAdvice? = null,
+    val opponentLast: LastMove? = null,
 ) {
     val bestMove: Move get() = best.moves.first()
 }
+
+/** A single played move with its SAN and the position it was played from. */
+data class LastMove(val move: Move, val san: String, val before: Position)
 
 /** A line of moves with its SAN, starting from [start]. */
 data class EngineLineSan(val start: Position, val moves: List<Move>, val san: List<String>) {
@@ -172,11 +177,20 @@ object TutorBuilder {
             punished = tactic(reply, lines.reply, Exchange.at(game, move.ply).baseline(move.color.opposite)),
             threatLine = threatLine,
             threat = threat,
+            opponentLast = lastMove(game, move.ply - 1),
         )
         if (missed.motif.isTactical) return moment
         // A threat the played move already dealt with is not the lesson.
         val openThreat = threat?.takeIf { moment.threatWasIgnored() }
         return moment.copy(plan = PlanFinder.find(before, best.moves, PlanContext(move.move, openThreat, exchange)))
+    }
+
+    /** The move that reached position [index] of the game; null for the start position. */
+    private fun lastMove(game: Game, index: Int): LastMove? {
+        val move = game.moves.getOrNull(index - 1) ?: return null
+        val from = game.positionAt(index - 1)
+        if (!from.isLegal(move)) return null
+        return LastMove(move, San.write(from, move), from)
     }
 
     private fun threatLine(before: Position, threat: ScoredLine): EngineLineSan? {

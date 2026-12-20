@@ -18,6 +18,7 @@ import com.chesstrainer.gamestore.GameInfo
 import com.chesstrainer.gamestore.GameStore
 import com.chesstrainer.review.GameAnalyzer
 import com.chesstrainer.review.OpeningBook
+import com.chesstrainer.tutor.CoachBrief
 import com.chesstrainer.tutor.Motif
 import com.chesstrainer.tutor.TutorAnalyzer
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +35,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -104,8 +106,49 @@ class TutorViewModelTest {
         username,
     )
 
-    private fun viewModel(id: String, username: String = ""): TutorViewModel =
-        TutorViewModel(id, store, reviews, tutorQueue, { username }, dispatcher)
+    private fun viewModel(id: String, username: String = "", voice: CoachVoice = CoachVoice.None): TutorViewModel =
+        TutorViewModel(id, store, reviews, tutorQueue, { username }, voice, inDepthMode, dispatcher)
+
+    private var inDepth = false
+    private val inDepthMode = TutorModeSetting({ inDepth }, { inDepth = it })
+
+    /** Stands in for the AI coach: answers with [answer] and records the facts it was given. */
+    private class FakeVoice(private val answer: String?) : CoachVoice {
+        val briefs = mutableListOf<CoachBrief>()
+        override val isAvailable = true
+
+        override suspend fun explain(brief: CoachBrief): String? = answer.also { briefs += brief }
+    }
+
+    @Test
+    fun aiCoachWritesTheExplanationFromCheckedFacts() = runTest(dispatcher) {
+        val voice = FakeVoice("Your king walked into a fork. Nc7+ hits the king and the rook at once.")
+        val vm = viewModel(saveGame(Color.WHITE), voice = voice)
+        advanceUntilIdle()
+        assertNull(assertIs<TutorUiState.Session>(vm.state.value).currentAiNote, "the quick lesson never asks the AI")
+        assertTrue(voice.briefs.isEmpty())
+
+        vm.setInDepth(true)
+        advanceUntilIdle()
+        assertTrue(inDepth, "choice is remembered")
+        val session = assertIs<TutorUiState.Session>(vm.state.value)
+        assertEquals(
+            AiNote.Ready("Your king walked into a fork. Nc7+ hits the king and the rook at once."),
+            session.currentAiNote,
+        )
+        val facts = voice.briefs.single().facts
+        assertTrue(facts.any { it.startsWith("The engine's best move was Nc7+") }, facts.toString())
+        assertTrue(facts.any { it.startsWith("Clue on the board:") }, facts.toString())
+        assertTrue(session.current.spot.clues.isNotEmpty())
+    }
+
+    @Test
+    fun noAiTextKeepsTheTemplate() = runTest(dispatcher) {
+        inDepth = true
+        val vm = viewModel(saveGame(Color.WHITE), voice = FakeVoice(null))
+        advanceUntilIdle()
+        assertNull(assertIs<TutorUiState.Session>(vm.state.value).currentAiNote)
+    }
 
     @Test
     fun quizThenExplanationThenSummary() = runTest(dispatcher) {

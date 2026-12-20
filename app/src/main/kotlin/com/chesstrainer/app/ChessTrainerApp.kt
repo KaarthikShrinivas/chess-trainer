@@ -15,9 +15,12 @@ class ChessTrainerApp : Application() {
         container.resumeBackgroundWork()
     }
 
-    /** Leaving the app (or the system running low) frees the engine; it restarts on the next move. */
+    /** Leaving the app (or the system running low) frees the engine and the AI coach; both restart when needed. */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) container.releaseEngineIfIdle()
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            container.releaseEngineIfIdle()
+            container.releaseAiCoach()
+        }
     }
 }

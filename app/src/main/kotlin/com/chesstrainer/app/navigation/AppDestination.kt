@@ -21,6 +21,7 @@ object Routes {
     const val BOARD = "board"
     const val ABOUT = "about"
     const val BOTS = "bots"
+    const val AI_COACH = "aicoach"
 
     const val GAMES = "games"
     const val IMPORT = "import"

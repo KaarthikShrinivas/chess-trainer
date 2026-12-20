@@ -66,6 +66,9 @@ dependencies {
     implementation(project(":lessons"))
     implementation(project(":tutor"))
 
+    // On-device language model runtime for the AI coach (Apache 2.0). The model itself is downloaded in the app.
+    implementation(libs.litertlm.android)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

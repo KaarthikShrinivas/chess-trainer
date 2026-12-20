@@ -143,5 +143,6 @@ private fun NavGraphBuilder.learnRoutes(navController: NavHostController) {
 /** Settings and about. */
 private fun NavGraphBuilder.moreRoutes(navController: NavHostController) {
     composable(Routes.MORE) { MoreRoute(navController) }
+    composable(Routes.AI_COACH) { AiCoachRoute(onBack = navController::popBackStack) }
     composable(Routes.ABOUT) { AboutScreen(onBack = navController::popBackStack) }
 }
