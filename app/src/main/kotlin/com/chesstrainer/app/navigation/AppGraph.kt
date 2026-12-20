@@ -35,11 +35,13 @@ private fun NavGraphBuilder.homeRoutes(navController: NavHostController) {
     composable(Routes.HOME) { HomeRoute(navController) }
     composable(Routes.GAMES) {
         val container = LocalAppContainer.current
+        val reviewJobs by container.reviewQueue.jobs.collectAsStateWithLifecycle()
         GamesScreen(
             viewModel = viewModel(factory = GamesViewModel.factory(container.gameStore)),
             onBack = navController::popBackStack,
             onOpenGame = { id -> navController.navigate(Routes.review(id)) },
             onOpenImport = { navController.navigate(Routes.IMPORT) },
+            reviewJobs = reviewJobs,
         )
     }
     composable(Routes.IMPORT) { ImportRoute(navController) }

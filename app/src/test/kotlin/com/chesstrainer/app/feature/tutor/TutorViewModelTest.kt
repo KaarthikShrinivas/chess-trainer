@@ -1,5 +1,6 @@
 package com.chesstrainer.app.feature.tutor
 
+import com.chesstrainer.app.data.ReviewQueue
 import com.chesstrainer.app.data.SavedReviews
 import com.chesstrainer.core.game.Game
 import com.chesstrainer.core.model.Color
@@ -17,6 +18,7 @@ import com.chesstrainer.review.GameAnalyzer
 import com.chesstrainer.review.OpeningBook
 import com.chesstrainer.tutor.Motif
 import com.chesstrainer.tutor.TutorAnalyzer
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -79,14 +81,9 @@ class TutorViewModelTest {
 
     private fun viewModel(userColor: Color): TutorViewModel {
         val id = store.save(game, GameInfo("You", "Bot", userColor), "Unfinished").id
-        return TutorViewModel(
-            id,
-            store,
-            SavedReviews(store) { book },
-            GameAnalyzer(engine),
-            TutorAnalyzer(engine),
-            dispatcher,
-        )
+        val reviews = SavedReviews(store) { book }
+        val queue = ReviewQueue(store, reviews, GameAnalyzer(engine), CoroutineScope(dispatcher))
+        return TutorViewModel(id, store, reviews, queue, TutorAnalyzer(engine), dispatcher)
     }
 
     @Test

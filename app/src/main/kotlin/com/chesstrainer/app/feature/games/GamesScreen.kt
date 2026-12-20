@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.chesstrainer.app.data.ReviewJob
 import com.chesstrainer.app.ui.components.InitialAvatar
 import com.chesstrainer.app.ui.components.RookLoader
 import com.chesstrainer.app.ui.components.ScreenTopBar
@@ -67,6 +68,7 @@ fun GamesScreen(
     onBack: () -> Unit,
     onOpenGame: (id: String) -> Unit,
     onOpenImport: () -> Unit,
+    reviewJobs: Map<String, ReviewJob> = emptyMap(),
 ) {
     val games by viewModel.games.collectAsStateWithLifecycle()
     var pendingDelete by remember { mutableStateOf<StoredGame?>(null) }
@@ -105,6 +107,7 @@ fun GamesScreen(
                         game = game,
                         onClick = { onOpenGame(game.id) },
                         onLongClick = { pendingDelete = game },
+                        reviewJob = reviewJobs[game.id],
                         modifier = Modifier.animateItem(),
                     )
                 }
@@ -131,6 +134,7 @@ fun GameListItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
+    reviewJob: ReviewJob? = null,
 ) {
     val title = gameTitle(game.info)
     val outcome = game.outcome()
@@ -154,9 +158,9 @@ fun GameListItem(
         trailingContent = {
             Column(horizontalAlignment = Alignment.End) {
                 StatusPill(outcome.label, outcome.color)
-                if (game.hasReview) {
+                reviewLabel(game.hasReview, reviewJob)?.let { label ->
                     Text(
-                        "Reviewed",
+                        label,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(top = Spacing.xs),
                     )
@@ -199,3 +203,14 @@ private fun DeleteDialog(title: String, onConfirm: () -> Unit, onDismiss: () -> 
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
+
+/** Review status under the result: background progress first, then "Reviewed"; null when not reviewed. */
+internal fun reviewLabel(hasReview: Boolean, job: ReviewJob?): String? = when (job) {
+    ReviewJob.Waiting -> "Review queued"
+    is ReviewJob.Running -> "Reviewing ${job.done * PERCENT / job.total.coerceAtLeast(1)}%"
+    is ReviewJob.Failed -> "Review failed"
+    ReviewJob.Done -> "Reviewed"
+    null -> if (hasReview) "Reviewed" else null
+}
+
+private const val PERCENT = 100

@@ -1,5 +1,9 @@
 package com.chesstrainer.app.feature.review
 
+import androidx.lifecycle.viewModelScope
+import com.chesstrainer.app.data.ReviewJob
+import com.chesstrainer.app.data.ReviewQueue
+import com.chesstrainer.app.data.SavedReviews
 import com.chesstrainer.app.feature.game.HistoryStep
 import com.chesstrainer.core.game.Game
 import com.chesstrainer.core.model.Color
@@ -13,11 +17,15 @@ import com.chesstrainer.gamestore.GameInfo
 import com.chesstrainer.gamestore.GameStore
 import com.chesstrainer.review.GameAnalyzer
 import com.chesstrainer.review.OpeningBook
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import java.nio.file.Files
@@ -33,8 +41,12 @@ class ReviewViewModelTest {
 
     private class CountingEngine : ChessEngine {
         var searches = 0
+
+        /** Searches wait for this, so a test can look at the screen mid-review. */
+        var gate: CompletableDeferred<Unit>? = null
         override suspend fun newGame() = Unit
         override suspend fun search(position: Position, limit: SearchLimit): SearchResult {
+            gate?.await()
             searches++
             val move = position.legalMoves().first()
             return SearchResult(move, listOf(EngineLine(1, 10, EngineScore.Centipawns(15), listOf(move))))
@@ -60,7 +72,10 @@ class ReviewViewModelTest {
         return store.save(game, GameInfo("You", "Dax", Color.WHITE), "Resignation").id
     }
 
-    private fun viewModel(id: String) = ReviewViewModel(id, store, GameAnalyzer(engine), { book }, dispatcher)
+    private val reviews = SavedReviews(store) { book }
+    private val queue = ReviewQueue(store, reviews, GameAnalyzer(engine), CoroutineScope(dispatcher))
+
+    private fun viewModel(id: String) = ReviewViewModel(id, store, queue, reviews, dispatcher)
 
     @Test
     fun analysesOnceThenReusesSavedReview() = runTest(dispatcher) {
@@ -77,6 +92,24 @@ class ReviewViewModelTest {
         advanceUntilIdle()
         assertIs<ReviewUiState.Ready>(second.state.value)
         assertEquals(4, engine.searches) // no new engine work
+    }
+
+    @Test
+    fun reviewKeepsRunningAfterTheScreenIsLeft() = runTest(dispatcher) {
+        val id = savedGameId()
+        val gate = CompletableDeferred<Unit>().also { engine.gate = it }
+        val vm = viewModel(id)
+        runCurrent()
+        assertIs<ReviewUiState.Analyzing>(vm.state.value)
+        vm.viewModelScope.cancel() // the player leaves the screen
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(ReviewJob.Done, queue.jobs.value[id])
+        assertTrue(store.load(id)!!.hasReview)
+
+        queue.request(id) // already reviewed: no new engine work
+        advanceUntilIdle()
+        assertEquals(4, engine.searches)
     }
 
     @Test

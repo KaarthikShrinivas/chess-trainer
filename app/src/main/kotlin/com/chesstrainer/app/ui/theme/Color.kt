@@ -89,4 +89,7 @@ object ChessColors {
     val Win = Color(0xFF6CC24A)
     val Loss = Color(0xFFE2504A)
     val Draw = Color(0xFF8E979F)
+
+    /** Engine's best move in the position on screen; blue, so it never looks like the green "best was" arrow. */
+    val BestNow = Color(0xFF5AA9E6)
 }

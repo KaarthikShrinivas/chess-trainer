@@ -15,12 +15,16 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,8 +47,11 @@ import com.chesstrainer.app.ui.components.RookLoader
 import com.chesstrainer.app.ui.components.ScreenTopBar
 import com.chesstrainer.app.ui.components.boardFrame
 import com.chesstrainer.app.ui.components.fullScreen
+import com.chesstrainer.app.ui.theme.ChessColors
 import com.chesstrainer.app.ui.theme.Spacing
 import com.chesstrainer.core.model.Color
+import com.chesstrainer.core.model.Move
+import com.chesstrainer.core.notation.San
 import com.chesstrainer.review.MoveClass
 import com.chesstrainer.ui.board.BoardArrow
 import com.chesstrainer.ui.board.ChessBoard
@@ -71,6 +79,7 @@ fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpenTutor: ()
             is ReviewUiState.Analyzing -> Progress(
                 "Analysing position ${current.done} of ${current.total}...",
                 current.done.toFloat() / current.total.coerceAtLeast(1),
+                onLeave = onBack,
             )
 
             is ReviewUiState.Failed -> Failure(current.message, viewModel::retry)
@@ -81,7 +90,7 @@ fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpenTutor: ()
 }
 
 @Composable
-private fun Progress(text: String, fraction: Float?) {
+private fun Progress(text: String, fraction: Float?, onLeave: (() -> Unit)? = null) {
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center,
@@ -90,11 +99,20 @@ private fun Progress(text: String, fraction: Float?) {
         Text(text, color = MaterialTheme.colorScheme.onSurface)
         RookLoader(progress = fraction, modifier = Modifier.padding(top = 12.dp).widthIn(max = 420.dp))
         Text(
-            "Stockfish checks every move once; the result is saved.",
+            if (onLeave == null) {
+                "Stockfish checks every move once; the result is saved."
+            } else {
+                "Stockfish checks every move deeply, so this takes a minute or two. " +
+                    "It keeps running if you leave; the review is saved when it finishes."
+            },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 12.dp),
         )
+        if (onLeave != null) {
+            OutlinedButton(onClick = onLeave, modifier = Modifier.padding(top = Spacing.l)) { Text("Come back later") }
+        }
     }
 }
 
@@ -138,7 +156,8 @@ private fun BoardWithBar(state: ReviewUiState.Ready, boardSize: Dp, modifier: Mo
     val moveReview = state.review.moves.getOrNull(ply - 1)
     val eval = state.review.evals[ply]
     MoveSoundEffect(shown.position, shown.lastMove, ply)
-    val bestMove = moveReview?.bestMove?.takeIf { moveReview.moveClass.isError }
+    // The engine's choice in the position before this move, whenever the player chose differently.
+    val bestMove = moveReview?.bestMove?.takeIf { it != moveReview.move }
     Row(
         modifier.padding(REVIEW_GAP),
         horizontalArrangement = Arrangement.spacedBy(REVIEW_GAP, Alignment.CenterHorizontally),
@@ -159,6 +178,13 @@ private fun BoardWithBar(state: ReviewUiState.Ready, boardSize: Dp, modifier: Mo
             lastMove = shown.lastMove,
             arrows = listOfNotNull(
                 bestMove?.let { BoardArrow(it.from, it.to, MoveClass.BEST.color.copy(alpha = BEST_MOVE_ARROW_ALPHA)) },
+                nextBestMove(state)?.let {
+                    BoardArrow(
+                        it.from,
+                        it.to,
+                        ChessColors.BestNow.copy(alpha = BEST_MOVE_ARROW_ALPHA),
+                    )
+                },
             ),
             badge = moveReview?.let { SquareBadge(it.move.to, it.moveClass.symbol, it.moveClass.color) },
         )
@@ -189,10 +215,13 @@ private fun CoachCard(state: ReviewUiState.Ready) {
     ) {
         if (moveReview == null) {
             val opening = state.review.opening?.let { " Opening: ${it.name}." } ?: ""
-            Text(
-                "Step through the game with the arrows, or tap the graph.$opening",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column {
+                Text(
+                    "Step through the game with the arrows, or tap the graph.$opening",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                NextBestLine(state)
+            }
         } else {
             ClassIcon(moveReview.moveClass, size = 28.dp)
             Column(Modifier.padding(start = 10.dp)) {
@@ -206,10 +235,34 @@ private fun CoachCard(state: ReviewUiState.Ready) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
+                NextBestLine(state)
             }
         }
     }
 }
+
+/** The engine's best move in the position on screen, so every position shows its best continuation. */
+@Composable
+private fun NextBestLine(state: ReviewUiState.Ready) {
+    val text = nextBestText(state) ?: return
+    Text(text, color = ChessColors.BestNow, style = MaterialTheme.typography.bodySmall)
+}
+
+internal fun nextBestText(state: ReviewUiState.Ready): String? {
+    val position = state.game.positionAt(state.shownPly)
+    val best = bestMoveNow(state) ?: return null
+    return "Best move now: ${San.write(position, best)}"
+}
+
+/** The engine's best move in the position on screen; null at the end of the game. */
+private fun bestMoveNow(state: ReviewUiState.Ready): Move? {
+    val ply = state.shownPly
+    val position = state.game.positionAt(ply)
+    return state.review.evals.getOrNull(ply)?.best?.takeIf { position.isLegal(it) }
+}
+
+/** The best-move-now arrow, only while the player has it switched on. */
+private fun nextBestMove(state: ReviewUiState.Ready): Move? = if (state.showBestNow) bestMoveNow(state) else null
 
 private fun moveClassLine(moveClass: MoveClass, accuracy: Double): String =
     "${moveClass.label} · move accuracy ${accuracy.toInt()}%"
@@ -223,6 +276,12 @@ private fun NavigationRow(state: ReviewUiState.Ready, viewModel: ReviewViewModel
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = viewModel::flipBoard) { Icon(Icons.Filled.SwapVert, "Flip board") }
+        IconToggleButton(checked = state.showBestNow, onCheckedChange = { viewModel.toggleBestNow() }) {
+            Icon(
+                if (state.showBestNow) Icons.Filled.Lightbulb else Icons.Outlined.Lightbulb,
+                contentDescription = if (state.showBestNow) "Hide best move arrow" else "Show best move arrow",
+            )
+        }
         HistoryArrows(state.shownPly, state.game.ply, viewModel::onHistoryStep)
     }
 }

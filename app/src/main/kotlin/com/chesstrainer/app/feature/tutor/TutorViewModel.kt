@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.chesstrainer.app.data.ReviewJob
+import com.chesstrainer.app.data.ReviewQueue
 import com.chesstrainer.app.data.SavedReviews
 import com.chesstrainer.app.feature.game.MoveInputOutcome
 import com.chesstrainer.app.feature.game.MoveInputReducer
@@ -18,7 +20,6 @@ import com.chesstrainer.core.model.PieceType
 import com.chesstrainer.core.model.Square
 import com.chesstrainer.core.notation.San
 import com.chesstrainer.gamestore.GameStore
-import com.chesstrainer.review.GameAnalyzer
 import com.chesstrainer.review.GameReview
 import com.chesstrainer.tutor.CoachScript
 import com.chesstrainer.tutor.TutorAnalyzer
@@ -28,6 +29,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -40,7 +44,7 @@ class TutorViewModel(
     private val gameId: String,
     private val store: GameStore,
     private val reviews: SavedReviews,
-    private val gameAnalyzer: GameAnalyzer,
+    private val queue: ReviewQueue,
     private val tutorAnalyzer: TutorAnalyzer,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
@@ -93,16 +97,20 @@ class TutorViewModel(
         )
     }
 
+    /** Hands the game to the background review queue and follows it; the review outlives this screen. */
     private suspend fun reviewNow(game: Game): GameReview {
-        _state.value = TutorUiState.Reviewing(0, game.ply + 1)
-        return withContext(io) {
-            reviews.analyse(gameId, game, gameAnalyzer) { done, total ->
-                _state.value = TutorUiState.Reviewing(
-                    done,
-                    total,
-                )
+        queue.request(gameId)
+        val finished = queue.jobs
+            .map { it[gameId] }
+            .onEach { job ->
+                _state.value = when (job) {
+                    is ReviewJob.Running -> TutorUiState.Reviewing(job.done, job.total)
+                    else -> TutorUiState.Reviewing(0, game.ply + 1)
+                }
             }
-        }
+            .first { it is ReviewJob.Done || it is ReviewJob.Failed }
+        if (finished is ReviewJob.Failed) error(finished.message)
+        return withContext(io) { reviews.savedReview(gameId, game) } ?: error("The review could not be saved.")
     }
 
     // ---- Quiz: find the better move ----------------------------------------------------------------
@@ -193,10 +201,10 @@ class TutorViewModel(
             gameId: String,
             store: GameStore,
             reviews: SavedReviews,
-            gameAnalyzer: GameAnalyzer,
+            queue: ReviewQueue,
             tutorAnalyzer: TutorAnalyzer,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TutorViewModel(gameId, store, reviews, gameAnalyzer, tutorAnalyzer) }
+            initializer { TutorViewModel(gameId, store, reviews, queue, tutorAnalyzer) }
         }
     }
 }

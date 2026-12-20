@@ -150,7 +150,7 @@ internal fun ReviewRoute(arguments: Bundle?, onBack: () -> Unit, onOpenTutor: (S
     }
     val container = LocalAppContainer.current
     val viewModel: ReviewViewModel = viewModel(
-        factory = ReviewViewModel.factory(gameId, container.gameStore, container.gameAnalyzer) { container.openingBook },
+        factory = ReviewViewModel.factory(gameId, container.gameStore, container.reviewQueue, container.savedReviews),
     )
     ReviewScreen(viewModel, onBack, onOpenTutor = { onOpenTutor(gameId) })
 }
@@ -169,7 +169,7 @@ internal fun TutorRoute(arguments: Bundle?, navController: NavHostController) {
             gameId,
             container.gameStore,
             container.savedReviews,
-            container.gameAnalyzer,
+            container.reviewQueue,
             container.tutorAnalyzer,
         ),
     )

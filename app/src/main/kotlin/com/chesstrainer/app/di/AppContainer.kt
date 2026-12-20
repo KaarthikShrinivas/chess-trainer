@@ -3,6 +3,7 @@ package com.chesstrainer.app.di
 import android.content.Context
 import android.util.Log
 import com.chesstrainer.app.BuildConfig
+import com.chesstrainer.app.data.ReviewQueue
 import com.chesstrainer.app.data.SavedReviews
 import com.chesstrainer.app.engine.EngineFactory
 import com.chesstrainer.app.engine.StockfishInstaller
@@ -46,7 +47,7 @@ class AppContainer(context: Context) {
     }
     val engine: ChessEngine by engineDelegate
 
-    /** Lives as long as the process; only short engine calls run here. */
+    /** Lives as long as the process: engine housekeeping and background game reviews. */
     private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val botPlayer: BotPlayer by lazy { BotPlayer(engine) }
@@ -69,6 +70,9 @@ class AppContainer(context: Context) {
     val lessonProgress: LessonProgress by lazy { LessonProgress(appContext) }
 
     val savedReviews: SavedReviews by lazy { SavedReviews(gameStore) { openingBook } }
+
+    /** Game reviews that keep running after the review screen is closed. */
+    val reviewQueue: ReviewQueue by lazy { ReviewQueue(gameStore, savedReviews, gameAnalyzer, backgroundScope) }
 
     val gameSaver: FinishedGameSaver = FinishedGameSaver { game, info, termination ->
         withContext(Dispatchers.IO) {
