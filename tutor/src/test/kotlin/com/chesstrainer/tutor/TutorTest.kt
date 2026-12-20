@@ -56,6 +56,29 @@ class TutorTest {
     )
 
     @Test
+    fun savedLinesRebuildTheSameMoments() = runTest {
+        val lines = TutorAnalyzer(engine).searchLines(game, review(), Color.WHITE)
+        val decoded = assertNotNull(TutorCodec.decode(TutorCodec.encode(TutorSession(Color.WHITE, lines))))
+        assertEquals(Color.WHITE, decoded.userColor)
+        assertEquals(lines, decoded.moments)
+        assertEquals(
+            TutorAnalyzer(engine).analyse(game, review(), Color.WHITE),
+            TutorBuilder.build(game, review(), decoded.moments),
+        )
+    }
+
+    @Test
+    fun gameAdviceCoversAccuracyPhaseAndFocus() = runTest {
+        val moments = TutorAnalyzer(engine).analyse(game, review(), Color.WHITE)
+        val advice = GameAdvice.build(game, review(), Color.WHITE, moments)
+        assertEquals(3, advice.size, advice.toString())
+        assertTrue(advice[0].startsWith("Your accuracy was"), advice[0])
+        assertTrue(advice[0].endsWith("with 1 blunder."), advice[0])
+        assertTrue(advice[1].contains("opening"), advice[1])
+        assertTrue(advice[2].startsWith("Focus for your next games: fork."), advice[2])
+    }
+
+    @Test
     fun findsTheMissedForkAndWhatTheMoveAllowed() = runTest {
         val moments = TutorAnalyzer(engine).analyse(game, review(), Color.WHITE)
         val moment = moments.single()
@@ -78,7 +101,7 @@ class TutorTest {
         val line = EngineLineSan.of(start, listOf(move("b5c7")))
         val moment = TutorMoment(review().moves.single(), start, line, quiet, line, fork)
         val notes = CoachScript.notesFor(moment)
-        assertEquals(Motif.FORK, notes.guide.motif)
+        assertEquals("fork", notes.guide.id)
         assertTrue(notes.guideFromOpponent)
         assertEquals("Move 1: this allowed a fork", notes.headline)
     }
@@ -96,13 +119,15 @@ class TutorTest {
         val line = EngineLineSan.of(start, listOf(move("b5c7")))
         val moment = TutorMoment(review().moves.single(), start, line, MotifHit(Motif.FORK), line, null)
         val summary = CoachScript.summary(listOf(moment, moment))
-        assertEquals(Motif.FORK, summary.single().guide.motif)
+        assertEquals("fork", summary.single().guide.id)
         assertEquals(2, summary.single().count)
     }
 
     @Test
     fun everyLessonLinkExists() {
-        Motif.entries.mapNotNull { PatternGuide.of(it).lessonId }.forEach { id ->
+        val guides = Motif.entries.map { PatternGuide.of(it) } + Plan.entries.map { PatternGuide.of(it) }
+        assertEquals(guides.size, guides.map { it.id }.toSet().size, "Guide ids must be unique")
+        guides.mapNotNull { it.lessonId }.forEach { id ->
             assertNotNull(LessonCatalog.byId(id), "No lesson '$id'")
         }
     }

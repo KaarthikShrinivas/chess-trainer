@@ -4,9 +4,9 @@ import com.chesstrainer.core.game.Game
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.core.model.Move
 import com.chesstrainer.core.notation.San
+import com.chesstrainer.core.position.Fen
 import com.chesstrainer.core.position.Position
 import com.chesstrainer.engine.ChessEngine
-import com.chesstrainer.engine.EngineScore
 import com.chesstrainer.engine.SearchLimit
 import com.chesstrainer.review.GameReview
 import com.chesstrainer.review.MoveReview
@@ -20,6 +20,9 @@ import com.chesstrainer.review.MoveReview
  * @property missed the pattern in [best]: what the player could have done.
  * @property reply the opponent's best line after the played move.
  * @property punished the pattern in [reply], when the played move allowed a tactic; null otherwise.
+ * @property threatLine what the opponent would play if it were their move in [before]; null when unknown.
+ * @property threat the tactic in [threatLine]: what the opponent was threatening; null when nothing.
+ * @property plan the strategic idea behind a quiet best move; null when [missed] is a tactic or no plan fits.
  */
 data class TutorMoment(
     val review: MoveReview,
@@ -28,6 +31,9 @@ data class TutorMoment(
     val missed: MotifHit,
     val reply: EngineLineSan,
     val punished: MotifHit?,
+    val threatLine: EngineLineSan? = null,
+    val threat: MotifHit? = null,
+    val plan: PlanAdvice? = null,
 ) {
     val bestMove: Move get() = best.moves.first()
 }
@@ -54,55 +60,110 @@ data class EngineLineSan(val start: Position, val moves: List<Move>, val san: Li
 /** Finds the key moments of a reviewed game and asks the engine for the lines that explain them. */
 class TutorAnalyzer(private val engine: ChessEngine, private val limit: SearchLimit = DEFAULT_LIMIT) {
 
-    /**
-     * @param onProgress called with (done, total) after each moment.
-     * @return the moments in game order; empty when the player made no notable error.
-     */
+    /** Searches and builds in one go. */
     suspend fun analyse(
         game: Game,
         review: GameReview,
         userColor: Color,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
-    ): List<TutorMoment> {
+    ): List<TutorMoment> = TutorBuilder.build(game, review, searchLines(game, review, userColor, onProgress))
+
+    /**
+     * The engine work only: three searches per key moment (best line, opponent's reply, opponent's threat).
+     * This is what gets saved; [TutorBuilder] turns it into moments.
+     *
+     * @param onProgress called with (done, total) after each moment.
+     */
+    suspend fun searchLines(
+        game: Game,
+        review: GameReview,
+        userColor: Color,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): List<MomentLines> {
         val picked = KeyMoments.pick(review, userColor)
         engine.newGame()
-        return picked.mapIndexedNotNull { index, move ->
-            explain(game, move).also { onProgress(index + 1, picked.size) }
+        return picked.mapIndexed { index, move ->
+            val before = game.positionAt(move.ply - 1)
+            val threatPosition = ThreatProbe.positionFor(before)
+            MomentLines(
+                ply = move.ply,
+                best = search(before),
+                reply = search(before.play(move.move)),
+                threat = threatPosition?.let { search(it) } ?: ScoredLine.NONE,
+            ).also { onProgress(index + 1, picked.size) }
         }
     }
 
-    /** Null when no better move can be shown (the engine found no legal line). */
-    private suspend fun explain(game: Game, move: MoveReview): TutorMoment? {
-        val before = game.positionAt(move.ply - 1)
-        val (bestMoves, bestScore) = searchLine(before, fallback = listOfNotNull(move.bestMove))
-        val best = EngineLineSan.of(before, bestMoves).takeIf { it.moves.isNotEmpty() } ?: return null
-        val after = before.play(move.move)
-        val (replyMoves, replyScore) = searchLine(after, fallback = emptyList())
-        val reply = EngineLineSan.of(after, replyMoves)
-        val punished = if (reply.moves.isEmpty()) null else MotifFinder.find(after, reply.moves, replyScore)
-        return TutorMoment(
-            review = move,
-            before = before,
-            best = best,
-            missed = MotifFinder.find(before, best.moves, bestScore),
-            reply = reply,
-            punished = punished?.takeIf { it.motif.isTactical },
-        )
-    }
-
-    /** The engine's main line and score; [fallback] when the engine finds no line. */
-    private suspend fun searchLine(position: Position, fallback: List<Move>): Pair<List<Move>, EngineScore?> {
-        if (position.legalMoves().isEmpty()) return emptyList<Move>() to null
-        val top = engine.search(position, limit).lines.firstOrNull()
-        val moves = top?.moves?.take(MAX_LINE_PLIES)?.takeIf { it.isNotEmpty() } ?: fallback
-        return moves to top?.score
+    /** The engine's main line and score; [ScoredLine.NONE] when the game is over there. */
+    private suspend fun search(position: Position): ScoredLine {
+        if (position.legalMoves().isEmpty()) return ScoredLine.NONE
+        val top = engine.search(position, limit).lines.firstOrNull() ?: return ScoredLine.NONE
+        return ScoredLine(top.moves.take(MAX_LINE_PLIES), top.score)
     }
 
     companion object {
-        /** Deep enough to see short tactics, quick enough for three moments in a few seconds. */
+        /** Deep enough to see short tactics, quick enough for three moments in a few seconds each. */
         val DEFAULT_LIMIT = SearchLimit(depth = 18, moveTimeMs = 1500)
 
         /** Longest line shown and checked for patterns. */
         const val MAX_LINE_PLIES = 10
+    }
+}
+
+/** Asks "what would the opponent do if it were their move?": the classic way to spot a threat. */
+object ThreatProbe {
+    private const val SIDE_FIELD = 1
+    private const val EN_PASSANT_FIELD = 3
+
+    /** [position] with the other side to move; null when the side to move is in check (no "pass" exists). */
+    fun positionFor(position: Position): Position? {
+        if (position.isInCheck()) return null
+        val fields = position.toFen().split(' ').toMutableList()
+        fields[SIDE_FIELD] = if (position.sideToMove == Color.WHITE) "b" else "w"
+        fields[EN_PASSANT_FIELD] = "-"
+        return runCatching { Fen.parse(fields.joinToString(" ")) }.getOrNull()
+    }
+}
+
+/** Rebuilds [TutorMoment]s from saved engine lines: patterns, threats and plans are found here. */
+object TutorBuilder {
+
+    /** Moments in game order; a moment is dropped when no better move can be shown. */
+    fun build(game: Game, review: GameReview, lines: List<MomentLines>): List<TutorMoment> =
+        lines.mapNotNull { line -> review.moves.getOrNull(line.ply - 1)?.let { moment(game, it, line) } }
+
+    private fun moment(game: Game, move: MoveReview, lines: MomentLines): TutorMoment? {
+        val before = game.positionAt(move.ply - 1)
+        if (!before.isLegal(move.move)) return null
+        val best = EngineLineSan.of(before, lines.best.moves.ifEmpty { listOfNotNull(move.bestMove) })
+            .takeIf { it.moves.isNotEmpty() } ?: return null
+        val after = before.play(move.move)
+        val reply = EngineLineSan.of(after, lines.reply.moves)
+        val missed = MotifFinder.find(before, best.moves, lines.best.score)
+        val threatLine = threatLine(before, lines.threat)
+        val threat = threatLine?.let { MotifFinder.find(it.start, it.moves, lines.threat.score) }?.takeIf {
+            it.motif.isTactical
+        }
+        return TutorMoment(
+            review = move,
+            before = before,
+            best = best,
+            missed = missed,
+            reply = reply,
+            punished = tactic(reply, lines.reply),
+            threatLine = threatLine,
+            threat = threat,
+            plan = if (missed.motif.isTactical) null else PlanFinder.find(before, best.moves.first(), threat),
+        )
+    }
+
+    private fun threatLine(before: Position, threat: ScoredLine): EngineLineSan? {
+        val start = ThreatProbe.positionFor(before) ?: return null
+        return EngineLineSan.of(start, threat.moves).takeIf { it.moves.isNotEmpty() }
+    }
+
+    private fun tactic(line: EngineLineSan, scored: ScoredLine): MotifHit? {
+        if (line.moves.isEmpty()) return null
+        return MotifFinder.find(line.start, line.moves, scored.score).takeIf { it.motif.isTactical }
     }
 }

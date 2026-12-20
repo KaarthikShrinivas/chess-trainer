@@ -1,22 +1,31 @@
 package com.chesstrainer.tutor
 
 /**
- * How to recognise a pattern next time: a name, the idea in one sentence, a short checklist,
- * and the lesson that practises it (an id from the lessons catalogue; null when none fits).
+ * How to recognise a pattern or plan next time: a name, the idea in one sentence, a short
+ * checklist, and the lesson that practises it (an id from the lessons catalogue; null when none fits).
+ *
+ * @property id stable key, e.g. "fork" or "plan-castle", used to group repeats in the summary.
  */
 data class PatternGuide(
-    val motif: Motif,
+    val id: String,
     val name: String,
     val idea: String,
     val howToSpot: List<String>,
     val lessonId: String?,
 ) {
-    companion object {
-        fun of(motif: Motif): PatternGuide = ALL.getValue(motif)
+    /** True for a strategic plan, false for a tactical pattern. */
+    val isPlan: Boolean get() = id.startsWith(PLAN_PREFIX)
 
-        private val ALL: Map<Motif, PatternGuide> = listOf(
-            PatternGuide(
-                Motif.FORK,
+    companion object {
+        internal const val PLAN_PREFIX = "plan-"
+
+        fun of(motif: Motif): PatternGuide = BY_MOTIF.getValue(motif)
+
+        fun of(plan: Plan): PatternGuide = PlanGuides.of(plan)
+
+        private val BY_MOTIF: Map<Motif, PatternGuide> = mapOf(
+            Motif.FORK to PatternGuide(
+                "fork",
                 name = "Fork",
                 idea = "One piece attacks two targets at once, and only one of them can be saved.",
                 howToSpot = listOf(
@@ -27,8 +36,8 @@ data class PatternGuide(
                 lessonId = "forks",
             ),
 
-            PatternGuide(
-                Motif.PIN,
+            Motif.PIN to PatternGuide(
+                "pin",
                 name = "Pin",
                 idea = "A piece cannot move without exposing a more valuable piece behind it.",
                 howToSpot = listOf(
@@ -39,8 +48,8 @@ data class PatternGuide(
                 lessonId = "pins-skewers",
             ),
 
-            PatternGuide(
-                Motif.SKEWER,
+            Motif.SKEWER to PatternGuide(
+                "skewer",
                 name = "Skewer",
                 idea = "A valuable piece is attacked and must move, uncovering a piece behind it.",
                 howToSpot = listOf(
@@ -51,8 +60,8 @@ data class PatternGuide(
                 lessonId = "pins-skewers",
             ),
 
-            PatternGuide(
-                Motif.DISCOVERED_ATTACK,
+            Motif.DISCOVERED_ATTACK to PatternGuide(
+                "discovered-attack",
                 name = "Discovered attack",
                 idea = "Moving one piece opens a line for another, so two attacks land at once.",
                 howToSpot = listOf(
@@ -63,8 +72,8 @@ data class PatternGuide(
                 lessonId = "discovered-attacks",
             ),
 
-            PatternGuide(
-                Motif.FREE_PIECE,
+            Motif.FREE_PIECE to PatternGuide(
+                "free-piece",
                 name = "Loose piece",
                 idea = "A piece without enough defenders can simply be taken.",
                 howToSpot = listOf(
@@ -75,8 +84,8 @@ data class PatternGuide(
                 lessonId = "hanging-pieces",
             ),
 
-            PatternGuide(
-                Motif.BACK_RANK_MATE,
+            Motif.BACK_RANK_MATE to PatternGuide(
+                "back-rank-mate",
                 name = "Back-rank mate",
                 idea = "A king boxed in by its own pawns is mated by a rook or queen on the back rank.",
                 howToSpot = listOf(
@@ -87,8 +96,8 @@ data class PatternGuide(
                 lessonId = "back-rank",
             ),
 
-            PatternGuide(
-                Motif.MATE,
+            Motif.MATE to PatternGuide(
+                "mate",
                 name = "Mating attack",
                 idea = "A run of forcing moves leaves the king with no escape.",
                 howToSpot = listOf(
@@ -99,8 +108,8 @@ data class PatternGuide(
                 lessonId = null,
             ),
 
-            PatternGuide(
-                Motif.PROMOTION,
+            Motif.PROMOTION to PatternGuide(
+                "promotion",
                 name = "Promotion",
                 idea = "A pawn reaching the last rank becomes a queen and decides the game.",
                 howToSpot = listOf(
@@ -111,8 +120,8 @@ data class PatternGuide(
                 lessonId = null,
             ),
 
-            PatternGuide(
-                Motif.WINS_MATERIAL,
+            Motif.WINS_MATERIAL to PatternGuide(
+                "wins-material",
                 name = "Winning material",
                 idea = "A forcing sequence of captures and threats ends with you a piece or pawns up.",
                 howToSpot = listOf(
@@ -123,8 +132,8 @@ data class PatternGuide(
                 lessonId = "hanging-pieces",
             ),
 
-            PatternGuide(
-                Motif.POSITIONAL,
+            Motif.POSITIONAL to PatternGuide(
+                "positional",
                 name = "Improving your position",
                 idea = "With no tactic on the board, the best move makes your pieces and pawns work better.",
                 howToSpot = listOf(
@@ -134,6 +143,6 @@ data class PatternGuide(
                 ),
                 lessonId = null,
             ),
-        ).associateBy { it.motif }
+        )
     }
 }

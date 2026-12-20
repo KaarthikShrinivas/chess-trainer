@@ -169,8 +169,8 @@ internal fun TutorRoute(arguments: Bundle?, navController: NavHostController) {
             gameId,
             container.gameStore,
             container.savedReviews,
-            container.reviewQueue,
-            container.tutorAnalyzer,
+            container.tutorQueue,
+            username = { container.importSettings.username },
         ),
     )
     TutorScreen(

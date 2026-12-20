@@ -13,6 +13,7 @@ import com.chesstrainer.app.feature.board.BoardScreen
 import com.chesstrainer.app.feature.board.BoardViewModel
 import com.chesstrainer.app.feature.bots.BotPickerScreen
 import com.chesstrainer.app.feature.game.PostGameLinks
+import com.chesstrainer.app.feature.games.GameJobs
 import com.chesstrainer.app.feature.games.GamesScreen
 import com.chesstrainer.app.feature.games.GamesViewModel
 import com.chesstrainer.app.feature.learn.LearnScreen
@@ -36,12 +37,13 @@ private fun NavGraphBuilder.homeRoutes(navController: NavHostController) {
     composable(Routes.GAMES) {
         val container = LocalAppContainer.current
         val reviewJobs by container.reviewQueue.jobs.collectAsStateWithLifecycle()
+        val tutorJobs by container.tutorQueue.jobs.collectAsStateWithLifecycle()
         GamesScreen(
             viewModel = viewModel(factory = GamesViewModel.factory(container.gameStore)),
             onBack = navController::popBackStack,
             onOpenGame = { id -> navController.navigate(Routes.review(id)) },
             onOpenImport = { navController.navigate(Routes.IMPORT) },
-            reviewJobs = reviewJobs,
+            jobs = GameJobs(review = reviewJobs, tutor = tutorJobs),
         )
     }
     composable(Routes.IMPORT) { ImportRoute(navController) }

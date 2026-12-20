@@ -46,6 +46,8 @@ data class StoredGame(
     val termination: String,
     val pgn: String,
     val hasReview: Boolean,
+    /** A saved post-game tutor session exists. */
+    val hasTutor: Boolean = false,
 )
 
 /**
@@ -114,25 +116,26 @@ class GameStore(
     @Synchronized
     fun load(id: String): StoredGame? = if (isValidId(id)) readGame(id) else null
 
-    /** Stores review data for a saved game; ignored when the game no longer exists. */
+    /** Stores review data for a saved game; false (nothing written) when the game no longer exists. */
     @Synchronized
-    fun saveReview(id: String, review: String): Boolean {
-        if (!isValidId(id) || !pgnFile(id).exists()) return false
-        listCache = null
-        writeAtomically(reviewFile(id), review)
-        return true
-    }
+    fun saveReview(id: String, review: String): Boolean = saveSidecar(id, REVIEW_SUFFIX, review)
 
     @Synchronized
-    fun loadReview(id: String): String? =
-        reviewFile(id).takeIf { isValidId(id) && it.exists() }?.let { runCatching { it.readText() }.getOrNull() }
+    fun loadReview(id: String): String? = loadSidecar(id, REVIEW_SUFFIX)
+
+    /** Stores the post-game tutor session for a saved game; false when the game no longer exists. */
+    @Synchronized
+    fun saveTutor(id: String, tutor: String): Boolean = saveSidecar(id, TUTOR_SUFFIX, tutor)
+
+    @Synchronized
+    fun loadTutor(id: String): String? = loadSidecar(id, TUTOR_SUFFIX)
 
     @Synchronized
     fun delete(id: String) {
         if (!isValidId(id)) return
         listCache = null
         pgnFile(id).delete()
-        reviewFile(id).delete()
+        deleteSidecars(id)
     }
 
     // ---- Internals -----------------------------------------------------------------------------
@@ -144,16 +147,31 @@ class GameStore(
         return StoredGame(id, playedAt, info, game.result, termination, pgn, hasReview = false)
     }
 
-    /** Deletes the oldest games beyond capacity, reviews whose game is gone, and leftover temp files. */
+    private fun saveSidecar(id: String, suffix: String, text: String): Boolean {
+        if (!isValidId(id) || !pgnFile(id).exists()) return false
+        listCache = null
+        writeAtomically(sidecarFile(id, suffix), text)
+        return true
+    }
+
+    private fun loadSidecar(id: String, suffix: String): String? = sidecarFile(id, suffix)
+        .takeIf { isValidId(id) && it.exists() }
+        ?.let { runCatching { it.readText() }.getOrNull() }
+
+    private fun deleteSidecars(id: String) = SIDECAR_SUFFIXES.forEach { sidecarFile(id, it).delete() }
+
+    /** Deletes the oldest games beyond capacity, review and tutor files whose game is gone, and leftover temp files. */
     private fun prune() {
         gameIds().sortedDescending().drop(capacity).forEach { id ->
             pgnFile(id).delete()
-            reviewFile(id).delete()
+            deleteSidecars(id)
         }
         val ids = gameIds().toSet()
-        directory.listFiles { f -> f.name.endsWith(REVIEW_SUFFIX) }
-            ?.filter { it.name.removeSuffix(REVIEW_SUFFIX) !in ids }
-            ?.forEach { it.delete() }
+        SIDECAR_SUFFIXES.forEach { suffix ->
+            directory.listFiles { f -> f.name.endsWith(suffix) }
+                ?.filter { it.name.removeSuffix(suffix) !in ids }
+                ?.forEach { it.delete() }
+        }
         directory.listFiles { f -> f.name.endsWith(TEMP_SUFFIX) }?.forEach { it.delete() }
     }
 
@@ -180,7 +198,8 @@ class GameStore(
             result = tags["Result"]?.let(GameResult::fromPgnToken) ?: GameResult.UNKNOWN,
             termination = tags["Termination"] ?: "",
             pgn = text,
-            hasReview = reviewFile(id).exists(),
+            hasReview = sidecarFile(id, REVIEW_SUFFIX).exists(),
+            hasTutor = sidecarFile(id, TUTOR_SUFFIX).exists(),
         )
     }
 
@@ -211,7 +230,7 @@ class GameStore(
 
     private fun pgnFile(id: String) = File(directory, id + PGN_SUFFIX)
 
-    private fun reviewFile(id: String) = File(directory, id + REVIEW_SUFFIX)
+    private fun sidecarFile(id: String, suffix: String) = File(directory, id + suffix)
 
     private fun ensureDirectory() {
         if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Cannot create $directory")
@@ -231,6 +250,10 @@ class GameStore(
         const val DEFAULT_CAPACITY = 100
         private const val PGN_SUFFIX = ".pgn"
         private const val REVIEW_SUFFIX = ".review"
+        private const val TUTOR_SUFFIX = ".tutor"
+
+        /** Files stored next to a game's PGN; deleted with it. */
+        private val SIDECAR_SUFFIXES = listOf(REVIEW_SUFFIX, TUTOR_SUFFIX)
         private const val TEMP_SUFFIX = ".tmp"
         private const val TAG_PLAYED_AT = "PlayedAt"
 

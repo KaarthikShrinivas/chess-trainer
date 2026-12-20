@@ -5,6 +5,7 @@ import android.util.Log
 import com.chesstrainer.app.BuildConfig
 import com.chesstrainer.app.data.ReviewQueue
 import com.chesstrainer.app.data.SavedReviews
+import com.chesstrainer.app.data.TutorQueue
 import com.chesstrainer.app.engine.EngineFactory
 import com.chesstrainer.app.engine.StockfishInstaller
 import com.chesstrainer.app.feature.games.FinishedGameSaver
@@ -73,6 +74,17 @@ class AppContainer(context: Context) {
 
     /** Game reviews that keep running after the review screen is closed. */
     val reviewQueue: ReviewQueue by lazy { ReviewQueue(gameStore, savedReviews, gameAnalyzer, backgroundScope) }
+
+    /** Post-game tutor sessions prepared in the background, after the game's review. */
+    val tutorQueue: TutorQueue by lazy {
+        TutorQueue(
+            gameStore,
+            savedReviews,
+            reviewQueue,
+            tutorAnalyzer,
+            backgroundScope,
+        )
+    }
 
     val gameSaver: FinishedGameSaver = FinishedGameSaver { game, info, termination ->
         withContext(Dispatchers.IO) {

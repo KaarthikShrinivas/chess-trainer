@@ -5,9 +5,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.chesstrainer.app.data.ReviewJob
-import com.chesstrainer.app.data.ReviewQueue
 import com.chesstrainer.app.data.SavedReviews
+import com.chesstrainer.app.data.TutorJob
+import com.chesstrainer.app.data.TutorQueue
+import com.chesstrainer.app.data.UserSide
 import com.chesstrainer.app.feature.game.MoveInputOutcome
 import com.chesstrainer.app.feature.game.MoveInputReducer
 import com.chesstrainer.app.feature.game.MoveInputState
@@ -20,9 +21,10 @@ import com.chesstrainer.core.model.PieceType
 import com.chesstrainer.core.model.Square
 import com.chesstrainer.core.notation.San
 import com.chesstrainer.gamestore.GameStore
-import com.chesstrainer.review.GameReview
 import com.chesstrainer.tutor.CoachScript
-import com.chesstrainer.tutor.TutorAnalyzer
+import com.chesstrainer.tutor.GameAdvice
+import com.chesstrainer.tutor.TutorBuilder
+import com.chesstrainer.tutor.TutorSession
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -37,15 +39,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Post-game tutor: makes sure the game is reviewed, studies its key moments, then walks the
- * player through each one: find the better move, see why, learn the pattern.
+ * Post-game tutor: works out the player's side, has the game prepared in the background
+ * (review, then an in-depth study of the key moments), then walks the player through each moment:
+ * find the better move, see why, learn the pattern or plan. Preparation outlives this screen.
+ *
+ * @param username the player's saved chess.com username, used to find their side in imported games.
  */
 class TutorViewModel(
     private val gameId: String,
     private val store: GameStore,
     private val reviews: SavedReviews,
-    private val queue: ReviewQueue,
-    private val tutorAnalyzer: TutorAnalyzer,
+    private val queue: TutorQueue,
+    private val username: () -> String,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
@@ -55,62 +60,80 @@ class TutorViewModel(
     private var loadJob: Job? = null
 
     init {
-        load()
+        load(::openSaved)
     }
 
-    fun retry() = load()
+    fun retry() = load(::openSaved)
+
+    /** The player says which side they had, for games where it is not known. */
+    fun chooseSide(color: Color) {
+        if (_state.value !is TutorUiState.ChooseSide) return
+        load { game -> prepare(game, color) }
+    }
 
     // ---- Loading ---------------------------------------------------------------------------------
 
-    private fun load() {
+    private fun load(step: suspend (Game) -> TutorUiState) {
         loadJob?.cancel()
         _state.value = TutorUiState.Loading
         loadJob = viewModelScope.launch {
-            _state.value = runCatchingCancellable { buildSession() }.getOrElse { TutorUiState.Failed(it.userMessage) }
+            _state.value = runCatchingCancellable {
+                val game = loadGame() ?: return@runCatchingCancellable TutorUiState.Failed(
+                    "This game could not be opened.",
+                )
+                step(game)
+            }.getOrElse { TutorUiState.Failed(it.userMessage) }
         }
     }
 
-    private suspend fun buildSession(): TutorUiState {
-        val stored = withContext(io) { store.load(gameId) } ?: return TutorUiState.Failed(
+    private suspend fun loadGame(): Game? = withContext(io) { store.load(gameId)?.let(reviews::gameOf) }
+
+    /** A saved session for the player's side opens at once; otherwise the side is found and preparation starts. */
+    private suspend fun openSaved(game: Game): TutorUiState {
+        val info = withContext(io) { store.load(gameId)?.info } ?: return TutorUiState.Failed(
             "This game is no longer saved.",
         )
-        val game = withContext(io) { reviews.gameOf(stored) } ?: return TutorUiState.Failed(
-            "This game could not be read.",
-        )
-        val review = withContext(io) { reviews.savedReview(gameId, game) } ?: reviewNow(game)
-        // Games without a known side (some imports) are taught from White's side.
-        val userColor = stored.info.userColor ?: Color.WHITE
-        _state.value = TutorUiState.Studying(0, 1)
-        val moments = withContext(io) {
-            tutorAnalyzer.analyse(game, review, userColor) { done, total ->
-                _state.value = TutorUiState.Studying(
-                    done,
-                    total,
-                )
-            }
+        val side = UserSide.of(info, username())
+        val saved = withContext(io) { queue.saved(gameId) }
+        if (saved != null && (side == null || saved.userColor == side)) {
+            sessionFrom(game, saved)?.let { return it }
         }
-        if (moments.isEmpty()) return TutorUiState.CleanGame
-        return TutorUiState.Session(
-            lessons = moments.map { MomentLesson(it, CoachScript.notesFor(it)) },
-            orientation = userColor,
-            summary = CoachScript.summary(moments),
-        )
+        if (side == null) return TutorUiState.ChooseSide(white = info.white, black = info.black)
+        return prepare(game, side)
     }
 
-    /** Hands the game to the background review queue and follows it; the review outlives this screen. */
-    private suspend fun reviewNow(game: Game): GameReview {
-        queue.request(gameId)
+    /** Hands the game to the background tutor queue and follows it. */
+    private suspend fun prepare(game: Game, side: Color): TutorUiState {
+        queue.request(gameId, side)
         val finished = queue.jobs
             .map { it[gameId] }
-            .onEach { job ->
-                _state.value = when (job) {
-                    is ReviewJob.Running -> TutorUiState.Reviewing(job.done, job.total)
-                    else -> TutorUiState.Reviewing(0, game.ply + 1)
-                }
-            }
-            .first { it is ReviewJob.Done || it is ReviewJob.Failed }
-        if (finished is ReviewJob.Failed) error(finished.message)
-        return withContext(io) { reviews.savedReview(gameId, game) } ?: error("The review could not be saved.")
+            .onEach { job -> _state.value = progressState(job, game) }
+            .first { it is TutorJob.Done || it is TutorJob.Failed }
+        if (finished is TutorJob.Failed) return TutorUiState.Failed(finished.message)
+        val saved = withContext(io) { queue.saved(gameId) } ?: return TutorUiState.Failed(
+            "The tutor session could not be saved.",
+        )
+        return sessionFrom(game, saved) ?: TutorUiState.Failed("The review of this game could not be read.")
+    }
+
+    private fun progressState(job: TutorJob?, game: Game): TutorUiState = when (job) {
+        is TutorJob.Reviewing -> TutorUiState.Reviewing(job.done, job.total)
+        is TutorJob.Studying -> TutorUiState.Studying(job.done, job.total)
+        TutorJob.Waiting, null -> TutorUiState.Queued
+        TutorJob.Done, is TutorJob.Failed -> TutorUiState.Reviewing(game.ply + 1, game.ply + 1)
+    }
+
+    /** Rebuilds the coaching from saved engine lines; null when the game's review is missing. */
+    private suspend fun sessionFrom(game: Game, saved: TutorSession): TutorUiState? = withContext(io) {
+        val review = reviews.savedReview(gameId, game) ?: return@withContext null
+        val moments = TutorBuilder.build(game, review, saved.moments)
+        if (moments.isEmpty()) return@withContext TutorUiState.CleanGame
+        TutorUiState.Session(
+            lessons = moments.map { MomentLesson(it, CoachScript.notesFor(it)) },
+            orientation = saved.userColor,
+            summary = CoachScript.summary(moments),
+            advice = GameAdvice.build(game, review, saved.userColor, moments),
+        )
     }
 
     // ---- Quiz: find the better move ----------------------------------------------------------------
@@ -201,10 +224,10 @@ class TutorViewModel(
             gameId: String,
             store: GameStore,
             reviews: SavedReviews,
-            queue: ReviewQueue,
-            tutorAnalyzer: TutorAnalyzer,
+            queue: TutorQueue,
+            username: () -> String,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TutorViewModel(gameId, store, reviews, queue, tutorAnalyzer) }
+            initializer { TutorViewModel(gameId, store, reviews, queue, username) }
         }
     }
 }

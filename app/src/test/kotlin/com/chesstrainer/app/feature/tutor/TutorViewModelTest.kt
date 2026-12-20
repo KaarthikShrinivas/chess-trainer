@@ -2,6 +2,7 @@ package com.chesstrainer.app.feature.tutor
 
 import com.chesstrainer.app.data.ReviewQueue
 import com.chesstrainer.app.data.SavedReviews
+import com.chesstrainer.app.data.TutorQueue
 import com.chesstrainer.core.game.Game
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.core.model.Move
@@ -49,8 +50,11 @@ class TutorViewModelTest {
     private class ScriptedEngine(private val lines: Map<String, Pair<List<Move>, EngineScore>>) : ChessEngine {
         override suspend fun newGame() = Unit
 
+        var searches = 0
+
         override suspend fun search(position: Position, limit: SearchLimit): SearchResult {
-            val (moves, score) = lines.getValue(position.toFen())
+            searches++
+            val (moves, score) = lines[position.toFen()] ?: return SearchResult(null, emptyList())
             return SearchResult(moves.first(), listOf(EngineLine(1, 18, score, moves)))
         }
 
@@ -79,12 +83,28 @@ class TutorViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(userColor: Color): TutorViewModel {
-        val id = store.save(game, GameInfo("You", "Bot", userColor), "Unfinished").id
-        val reviews = SavedReviews(store) { book }
-        val queue = ReviewQueue(store, reviews, GameAnalyzer(engine), CoroutineScope(dispatcher))
-        return TutorViewModel(id, store, reviews, queue, TutorAnalyzer(engine), dispatcher)
+    private val reviews = SavedReviews(store) { book }
+    private val tutorQueue by lazy {
+        val scope = CoroutineScope(dispatcher)
+        TutorQueue(
+            store,
+            reviews,
+            ReviewQueue(store, reviews, GameAnalyzer(engine), scope),
+            TutorAnalyzer(engine),
+            scope,
+        )
     }
+
+    private fun saveGame(userColor: Color?): String =
+        store.save(game, GameInfo("You", "Bot", userColor), "Unfinished").id
+
+    private fun viewModel(userColor: Color?, username: String = ""): TutorViewModel = viewModel(
+        saveGame(userColor),
+        username,
+    )
+
+    private fun viewModel(id: String, username: String = ""): TutorViewModel =
+        TutorViewModel(id, store, reviews, tutorQueue, { username }, dispatcher)
 
     @Test
     fun quizThenExplanationThenSummary() = runTest(dispatcher) {
@@ -118,7 +138,8 @@ class TutorViewModelTest {
         vm.next()
         val finished = assertIs<TutorUiState.Session>(vm.state.value)
         assertTrue(finished.isFinished)
-        assertEquals(Motif.FORK, finished.summary.single().guide.motif)
+        assertEquals("fork", finished.summary.single().guide.id)
+        assertTrue(finished.advice.isNotEmpty())
     }
 
     @Test
@@ -130,6 +151,36 @@ class TutorViewModelTest {
             vm.onSquareTap(sq("d1"))
         }
         assertEquals(MomentPhase.Explained(solved = false), assertIs<TutorUiState.Session>(vm.state.value).phase)
+    }
+
+    @Test
+    fun savedSessionOpensWithoutTheEngine() = runTest(dispatcher) {
+        val id = saveGame(Color.WHITE)
+        viewModel(id)
+        advanceUntilIdle()
+        assertTrue(store.load(id)!!.hasTutor)
+        val searches = engine.searches
+        val again = viewModel(id)
+        advanceUntilIdle()
+        assertIs<TutorUiState.Session>(again.state.value)
+        assertEquals(searches, engine.searches)
+    }
+
+    @Test
+    fun unknownSideIsAskedThenCoached() = runTest(dispatcher) {
+        val vm = viewModel(userColor = null)
+        advanceUntilIdle()
+        assertEquals(TutorUiState.ChooseSide("You", "Bot"), vm.state.value)
+        vm.chooseSide(Color.WHITE)
+        advanceUntilIdle()
+        assertEquals(Color.WHITE, assertIs<TutorUiState.Session>(vm.state.value).orientation)
+    }
+
+    @Test
+    fun savedUsernamePicksTheSide() = runTest(dispatcher) {
+        val vm = viewModel(userColor = null, username = "@bot")
+        advanceUntilIdle()
+        assertIs<TutorUiState.CleanGame>(vm.state.value)
     }
 
     @Test

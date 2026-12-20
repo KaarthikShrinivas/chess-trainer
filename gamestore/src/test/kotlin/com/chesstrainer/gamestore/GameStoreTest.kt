@@ -51,12 +51,14 @@ class GameStoreTest {
         val store = store(capacity = 3)
         val first = store.save(Game.new(), info, "Abandoned")
         store.saveReview(first.id, "review-data")
+        store.saveTutor(first.id, "tutor-data")
         repeat(3) { store.save(Game.new(), info, "Abandoned") }
 
         val ids = store.list().map { it.id }
         assertEquals(3, ids.size)
         assertFalse(first.id in ids)
         assertNull(store.loadReview(first.id))
+        assertNull(store.loadTutor(first.id))
         assertEquals(ids.sortedDescending(), ids) // newest first
         assertEquals(3, dir.listFiles()!!.size) // no stray review or temp files
     }
@@ -93,7 +95,12 @@ class GameStoreTest {
         assertTrue(store.load(saved.id)!!.hasReview)
         assertFalse(store.saveReview("000000000000001-00", "x"))
         assertNull(store.load("../secret"))
+        assertTrue(store.saveTutor(saved.id, "tutor"))
+        assertEquals("tutor", store.loadTutor(saved.id))
+        assertTrue(store.load(saved.id)!!.hasTutor)
+        assertFalse(store.saveTutor("../secret", "x"))
         store.delete(saved.id)
         assertTrue(store.list().isEmpty())
+        assertTrue(dir.listFiles()!!.isEmpty(), "Review and tutor files go with the game")
     }
 }

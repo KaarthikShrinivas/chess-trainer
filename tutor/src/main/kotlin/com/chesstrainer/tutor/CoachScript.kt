@@ -1,8 +1,12 @@
 package com.chesstrainer.tutor
 
-import com.chesstrainer.core.model.Square
-import com.chesstrainer.core.position.Position
 import com.chesstrainer.review.MoveClass
+import com.chesstrainer.tutor.Wording.describe
+import com.chesstrainer.tutor.Wording.joined
+import com.chesstrainer.tutor.Wording.linePosition
+import com.chesstrainer.tutor.Wording.mateText
+import com.chesstrainer.tutor.Wording.movesUpTo
+import com.chesstrainer.tutor.Wording.pawns
 import kotlin.math.roundToInt
 
 /**
@@ -11,8 +15,9 @@ import kotlin.math.roundToInt
  * @property headline short title, such as "Move 14: a fork was there".
  * @property whatWentWrong why the played move was a problem.
  * @property betterIdea what the best move does.
- * @property guide the pattern to learn from this moment.
+ * @property guide the pattern or plan to learn from this moment.
  * @property guideFromOpponent true when [guide] is the opponent's pattern the player overlooked.
+ * @property threat what the opponent was threatening before the move, e.g. "... a fork with Nc2+"; null when nothing.
  */
 data class CoachNotes(
     val headline: String,
@@ -20,6 +25,7 @@ data class CoachNotes(
     val betterIdea: String,
     val guide: PatternGuide,
     val guideFromOpponent: Boolean,
+    val threat: String? = null,
 )
 
 /** One pattern to practise, with how often it came up in the game. */
@@ -29,55 +35,63 @@ data class PatternCount(val guide: PatternGuide, val count: Int)
 object CoachScript {
 
     fun notesFor(moment: TutorMoment): CoachNotes {
-        val learnFrom = learningMotif(moment)
+        val focus = focusOf(moment)
         return CoachNotes(
-            headline = headline(moment, learnFrom),
+            headline = headline(moment, focus),
             whatWentWrong = whatWentWrong(moment),
             betterIdea = betterIdea(moment),
-            guide = PatternGuide.of(learnFrom.motif),
-            guideFromOpponent = learnFrom !== moment.missed,
+            guide = focus.guide,
+            guideFromOpponent = focus.fromOpponent,
+            threat = PlanScript.threatText(moment)?.let { "Before your move, your opponent was threatening $it." },
         )
     }
 
-    /** The patterns from all moments, most frequent first, for the end-of-session summary. */
+    /** The patterns and plans from all moments, most frequent first (ties in game order), for the summary. */
     fun summary(moments: List<TutorMoment>): List<PatternCount> = moments
-        .map { learningMotif(it).motif }
-        .groupingBy { it }
-        .eachCount()
-        .map { (motif, count) -> PatternCount(PatternGuide.of(motif), count) }
-        .sortedWith(compareByDescending<PatternCount> { it.count }.thenBy { it.guide.motif.ordinal })
+        .map { focusOf(it).guide }
+        .groupBy { it.id }
+        .map { (_, guides) -> PatternCount(guides.first(), guides.size) }
+        .sortedByDescending { it.count }
 
-    /** The player's missed tactic when there was one; otherwise the opponent's tactic they allowed. */
-    private fun learningMotif(moment: TutorMoment): MotifHit {
+    /** What this moment teaches: the missed tactic, else the opponent's tactic, else the plan, else the quiet best move. */
+    private data class Focus(val guide: PatternGuide, val hit: MotifHit?, val plan: Plan?, val fromOpponent: Boolean)
+
+    private fun focusOf(moment: TutorMoment): Focus {
         val punished = moment.punished
-        return if (!moment.missed.motif.isTactical && punished != null) punished else moment.missed
+        val plan = moment.plan?.plan
+        return when {
+            moment.missed.motif.isTactical -> Focus(PatternGuide.of(moment.missed.motif), moment.missed, null, false)
+            punished != null -> Focus(PatternGuide.of(punished.motif), punished, null, true)
+            plan != null -> Focus(PatternGuide.of(plan), null, plan, false)
+            else -> Focus(PatternGuide.of(moment.missed.motif), moment.missed, null, false)
+        }
     }
 
     // ---- Headline -----------------------------------------------------------------------------
 
-    private fun headline(moment: TutorMoment, learnFrom: MotifHit): String {
-        val prefix = "Move ${moveNumber(moment)}"
-        val missedIt = learnFrom === moment.missed
+    private fun headline(moment: TutorMoment, focus: Focus): String {
+        val prefix = "Move ${moment.before.fullmoveNumber}"
+        val hit = focus.hit
         return when {
-            !learnFrom.motif.isTactical -> "$prefix: a better plan was there"
-            learnFrom.motif == Motif.WINS_MATERIAL && missedIt -> "$prefix: you could have won material"
-            learnFrom.motif == Motif.WINS_MATERIAL -> "$prefix: this lost material"
-            missedIt -> "$prefix: you missed a ${nameOf(learnFrom)}"
-            else -> "$prefix: this allowed a ${nameOf(learnFrom)}"
+            focus.plan != null -> "$prefix: ${PlanScript.headline(focus.plan)}"
+            hit == null || !hit.motif.isTactical -> "$prefix: a better plan was there"
+            hit.motif == Motif.WINS_MATERIAL && !focus.fromOpponent -> "$prefix: you could have won material"
+            hit.motif == Motif.WINS_MATERIAL -> "$prefix: this lost material"
+            !focus.fromOpponent -> "$prefix: you missed a ${focus.guide.name.lowercase()}"
+            else -> "$prefix: this allowed a ${focus.guide.name.lowercase()}"
         }
     }
-
-    private fun nameOf(hit: MotifHit): String = PatternGuide.of(hit.motif).name.lowercase()
-
-    private fun moveNumber(moment: TutorMoment): Int = moment.before.fullmoveNumber
 
     // ---- What went wrong ------------------------------------------------------------------------
 
     private fun whatWentWrong(moment: TutorMoment): String {
-        val played = moment.review.san
         val punished = moment.punished ?: return quietProblem(moment)
+        return punishedText(moment, punished) + alreadyThreatened(moment)
+    }
+
+    private fun punishedText(moment: TutorMoment, punished: MotifHit): String {
+        val played = moment.review.san
         val reply = moment.reply
-        val after = reply.start
         val keySan = movesUpTo(reply, punished.moveIndex)
         val targets = punished.targets.map { describe(it, linePosition(reply, punished.moveIndex + 1)) }
         return when (punished.motif) {
@@ -85,7 +99,8 @@ object CoachScript {
                 "$played allowed a forced mate${mateText(punished.mateIn)}, starting with ${reply.san.first()}."
 
             Motif.FREE_PIECE ->
-                "$played left your ${describe(punished.square, after)} without enough protection. Your opponent can take it with $keySan."
+                "$played left your ${describe(punished.square, reply.start)} without enough protection. " +
+                    "Your opponent can take it with $keySan."
 
             Motif.FORK -> "After $played, your opponent can fork your ${joined(targets)} with $keySan."
 
@@ -102,6 +117,12 @@ object CoachScript {
 
             Motif.POSITIONAL -> quietProblem(moment)
         }
+    }
+
+    /** " Your opponent was already threatening this ..." when the punishing move was the threat before the move. */
+    private fun alreadyThreatened(moment: TutorMoment): String {
+        if (!moment.threatWasIgnored()) return ""
+        return " Your opponent was already threatening this before your move, and ${moment.review.san} did nothing about it."
     }
 
     private fun quietProblem(moment: TutorMoment): String {
@@ -123,10 +144,24 @@ object CoachScript {
     // ---- Better idea --------------------------------------------------------------------------
 
     private fun betterIdea(moment: TutorMoment): String {
-        val best = moment.best
         val hit = moment.missed
+        val plan = moment.plan
+        if (!hit.motif.isTactical && plan != null) return PlanScript.betterIdea(moment, plan)
+        val best = moment.best
         val first = best.san.first()
-        val keySan = best.san.getOrNull(hit.moveIndex) ?: first
+        val idea = when (hit.motif) {
+            Motif.MATE -> return "$first starts a forced mate${mateText(hit.mateIn)}: ${Wording.line(best)}."
+
+            Motif.BACK_RANK_MATE ->
+                return "$first leads to mate on the back rank${mateText(hit.mateIn)}: ${Wording.line(best)}. " +
+                    "The king is trapped behind its own pawns."
+
+            Motif.WINS_MATERIAL -> return "$first wins about ${pawns(hit.materialGain)} by force: ${Wording.line(best)}."
+
+            Motif.POSITIONAL -> return "$first was the engine's choice. The main line runs ${Wording.line(best)}."
+
+            else -> tacticIdea(moment, hit)
+        }
         val setup = if (hit.moveIndex >
             0
         ) {
@@ -134,15 +169,21 @@ object CoachScript {
         } else {
             ""
         }
+        return if (setup.isEmpty()) {
+            "$first was much stronger: $idea"
+        } else {
+            setup +
+                idea.replaceFirstChar { it.lowercase() }
+        }
+    }
+
+    /** One sentence on the key move of a fork, pin, skewer, discovery, loose piece or promotion. */
+    private fun tacticIdea(moment: TutorMoment, hit: MotifHit): String {
+        val best = moment.best
+        val keySan = best.san.getOrNull(hit.moveIndex) ?: best.san.first()
         val atKey = linePosition(best, hit.moveIndex + 1)
         val targets = hit.targets.map { describe(it, atKey) }
-        val idea = when (hit.motif) {
-            Motif.MATE -> return "$first starts a forced mate${mateText(hit.mateIn)}: ${best.san.joinToString(" ")}."
-
-            Motif.BACK_RANK_MATE ->
-                return "$first leads to mate on the back rank${mateText(hit.mateIn)}: ${best.san.joinToString(" ")}. " +
-                    "The king is trapped behind its own pawns."
-
+        return when (hit.motif) {
             Motif.FORK -> "$keySan forks the ${joined(targets)}."
 
             Motif.PIN -> "$keySan pins the ${targets.first()} to the ${targets.last()} behind it."
@@ -154,50 +195,9 @@ object CoachScript {
 
             Motif.FREE_PIECE -> "$keySan simply wins the ${describe(hit.square, moment.before)}, which was not protected enough."
 
-            Motif.PROMOTION -> "$keySan pushes the pawn through to promote."
-
-            Motif.WINS_MATERIAL -> return "$first wins about ${pawns(hit.materialGain)} by force: ${best.san.joinToString(
-                " ",
-            )}."
-
-            Motif.POSITIONAL -> return "$first was the engine's choice. The main line runs ${best.san.joinToString(" ")}."
-        }
-        return if (setup.isEmpty()) {
-            "$first was much stronger: $idea"
-        } else {
-            setup +
-                idea.replaceFirstChar { it.lowercase() }
+            else -> "$keySan pushes the pawn through to promote."
         }
     }
-
-    // ---- Wording helpers ------------------------------------------------------------------------
-
-    /** "knight on f3"; just the square name when it is empty. */
-    private fun describe(square: Square?, position: Position): String {
-        square ?: return "piece"
-        val piece = position.pieceAt(square) ?: return square.name
-        return "${piece.type.name.lowercase()} on ${square.name}"
-    }
-
-    /** Position after the first [plies] moves of [line]. */
-    private fun linePosition(line: EngineLineSan, plies: Int): Position =
-        line.moves.take(plies).fold(line.start) { position, move -> position.play(move) }
-
-    /** "Nxe5", or "Bxf7+ Kf8, then Bg5" when the pattern comes later in the line. */
-    private fun movesUpTo(line: EngineLineSan, index: Int): String {
-        val key = line.san.getOrNull(index) ?: return line.san.firstOrNull().orEmpty()
-        return if (index == 0) key else "${line.san.take(index).joinToString(" ")}, then $key"
-    }
-
-    private fun joined(parts: List<String>): String = when (parts.size) {
-        0 -> "pieces"
-        1 -> parts.first()
-        else -> parts.dropLast(1).joinToString(", ") + " and " + parts.last()
-    }
-
-    private fun mateText(mateIn: Int?): String = mateIn?.let { " in $it" }.orEmpty()
-
-    private fun pawns(count: Int): String = if (count == 1) "a pawn" else "$count pawns of material"
 
     private const val PERCENT = 100
 }

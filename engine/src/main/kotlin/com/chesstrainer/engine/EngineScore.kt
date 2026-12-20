@@ -18,7 +18,23 @@ sealed interface EngineScore : Comparable<EngineScore> {
 
     override fun compareTo(other: EngineScore): Int = centipawns.compareTo(other.centipawns)
 
+    /** Compact text form for saving: "cp:35" or "mate:-3". Read back with [parse]. */
+    fun toText(): String = when (this) {
+        is Centipawns -> "cp:$value"
+        is Mate -> "mate:$moves"
+    }
+
     companion object {
         const val MATE_VALUE = 100_000
+
+        /** Reads the form written by [toText]; null when [text] is not valid. */
+        fun parse(text: String): EngineScore? {
+            val value = text.substringAfter(':').toIntOrNull() ?: return null
+            return when (text.substringBefore(':')) {
+                "cp" -> Centipawns(value)
+                "mate" -> Mate(value)
+                else -> null
+            }
+        }
     }
 }

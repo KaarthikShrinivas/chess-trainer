@@ -104,6 +104,7 @@ internal fun ExplanationCard(lesson: MomentLesson, phase: MomentPhase.Explained)
         } else {
             Text("The move was $bestSan.", fontWeight = FontWeight.SemiBold)
         }
+        notes.threat?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = ChessColors.Loss) }
         Text(notes.whatWentWrong, style = MaterialTheme.typography.bodyLarge)
         Text(notes.betterIdea, style = MaterialTheme.typography.bodyLarge)
     }
@@ -141,7 +142,11 @@ internal fun PatternCard(notes: CoachNotes, actions: TutorActions) {
     val guide = notes.guide
     CoachSurface {
         Text(
-            if (notes.guideFromOpponent) "Your opponent's pattern" else "Pattern to learn",
+            when {
+                notes.guideFromOpponent -> "Your opponent's pattern"
+                guide.isPlan -> "Plan to learn"
+                else -> "Pattern to learn"
+            },
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
         )

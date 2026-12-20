@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,6 +43,7 @@ import com.chesstrainer.app.ui.theme.ChessColors
 import com.chesstrainer.app.ui.theme.Spacing
 import com.chesstrainer.ui.board.BoardArrow
 import com.chesstrainer.ui.board.ChessBoard
+import com.chesstrainer.core.model.Color as ChessColor
 
 private val BOARD_GAP = 4.dp
 private val LOADER_MAX_WIDTH = 420.dp
@@ -65,14 +67,24 @@ fun TutorScreen(viewModel: TutorViewModel, actions: TutorActions) {
         when (val current = state) {
             TutorUiState.Loading -> CenteredLoader("Loading game...", null)
 
+            is TutorUiState.ChooseSide -> SideChooser(current, viewModel::chooseSide)
+
+            TutorUiState.Queued -> CenteredLoader(
+                "Waiting for another game's analysis to finish...",
+                null,
+                actions.onBack,
+            )
+
             is TutorUiState.Reviewing -> CenteredLoader(
                 "Reviewing move ${current.done} of ${current.total}...",
                 current.done.toFloat() / current.total.coerceAtLeast(1),
+                actions.onBack,
             )
 
             is TutorUiState.Studying -> CenteredLoader(
-                "The coach is studying your key moments...",
+                "The coach is studying moment ${(current.done + 1).coerceAtMost(current.total)} of ${current.total} in depth...",
                 current.done.toFloat() / current.total.coerceAtLeast(1),
+                actions.onBack,
             )
 
             is TutorUiState.Failed -> CenteredMessage(current.message, "Try again", viewModel::retry)
@@ -88,15 +100,56 @@ fun TutorScreen(viewModel: TutorViewModel, actions: TutorActions) {
     }
 }
 
+/** Progress, with a "Come back later" button when the work carries on in the background ([onLeave] set). */
 @Composable
-private fun CenteredLoader(text: String, fraction: Float?) {
+private fun CenteredLoader(text: String, fraction: Float?, onLeave: (() -> Unit)? = null) {
     Column(
-        Modifier.fillMaxSize().padding(Spacing.xl),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.xl),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(text, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
         RookLoader(progress = fraction, modifier = Modifier.padding(top = Spacing.m).widthIn(max = LOADER_MAX_WIDTH))
+        if (onLeave != null) {
+            Text(
+                "This keeps running in the background. Come back any time from Game review.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = Spacing.l),
+            )
+            OutlinedButton(onClick = onLeave, modifier = Modifier.padding(top = Spacing.s)) { Text("Come back later") }
+        }
+    }
+}
+
+/** Asks which side the player had, for imported games where it is not known. */
+@Composable
+private fun SideChooser(state: TutorUiState.ChooseSide, onChoose: (ChessColor) -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.xl),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            "Which side were you?",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            "The coach will go through your moves. Tip: save your chess.com username in Import and this is picked for you.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = Spacing.s),
+        )
+        Button(onClick = { onChoose(ChessColor.WHITE) }, modifier = Modifier.padding(top = Spacing.l)) {
+            Text("White (${state.white})", maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Button(onClick = { onChoose(ChessColor.BLACK) }, modifier = Modifier.padding(top = Spacing.s)) {
+            Text("Black (${state.black})", maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -234,7 +287,8 @@ private fun SummaryCard(state: TutorUiState.Session, viewModel: TutorViewModel, 
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
-        Text("Patterns from this game:", style = MaterialTheme.typography.titleSmall)
+        state.advice.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        Text("Patterns and plans from this game:", style = MaterialTheme.typography.titleSmall)
         state.summary.forEach { count ->
             val times = if (count.count == 1) "once" else "${count.count} times"
             Text("• ${count.guide.name} ($times): ${count.guide.idea}", style = MaterialTheme.typography.bodyMedium)

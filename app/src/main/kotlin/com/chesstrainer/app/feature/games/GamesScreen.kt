@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chesstrainer.app.data.ReviewJob
+import com.chesstrainer.app.data.TutorJob
 import com.chesstrainer.app.ui.components.InitialAvatar
 import com.chesstrainer.app.ui.components.RookLoader
 import com.chesstrainer.app.ui.components.ScreenTopBar
@@ -68,7 +69,7 @@ fun GamesScreen(
     onBack: () -> Unit,
     onOpenGame: (id: String) -> Unit,
     onOpenImport: () -> Unit,
-    reviewJobs: Map<String, ReviewJob> = emptyMap(),
+    jobs: GameJobs = GameJobs(),
 ) {
     val games by viewModel.games.collectAsStateWithLifecycle()
     var pendingDelete by remember { mutableStateOf<StoredGame?>(null) }
@@ -107,7 +108,8 @@ fun GamesScreen(
                         game = game,
                         onClick = { onOpenGame(game.id) },
                         onLongClick = { pendingDelete = game },
-                        reviewJob = reviewJobs[game.id],
+                        reviewJob = jobs.review[game.id],
+                        tutorJob = jobs.tutor[game.id],
                         modifier = Modifier.animateItem(),
                     )
                 }
@@ -135,6 +137,7 @@ fun GameListItem(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     reviewJob: ReviewJob? = null,
+    tutorJob: TutorJob? = null,
 ) {
     val title = gameTitle(game.info)
     val outcome = game.outcome()
@@ -158,7 +161,7 @@ fun GameListItem(
         trailingContent = {
             Column(horizontalAlignment = Alignment.End) {
                 StatusPill(outcome.label, outcome.color)
-                reviewLabel(game.hasReview, reviewJob)?.let { label ->
+                statusLabel(game, reviewJob, tutorJob)?.let { label ->
                     Text(
                         label,
                         style = MaterialTheme.typography.labelSmall,
@@ -202,6 +205,24 @@ private fun DeleteDialog(title: String, onConfirm: () -> Unit, onDismiss: () -> 
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+/** Background work on saved games, by game id. */
+data class GameJobs(val review: Map<String, ReviewJob> = emptyMap(), val tutor: Map<String, TutorJob> = emptyMap())
+
+/** "Reviewed · Tutor ready" and the like; null when nothing has been done to the game. */
+internal fun statusLabel(game: StoredGame, reviewJob: ReviewJob?, tutorJob: TutorJob?): String? =
+    listOfNotNull(reviewLabel(game.hasReview, reviewJob), tutorLabel(game.hasTutor, tutorJob))
+        .joinToString(" · ")
+        .ifEmpty { null }
+
+internal fun tutorLabel(hasTutor: Boolean, job: TutorJob?): String? = when (job) {
+    TutorJob.Waiting -> "Tutor queued"
+    is TutorJob.Reviewing -> "Tutor waiting for review"
+    is TutorJob.Studying -> "Preparing tutor ${job.done * PERCENT / job.total.coerceAtLeast(1)}%"
+    is TutorJob.Failed -> "Tutor failed"
+    TutorJob.Done -> "Tutor ready"
+    null -> if (hasTutor) "Tutor ready" else null
 }
 
 /** Review status under the result: background progress first, then "Reviewed"; null when not reviewed. */

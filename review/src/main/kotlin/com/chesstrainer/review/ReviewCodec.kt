@@ -55,17 +55,7 @@ object ReviewCodec {
     private fun decodeMove(text: String): Decoded? =
         if (text == NONE) Decoded(null) else Move.parseUci(text)?.let(::Decoded)
 
-    private fun encodeScore(score: EngineScore): String = when (score) {
-        is EngineScore.Centipawns -> "cp:${score.value}"
-        is EngineScore.Mate -> "mate:${score.moves}"
-    }
+    private fun encodeScore(score: EngineScore): String = score.toText()
 
-    private fun decodeScore(text: String): EngineScore? {
-        val value = text.substringAfter(':').toIntOrNull() ?: return null
-        return when (text.substringBefore(':')) {
-            "cp" -> EngineScore.Centipawns(value)
-            "mate" -> EngineScore.Mate(value)
-            else -> null
-        }
-    }
+    private fun decodeScore(text: String): EngineScore? = EngineScore.parse(text)
 }

@@ -8,11 +8,18 @@ import com.chesstrainer.tutor.CoachNotes
 import com.chesstrainer.tutor.Motif
 import com.chesstrainer.tutor.PatternCount
 import com.chesstrainer.tutor.PatternGuide
+import com.chesstrainer.tutor.Plan
 import com.chesstrainer.tutor.TutorMoment
 
 /** What the tutor screen shows. */
 sealed interface TutorUiState {
     data object Loading : TutorUiState
+
+    /** The side the player had is unknown: they pick it. [white] and [black] are the players' names. */
+    data class ChooseSide(val white: String, val black: String) : TutorUiState
+
+    /** Waiting for another game's analysis to finish first. */
+    data object Queued : TutorUiState
 
     /** The game has no review yet: the engine is checking every move first. */
     data class Reviewing(val done: Int, val total: Int) : TutorUiState
@@ -32,6 +39,8 @@ sealed interface TutorUiState {
         val input: MoveInputState = MoveInputState.Idle,
         val orientation: Color,
         val summary: List<PatternCount>,
+        /** Whole-game advice for the summary: accuracy, weakest phase, threats, focus. */
+        val advice: List<String> = emptyList(),
         val isFinished: Boolean = false,
     ) : TutorUiState {
         val current: MomentLesson get() = lessons[index]
@@ -70,11 +79,15 @@ data class MomentLesson(val moment: TutorMoment, val notes: CoachNotes) {
             return when {
                 moment.missed.motif == Motif.WINS_MATERIAL -> "Look for a way to win material, starting with $piece."
                 moment.missed.motif.isTactical -> "Look for a ${patternName()}, starting with $piece."
+                moment.plan?.plan == Plan.DEFEND_THREAT -> "First ask: what is your opponent threatening? Then look at $piece."
+                moment.plan != null -> "Think about the plan (${planName()}), starting with $piece."
                 else -> "Think about what $piece could do better."
             }
         }
 
     private fun patternName(): String = PatternGuide.of(moment.missed.motif).name.lowercase()
+
+    private fun planName(): String = moment.plan?.let { PatternGuide.of(it.plan).name.lowercase() }.orEmpty()
 
     /** Position after the first [plies] moves of the best line. */
     fun linePosition(plies: Int): Position =
