@@ -78,7 +78,8 @@ object GameAdvice {
     }
 
     private fun focusText(moments: List<TutorMoment>): String? {
-        val top = CoachScript.summary(moments).firstOrNull() ?: return null
+        val generic = PatternGuide.of(Motif.POSITIONAL).id
+        val top = CoachScript.summary(moments).firstOrNull { it.guide.id != generic } ?: return null
         return "Focus for your next games: ${top.guide.name.lowercase()}."
     }
 

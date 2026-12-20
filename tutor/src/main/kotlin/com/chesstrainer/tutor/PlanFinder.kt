@@ -11,6 +11,8 @@ import com.chesstrainer.core.position.Position
 /** The strategic idea behind a quiet best move. */
 enum class Plan {
     DEFEND_THREAT,
+    RECAPTURE,
+    WIN_PAWN,
     CASTLE,
     KING_ACTIVITY,
     PASSED_PAWN,
@@ -21,6 +23,16 @@ enum class Plan {
     CENTER,
     ACTIVATE_PIECE,
 }
+
+/**
+ * What else is known about the moment.
+ *
+ * @property played the move the player chose; a plan about the same piece is not offered (the lesson
+ *   there is the square, not the plan).
+ * @property threat an opponent threat the played move ignored; null when there was none.
+ * @property exchange the exchange in progress, for recaptures and material counted fairly.
+ */
+data class PlanContext(val played: Move? = null, val threat: MotifHit? = null, val exchange: Exchange? = null)
 
 /**
  * A plan found in the best move.
@@ -40,28 +52,47 @@ object PlanFinder {
 
     /**
      * @param before the position the player faced, with the player to move.
-     * @param best the engine's best move there.
-     * @param threat what the opponent was threatening in [before]; null when nothing.
+     * @param bestLine the engine's best line there, best move first.
      * @return the most fitting plan, or null when none of the patterns applies.
      */
-    fun find(before: Position, best: Move, threat: MotifHit?): PlanAdvice? {
-        if (!before.isLegal(best)) return null
+    fun find(before: Position, bestLine: List<Move>, context: PlanContext = PlanContext()): PlanAdvice? {
+        val best = bestLine.firstOrNull()?.takeIf { before.isLegal(it) } ?: return null
         val piece = before.pieceAt(best.from) ?: return null
         val after = before.play(best)
-        val to = best.to
         val quiet = !before.isCapture(best) && !after.isInCheck()
-        if (threat != null && quiet) return PlanAdvice(Plan.DEFEND_THREAT, best.to)
-        val plan = kingAndPawnPlan(before, after, best, piece) ?: placementPlan(before, after, best, piece)
-        return plan?.let { PlanAdvice(it, best.to) } ?: activation(before, after, best)
+        urgentPlan(before, bestLine, context, quiet)?.let { return PlanAdvice(it, best.to) }
+        val advice = (kingAndPawnPlan(before, after, bestLine, piece) ?: placementPlan(before, after, best, piece))
+            ?.let { PlanAdvice(it, best.to) }
+            ?: activation(before, after, best).takeIf { quiet }
+        val samePiece = context.played?.from == best.from
+        // When the piece is taken at once, the point of the move is the trade, not where the piece stands.
+        val tradedAtOnce = bestLine.getOrNull(1)?.to == best.to
+        return advice?.takeUnless { (samePiece || tradedAtOnce) && it.plan in PIECE_PLACEMENT }
+    }
+
+    /** Plans that come before any other: an ignored threat, a recapture, a pawn to win. */
+    private fun urgentPlan(before: Position, bestLine: List<Move>, context: PlanContext, quiet: Boolean): Plan? {
+        val best = bestLine.first()
+        val color = before.sideToMove
+        val baseline = context.exchange?.baseline(color) ?: BoardVision.materialLead(before, color)
+        return when {
+            context.threat != null && quiet -> Plan.DEFEND_THREAT
+            best.to == context.exchange?.recaptureSquare && context.played?.to != best.to -> Plan.RECAPTURE
+            LineFacts.winsAPawn(before, bestLine, baseline) -> Plan.WIN_PAWN
+            else -> null
+        }
     }
 
     /** Castling, the king in the endgame, passed pawns and trades when ahead. */
-    private fun kingAndPawnPlan(before: Position, after: Position, best: Move, piece: Piece): Plan? = when {
-        before.isCastling(best) -> Plan.CASTLE
-        piece.type == PieceType.KING && isEndgame(before) -> Plan.KING_ACTIVITY
-        piece.type == PieceType.PAWN && isPassed(after, best.to, piece.color) -> Plan.PASSED_PAWN
-        isTradeWhenAhead(before, best, piece.color) -> Plan.TRADE_WHEN_AHEAD
-        else -> null
+    private fun kingAndPawnPlan(before: Position, after: Position, bestLine: List<Move>, piece: Piece): Plan? {
+        val best = bestLine.first()
+        return when {
+            before.isCastling(best) -> Plan.CASTLE
+            piece.type == PieceType.KING && isEndgame(before) && LineFacts.kingGoesActive(before, bestLine) -> Plan.KING_ACTIVITY
+            piece.type == PieceType.PAWN && isPassed(after, best.to, piece.color) -> Plan.PASSED_PAWN
+            isTradeWhenAhead(before, best, piece.color) -> Plan.TRADE_WHEN_AHEAD
+            else -> null
+        }
     }
 
     /** Where a piece or pawn goes: outposts, open files, development and the centre. */
@@ -154,6 +185,15 @@ object PlanFinder {
     /** Relative ranks 5 to 7 (0-based 4..6). */
     private val OUTPOST_RANKS = 4..6
     private const val OPENING_MOVES = 12
+
+    /** Plans about where one piece goes: not offered when the player moved that same piece. */
+    private val PIECE_PLACEMENT = setOf(
+        Plan.KING_ACTIVITY,
+        Plan.ACTIVATE_PIECE,
+        Plan.OUTPOST,
+        Plan.OPEN_FILE,
+        Plan.DEVELOP,
+    )
     private const val ENDGAME_PIECE_POINTS = 13
     private const val MIN_MOBILITY_GAIN = 3
     private const val MIN_LEAD_FOR_TRADES = 2

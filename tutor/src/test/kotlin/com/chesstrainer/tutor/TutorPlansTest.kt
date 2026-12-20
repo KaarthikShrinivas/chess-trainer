@@ -17,7 +17,7 @@ class TutorPlansTest {
     private fun move(uci: String) = requireNotNull(Move.parseUci(uci))
 
     private fun plan(fen: String, best: String, threat: MotifHit? = null): Plan? =
-        PlanFinder.find(Position.fromFen(fen), move(best), threat)?.plan
+        PlanFinder.find(Position.fromFen(fen), listOf(move(best)), PlanContext(threat = threat))?.plan
 
     @Test
     fun recognisesClassicPlans() {
@@ -28,6 +28,47 @@ class TutorPlansTest {
         assertEquals(Plan.PASSED_PAWN, plan("8/5k2/8/3P4/8/8/5K2/8 w - - 0 50", "d5d6"))
         assertEquals(Plan.OPEN_FILE, plan("6k1/pp3ppp/8/8/8/8/PP3PPP/R5K1 w - - 0 30", "a1d1"))
         assertEquals(Plan.OUTPOST, plan("r5k1/pp3ppp/3p4/4p3/1N2P3/8/PPP2PPP/6K1 w - - 0 25", "b4d5"))
+    }
+
+    @Test
+    fun kingMovesAwayFromTheCentreAreNotKingActivity() {
+        assertNull(plan("8/5k2/8/8/8/8/5K2/8 w - - 0 50", "f2g1"))
+    }
+
+    @Test
+    fun noPiecePlanWhenThePlayerMovedThatPieceToo() {
+        val fen = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+        val best = listOf(move("g1f3"))
+        assertEquals(
+            Plan.DEVELOP,
+            PlanFinder.find(Position.fromFen(fen), best, PlanContext(played = move("e2e3")))?.plan,
+        )
+        assertNull(PlanFinder.find(Position.fromFen(fen), best, PlanContext(played = move("g1h3"))))
+    }
+
+    @Test
+    fun takingBackIsARecaptureNotAWinOfMaterial() {
+        // 1. e4 d5 2. Nc3 dxe4: White should take back on e4, but plays 3. a3.
+        val game = listOf("e4", "d5", "Nc3", "dxe4").fold(com.chesstrainer.core.game.Game.new()) { g, san ->
+            g.playSan(
+                san,
+            )!!
+        }
+        val exchange = Exchange.at(game, game.ply)
+        assertEquals(requireNotNull(com.chesstrainer.core.model.Square.parse("e4")), exchange.recaptureSquare)
+        val line = listOf(move("c3e4"), move("g8f6"), move("e4f6"), move("e7f6"))
+        val hit = MotifFinder.find(game.position, line, EngineScore.Centipawns(30), exchange.baseline(Color.WHITE))
+        assertEquals(Motif.POSITIONAL, hit.motif)
+        val context = PlanContext(played = move("a2a3"), exchange = exchange)
+        assertEquals(Plan.RECAPTURE, PlanFinder.find(game.position, line, context)?.plan)
+    }
+
+    @Test
+    fun aPawnWonCleanlyIsNamed() {
+        // Black's e5 pawn is attacked twice and defended once.
+        val fen = "rnbqkb1r/pppp1ppp/5n2/4p3/4P3/3P1N2/PPP2PPP/RNBQKB1R w KQkq - 0 4"
+        val line = listOf(move("f3e5"))
+        assertEquals(Plan.WIN_PAWN, PlanFinder.find(Position.fromFen(fen), line)?.plan)
     }
 
     @Test

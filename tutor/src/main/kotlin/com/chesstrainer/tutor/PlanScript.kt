@@ -8,6 +8,8 @@ internal object PlanScript {
     /** Short headline ending, such as "time to castle". */
     fun headline(plan: Plan): String = when (plan) {
         Plan.DEFEND_THREAT -> "your opponent's threat came first"
+        Plan.WIN_PAWN -> "a pawn was there to win"
+        Plan.RECAPTURE -> "take back first"
         Plan.CASTLE -> "time to castle"
         Plan.KING_ACTIVITY -> "bring your king in"
         Plan.PASSED_PAWN -> "push the passed pawn"
@@ -27,6 +29,12 @@ internal object PlanScript {
         val threat = threatText(moment)?.let { " ($it)" }.orEmpty()
         val idea = when (advice.plan) {
             Plan.DEFEND_THREAT -> "$first deals with your opponent's threat$threat before anything else."
+
+            Plan.RECAPTURE ->
+                "$first takes back the piece your opponent just captured on $square. " +
+                    "After a capture, look at recaptures first."
+
+            Plan.WIN_PAWN -> "$first wins a pawn: the main line ends a pawn up. One extra pawn is often enough to win the endgame."
 
             Plan.CASTLE -> "$first gets your king to safety and brings a rook towards the centre."
 

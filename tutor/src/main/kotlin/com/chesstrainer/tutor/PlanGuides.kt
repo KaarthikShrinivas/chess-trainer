@@ -17,6 +17,28 @@ internal object PlanGuides {
             ),
             lessonId = "hanging-pieces",
         ),
+        Plan.RECAPTURE to PatternGuide(
+            "plan-recapture",
+            name = "Recapture first",
+            idea = "When your opponent takes one of your pieces, taking back is usually the first move to look at.",
+            howToSpot = listOf(
+                "After every capture, ask: can I take back, and with which piece?",
+                "Recapture with the piece that leaves your position best (often towards the centre).",
+                "Only skip the recapture for something bigger: a check, a mate threat, or a stronger capture.",
+            ),
+            lessonId = "hanging-pieces",
+        ),
+        Plan.WIN_PAWN to PatternGuide(
+            "plan-win-pawn",
+            name = "Win loose pawns",
+            idea = "Small gains add up: a pawn won safely is often the whole game in the endgame.",
+            howToSpot = listOf(
+                "For every enemy pawn, count its attackers and defenders.",
+                "Check what the capture allows: can your opponent win it back or attack your king?",
+                "Once a pawn up, trade pieces and head for the endgame.",
+            ),
+            lessonId = "hanging-pieces",
+        ),
         Plan.CASTLE to PatternGuide(
             "plan-castle",
             name = "King safety: castle early",

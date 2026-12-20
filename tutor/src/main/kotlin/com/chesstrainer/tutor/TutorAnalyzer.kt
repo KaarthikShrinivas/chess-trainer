@@ -157,22 +157,26 @@ object TutorBuilder {
             .takeIf { it.moves.isNotEmpty() } ?: return null
         val after = before.play(move.move)
         val reply = EngineLineSan.of(after, lines.reply.moves)
-        val missed = MotifFinder.find(before, best.moves, lines.best.score)
+        val exchange = Exchange.at(game, move.ply - 1)
+        val missed = MotifFinder.find(before, best.moves, lines.best.score, exchange.baseline(move.color))
         val threatLine = threatLine(before, lines.threat)
         val threat = threatLine?.let { MotifFinder.find(it.start, it.moves, lines.threat.score) }?.takeIf {
             it.motif.isTactical
         }
-        return TutorMoment(
+        val moment = TutorMoment(
             review = move,
             before = before,
             best = best,
             missed = missed,
             reply = reply,
-            punished = tactic(reply, lines.reply),
+            punished = tactic(reply, lines.reply, Exchange.at(game, move.ply).baseline(move.color.opposite)),
             threatLine = threatLine,
             threat = threat,
-            plan = if (missed.motif.isTactical) null else PlanFinder.find(before, best.moves.first(), threat),
         )
+        if (missed.motif.isTactical) return moment
+        // A threat the played move already dealt with is not the lesson.
+        val openThreat = threat?.takeIf { moment.threatWasIgnored() }
+        return moment.copy(plan = PlanFinder.find(before, best.moves, PlanContext(move.move, openThreat, exchange)))
     }
 
     private fun threatLine(before: Position, threat: ScoredLine): EngineLineSan? {
@@ -180,8 +184,8 @@ object TutorBuilder {
         return EngineLineSan.of(start, threat.moves).takeIf { it.moves.isNotEmpty() }
     }
 
-    private fun tactic(line: EngineLineSan, scored: ScoredLine): MotifHit? {
+    private fun tactic(line: EngineLineSan, scored: ScoredLine, baseline: Int): MotifHit? {
         if (line.moves.isEmpty()) return null
-        return MotifFinder.find(line.start, line.moves, scored.score).takeIf { it.motif.isTactical }
+        return MotifFinder.find(line.start, line.moves, scored.score, baseline).takeIf { it.motif.isTactical }
     }
 }

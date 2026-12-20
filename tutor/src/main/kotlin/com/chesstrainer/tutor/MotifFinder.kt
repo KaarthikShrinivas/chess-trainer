@@ -20,14 +20,16 @@ object MotifFinder {
      * @param start position before the line, with the mover to play.
      * @param line the engine's line, mover's move first. Illegal moves end the line early.
      * @param score the engine's score of [start] from the mover's view; null when unknown.
+     * @param baseline the mover's material lead before the exchange in progress began (see [Exchange]);
+     *   null to count from [start]. Taking back a piece just lost is not a win of material.
      */
-    fun find(start: Position, line: List<Move>, score: EngineScore?): MotifHit {
+    fun find(start: Position, line: List<Move>, score: EngineScore?, baseline: Int? = null): MotifHit {
         val positions = replay(start, line)
         val played = line.take(positions.size - 1)
         val mover = start.sideToMove
         mateHit(positions, played, score)?.let { return it }
 
-        val gain = materialGain(positions, mover)
+        val gain = materialGain(positions, mover, baseline)
         if (gain >= MIN_TACTICAL_GAIN) {
             tacticalHit(positions, played)?.let { return it.copy(materialGain = gain) }
         }
@@ -169,11 +171,10 @@ object MotifFinder {
      * Net pawns the mover is up at the end of the first [LOOKAHEAD_PLIES] plies of the line,
      * so captures that are later traded back do not count.
      */
-    private fun materialGain(positions: List<Position>, mover: Color): Int {
+    private fun materialGain(positions: List<Position>, mover: Color, baseline: Int?): Int {
         val end = positions.take(LOOKAHEAD_PLIES + 1).last()
-        return (BoardVision.materialLead(end, mover) - BoardVision.materialLead(positions.first(), mover)).coerceAtLeast(
-            0,
-        )
+        val from = baseline ?: BoardVision.materialLead(positions.first(), mover)
+        return (BoardVision.materialLead(end, mover) - from).coerceAtLeast(0)
     }
 
     private fun Position.valueAt(square: Square): Int = pieceAt(square)?.type?.let(BoardVision::valueOf) ?: 0

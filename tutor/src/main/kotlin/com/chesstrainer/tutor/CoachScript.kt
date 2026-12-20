@@ -42,7 +42,9 @@ object CoachScript {
             betterIdea = betterIdea(moment),
             guide = focus.guide,
             guideFromOpponent = focus.fromOpponent,
-            threat = PlanScript.threatText(moment)?.let { "Before your move, your opponent was threatening $it." },
+            threat = PlanScript.threatText(moment)
+                ?.takeIf { moment.threatWasIgnored() }
+                ?.let { "Before your move, your opponent was threatening $it." },
         )
     }
 
@@ -74,7 +76,7 @@ object CoachScript {
         val hit = focus.hit
         return when {
             focus.plan != null -> "$prefix: ${PlanScript.headline(focus.plan)}"
-            hit == null || !hit.motif.isTactical -> "$prefix: a better plan was there"
+            hit == null || !hit.motif.isTactical -> "$prefix: a stronger move was there"
             hit.motif == Motif.WINS_MATERIAL && !focus.fromOpponent -> "$prefix: you could have won material"
             hit.motif == Motif.WINS_MATERIAL -> "$prefix: this lost material"
             !focus.fromOpponent -> "$prefix: you missed a ${focus.guide.name.lowercase()}"
@@ -125,21 +127,25 @@ object CoachScript {
         return " Your opponent was already threatening this before your move, and ${moment.review.san} did nothing about it."
     }
 
+    /** No tactic punished the move: say how much it cost, and how the opponent answers it. */
     private fun quietProblem(moment: TutorMoment): String {
-        val drop = ((moment.review.winBefore - moment.review.winAfter) * PERCENT).roundToInt()
-        val played = moment.review.san
-        return when (moment.review.moveClass) {
-            MoveClass.MISS -> "$played let a winning chance slip: the position was better than this move made it."
-
-            MoveClass.BLUNDER ->
-                "$played threw away about $drop% of your winning chances. " +
-                    "There is no single trick; the position simply got much worse."
-
-            MoveClass.MISTAKE -> "$played cost about $drop% of your winning chances."
-
-            else -> "$played was a small slip, about $drop% of your winning chances."
+        val review = moment.review
+        val played = review.san
+        val verdict = when (review.moveClass) {
+            MoveClass.MISS -> "$played let a winning chance slip"
+            MoveClass.BLUNDER -> "$played was a serious error"
+            MoveClass.MISTAKE -> "$played was a mistake"
+            else -> "$played was a small slip"
         }
+        val change = "your winning chances went from ${percent(review.winBefore)}% to ${percent(review.winAfter)}%"
+        val cause = if (moment.missed.motif.isTactical) ", because it missed the idea below" else ""
+        val answer = moment.reply.san.take(REPLY_PREVIEW).takeIf { it.isNotEmpty() && !moment.missed.motif.isTactical }
+            ?.let { " The engine's best answer to it: ${it.joinToString(" ")}." }
+            .orEmpty()
+        return "$verdict: $change$cause.$answer"
     }
+
+    private fun percent(chance: Double): Int = (chance * PERCENT).roundToInt()
 
     // ---- Better idea --------------------------------------------------------------------------
 
@@ -158,7 +164,11 @@ object CoachScript {
 
             Motif.WINS_MATERIAL -> return "$first wins about ${pawns(hit.materialGain)} by force: ${Wording.line(best)}."
 
-            Motif.POSITIONAL -> return "$first was the engine's choice. The main line runs ${Wording.line(best)}."
+            Motif.POSITIONAL ->
+                return "$first was the engine's choice, keeping your winning chances at about ${percent(
+                    moment.review.winBefore,
+                )}%. " +
+                    "The main line runs ${Wording.line(best)}."
 
             else -> tacticIdea(moment, hit)
         }
@@ -200,4 +210,7 @@ object CoachScript {
     }
 
     private const val PERCENT = 100
+
+    /** Plies of the opponent's answer quoted after a quiet error. */
+    private const val REPLY_PREVIEW = 4
 }
