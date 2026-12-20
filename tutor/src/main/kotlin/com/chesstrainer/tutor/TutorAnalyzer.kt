@@ -66,32 +66,50 @@ class TutorAnalyzer(private val engine: ChessEngine, private val limit: SearchLi
         review: GameReview,
         userColor: Color,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
-    ): List<TutorMoment> = TutorBuilder.build(game, review, searchLines(game, review, userColor, onProgress))
+    ): List<TutorMoment> = TutorBuilder.build(
+        game,
+        review,
+        searchLines(game, review, userColor, onProgress = onProgress),
+    )
 
     /**
      * The engine work only: three searches per key moment (best line, opponent's reply, opponent's threat).
      * This is what gets saved; [TutorBuilder] turns it into moments.
      *
+     * @param resumeFrom moments already searched in an earlier, interrupted run; they are kept.
+     * @param onCheckpoint gets the moments so far after each new one, to save for resuming.
      * @param onProgress called with (done, total) after each moment.
      */
     suspend fun searchLines(
         game: Game,
         review: GameReview,
         userColor: Color,
+        resumeFrom: List<MomentLines> = emptyList(),
+        onCheckpoint: (List<MomentLines>) -> Unit = {},
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     ): List<MomentLines> {
         val picked = KeyMoments.pick(review, userColor)
+        val earlier = resumeFrom.associateBy { it.ply }
+        val lines = mutableListOf<MomentLines>()
         engine.newGame()
-        return picked.mapIndexed { index, move ->
-            val before = game.positionAt(move.ply - 1)
-            val threatPosition = ThreatProbe.positionFor(before)
-            MomentLines(
-                ply = move.ply,
-                best = search(before),
-                reply = search(before.play(move.move)),
-                threat = threatPosition?.let { search(it) } ?: ScoredLine.NONE,
-            ).also { onProgress(index + 1, picked.size) }
+        picked.forEachIndexed { index, move ->
+            val known = earlier[move.ply]
+            lines += known ?: searchMoment(game, move)
+            if (known == null) onCheckpoint(lines.toList())
+            onProgress(index + 1, picked.size)
         }
+        return lines
+    }
+
+    private suspend fun searchMoment(game: Game, move: MoveReview): MomentLines {
+        val before = game.positionAt(move.ply - 1)
+        val threatPosition = ThreatProbe.positionFor(before)
+        return MomentLines(
+            ply = move.ply,
+            best = search(before),
+            reply = search(before.play(move.move)),
+            threat = threatPosition?.let { search(it) } ?: ScoredLine.NONE,
+        )
     }
 
     /** The engine's main line and score; [ScoredLine.NONE] when the game is over there. */

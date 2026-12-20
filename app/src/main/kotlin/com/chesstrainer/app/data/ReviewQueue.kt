@@ -30,6 +30,9 @@ sealed interface ReviewJob {
  * Reviews saved games in the background, one at a time, independent of any screen: the player
  * can leave the review screen and come back later. Jobs live as long as the app process.
  *
+ * Progress is saved after each position and unfinished jobs are listed in [journal], so
+ * [resumeUnfinished] continues them after Android closes the app.
+ *
  * @param scope a process-wide scope; the queue's worker runs in it.
  */
 class ReviewQueue(
@@ -37,6 +40,7 @@ class ReviewQueue(
     private val reviews: SavedReviews,
     private val analyzer: GameAnalyzer,
     scope: CoroutineScope,
+    private val journal: JobJournal? = null,
 ) {
     private val _jobs = MutableStateFlow<Map<String, ReviewJob>>(emptyMap())
 
@@ -61,12 +65,19 @@ class ReviewQueue(
                 is ReviewJob.Failed, null -> jobs.plus(gameId to ReviewJob.Waiting).also { added = true }
             }
         }
-        if (added) pending.trySend(gameId)
+        if (added) {
+            journal?.add(gameId)
+            pending.trySend(gameId)
+        }
     }
+
+    /** Queues the jobs that were unfinished when the app last closed. Blocks on disk IO. */
+    fun resumeUnfinished() = journal?.entries().orEmpty().forEach(::request)
 
     private suspend fun run(gameId: String) {
         val outcome = runCatchingCancellable { analyse(gameId) }
         setJob(gameId, outcome.fold(onSuccess = { it }, onFailure = { ReviewJob.Failed(it.userMessage) }))
+        journal?.remove(gameId)
     }
 
     private suspend fun analyse(gameId: String): ReviewJob {
@@ -74,7 +85,12 @@ class ReviewQueue(
         val game = reviews.gameOf(stored) ?: return ReviewJob.Failed("This game could not be read.")
         if (reviews.savedReview(gameId, game) != null) return ReviewJob.Done
         setJob(gameId, ReviewJob.Running(0, game.ply + 1))
-        reviews.analyse(gameId, game, analyzer) { done, total -> setJob(gameId, ReviewJob.Running(done, total)) }
+        reviews.analyse(gameId, game, analyzer, resumable = true) { done, total ->
+            setJob(
+                gameId,
+                ReviewJob.Running(done, total),
+            )
+        }
         return ReviewJob.Done
     }
 

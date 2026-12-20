@@ -107,6 +107,9 @@ class ReviewTest {
         assertEquals(evals, ReviewCodec.decode(text, evals.size))
         assertEquals(null, ReviewCodec.decode(text, evals.size + 1))
         assertEquals(null, ReviewCodec.decode("garbage", 1))
+        assertEquals(evals.take(1), ReviewCodec.decodePartial(ReviewCodec.encode(evals.take(1)), evals.size))
+        assertEquals(evals.take(1), ReviewCodec.decodePartial(text, 1))
+        assertEquals(emptyList(), ReviewCodec.decodePartial("garbage", 3))
     }
 
     @Test
@@ -139,5 +142,17 @@ class ReviewTest {
         assertEquals(PositionEval.CHECKMATED, result.last())
         assertEquals(8 to 8, lastProgress)
         assertEquals(EngineScore.Centipawns(-20), result[0].secondScore)
+
+        // Resuming after five positions only searches the rest, and checkpoints each new one.
+        asked.clear()
+        val checkpoints = mutableListOf<Int>()
+        val resumed = GameAnalyzer(engine).evaluate(
+            scholarsMate,
+            resumeFrom = result.take(5),
+            onCheckpoint = { checkpoints += it.size },
+        )
+        assertEquals(result, resumed)
+        assertEquals(2, asked.size)
+        assertEquals(listOf(6, 7, 8), checkpoints)
     }
 }

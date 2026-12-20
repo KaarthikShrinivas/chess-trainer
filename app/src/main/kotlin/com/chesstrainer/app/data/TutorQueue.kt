@@ -5,7 +5,9 @@ import com.chesstrainer.app.util.userMessage
 import com.chesstrainer.core.game.Game
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.gamestore.GameStore
+import com.chesstrainer.gamestore.ProgressKind
 import com.chesstrainer.review.GameReview
+import com.chesstrainer.tutor.MomentLines
 import com.chesstrainer.tutor.TutorAnalyzer
 import com.chesstrainer.tutor.TutorCodec
 import com.chesstrainer.tutor.TutorSession
@@ -40,7 +42,9 @@ sealed interface TutorJob {
 /**
  * Prepares post-game tutor sessions in the background, one game at a time: reviews the game
  * (through [reviewQueue]) if needed, studies its key moments, and saves the engine lines next to
- * the game. The player can leave the tutor and come back later. Jobs live as long as the app process.
+ * the game. The player can leave the tutor and come back later. Progress is saved after each moment
+ * and unfinished jobs are listed in [journal], so [resumeUnfinished] continues them after Android
+ * closes the app.
  */
 class TutorQueue(
     private val store: GameStore,
@@ -48,6 +52,7 @@ class TutorQueue(
     private val reviewQueue: ReviewQueue,
     private val analyzer: TutorAnalyzer,
     scope: CoroutineScope,
+    private val journal: JobJournal? = null,
 ) {
     private val _jobs = MutableStateFlow<Map<String, TutorJob>>(emptyMap())
 
@@ -75,12 +80,26 @@ class TutorQueue(
                 else -> jobs.plus(gameId to TutorJob.Waiting).also { added = true }
             }
         }
-        if (added) pending.trySend(gameId to userColor)
+        if (added) {
+            journal?.add(journalEntry(gameId, userColor))
+            pending.trySend(gameId to userColor)
+        }
     }
+
+    /** Queues the jobs that were unfinished when the app last closed. Blocks on disk IO. */
+    fun resumeUnfinished() {
+        journal?.entries().orEmpty().forEach { entry ->
+            val (gameId, colorName) = entry.split(JOURNAL_SEPARATOR).takeIf { it.size == 2 } ?: return@forEach
+            Color.entries.firstOrNull { it.name == colorName }?.let { request(gameId, it) }
+        }
+    }
+
+    private fun journalEntry(gameId: String, userColor: Color) = "$gameId$JOURNAL_SEPARATOR${userColor.name}"
 
     private suspend fun run(gameId: String, userColor: Color) {
         val outcome = runCatchingCancellable { prepare(gameId, userColor) }
         setJob(gameId, outcome.fold(onSuccess = { it }, onFailure = { TutorJob.Failed(it.userMessage) }))
+        journal?.remove(journalEntry(gameId, userColor))
     }
 
     private suspend fun prepare(gameId: String, userColor: Color): TutorJob {
@@ -89,17 +108,32 @@ class TutorQueue(
         val game = reviews.gameOf(stored) ?: return TutorJob.Failed("This game could not be read.")
         val review = reviews.savedReview(gameId, game) ?: awaitReview(gameId, game)
         setJob(gameId, TutorJob.Studying(0, 1))
-        val lines = analyzer.searchLines(game, review, userColor) { done, total ->
-            setJob(
-                gameId,
-                TutorJob.Studying(done, total),
-            )
-        }
-        if (!store.saveTutor(gameId, TutorCodec.encode(TutorSession(userColor, lines)))) {
-            return TutorJob.Failed("This game is no longer saved.")
-        }
-        return TutorJob.Done
+        val lines = analyzer.searchLines(
+            game,
+            review,
+            userColor,
+            resumeFrom = savedProgress(gameId, userColor),
+            onCheckpoint = {
+                store.saveProgress(
+                    gameId,
+                    ProgressKind.TUTOR,
+                    TutorCodec.encode(TutorSession(userColor, it)),
+                )
+            },
+            onProgress = { done, total -> setJob(gameId, TutorJob.Studying(done, total)) },
+        )
+        val saved = store.saveTutor(gameId, TutorCodec.encode(TutorSession(userColor, lines)))
+        store.clearProgress(gameId, ProgressKind.TUTOR)
+        return if (saved) TutorJob.Done else TutorJob.Failed("This game is no longer saved.")
     }
+
+    /** Moments searched before the app was closed, when they were for the same side. */
+    private fun savedProgress(gameId: String, userColor: Color): List<MomentLines> =
+        store.loadProgress(gameId, ProgressKind.TUTOR)
+            ?.let(TutorCodec::decode)
+            ?.takeIf { it.userColor == userColor }
+            ?.moments
+            .orEmpty()
 
     /** Hands the game to the review queue and mirrors its progress until the review is saved. */
     private suspend fun awaitReview(gameId: String, game: Game): GameReview {
@@ -116,4 +150,8 @@ class TutorQueue(
     }
 
     private fun setJob(gameId: String, job: TutorJob) = _jobs.update { it + (gameId to job) }
+
+    private companion object {
+        const val JOURNAL_SEPARATOR = "\t"
+    }
 }

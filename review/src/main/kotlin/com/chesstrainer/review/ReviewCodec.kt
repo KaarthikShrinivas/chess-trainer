@@ -36,6 +36,13 @@ object ReviewCodec {
         return evals.takeIf { it.size == expectedPositions }
     }
 
+    /** Parses the evaluations of an interrupted analysis: at most [maxPositions]; empty when unreadable. */
+    fun decodePartial(text: String, maxPositions: Int): List<PositionEval> {
+        val lines = text.lines().filter { it.isNotBlank() }
+        if (lines.firstOrNull() != HEADER) return emptyList()
+        return lines.drop(1).take(maxPositions).map { decodeLine(it, V2_COLUMNS) ?: return emptyList() }
+    }
+
     private const val V1_COLUMNS = 3
     private const val V2_COLUMNS = 4
 

@@ -1,5 +1,6 @@
 package com.chesstrainer.app.feature.tutor
 
+import com.chesstrainer.app.data.JobJournal
 import com.chesstrainer.app.data.ReviewQueue
 import com.chesstrainer.app.data.SavedReviews
 import com.chesstrainer.app.data.TutorQueue
@@ -181,6 +182,26 @@ class TutorViewModelTest {
         val vm = viewModel(userColor = null, username = "@bot")
         advanceUntilIdle()
         assertIs<TutorUiState.CleanGame>(vm.state.value)
+    }
+
+    @Test
+    fun unfinishedTutorJobResumesOnStart() = runTest(dispatcher) {
+        val id = saveGame(Color.WHITE)
+        val journal = JobJournal(Files.createTempDirectory("jobs").resolve("tutor-jobs.txt").toFile())
+        journal.add("$id\tWHITE")
+        val scope = CoroutineScope(dispatcher)
+        val queue = TutorQueue(
+            store,
+            reviews,
+            ReviewQueue(store, reviews, GameAnalyzer(engine), scope),
+            TutorAnalyzer(engine),
+            scope,
+            journal,
+        )
+        queue.resumeUnfinished()
+        advanceUntilIdle()
+        assertEquals(Color.WHITE, queue.saved(id)?.userColor)
+        assertTrue(journal.entries().isEmpty())
     }
 
     @Test

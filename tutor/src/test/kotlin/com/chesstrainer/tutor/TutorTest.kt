@@ -65,6 +65,20 @@ class TutorTest {
             TutorAnalyzer(engine).analyse(game, review(), Color.WHITE),
             TutorBuilder.build(game, review(), decoded.moments),
         )
+
+        val counting = CountingEngine(engine)
+        val resumed = TutorAnalyzer(counting).searchLines(game, review(), Color.WHITE, resumeFrom = lines)
+        assertEquals(lines, resumed)
+        assertEquals(0, counting.searches, "Saved moments are not searched again")
+    }
+
+    private class CountingEngine(private val inner: ChessEngine) : ChessEngine by inner {
+        var searches = 0
+
+        override suspend fun search(position: Position, limit: SearchLimit): SearchResult {
+            searches++
+            return inner.search(position, limit)
+        }
     }
 
     @Test

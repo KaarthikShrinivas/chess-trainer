@@ -24,16 +24,29 @@ class GameAnalyzer(private val engine: ChessEngine, private val settings: Analys
 
     /**
      * Evaluates the start position and the position after every move.
-     * [onProgress] gets (positions done, total). Cancellable between and during searches.
+     * Cancellable between and during searches.
+     *
+     * @param resumeFrom evaluations of the first positions from an earlier, interrupted run; they are kept.
+     * @param onProgress gets (positions done, total).
+     * @param onCheckpoint gets the evaluations so far after each new position, to save for resuming.
      */
-    suspend fun evaluate(game: Game, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): List<PositionEval> {
+    suspend fun evaluate(
+        game: Game,
+        resumeFrom: List<PositionEval> = emptyList(),
+        onCheckpoint: (List<PositionEval>) -> Unit = {},
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): List<PositionEval> {
         val total = game.ply + 1
+        val evals = resumeFrom.take(total).toMutableList()
         engine.newGame()
-        return (0 until total).map { index ->
+        onProgress(evals.size, total)
+        for (index in evals.size until total) {
             val isFinal = index == game.ply
-            evaluatePosition(game.positionAt(index), finalStatus = if (isFinal) game.status else null)
-                .also { onProgress(index + 1, total) }
+            evals += evaluatePosition(game.positionAt(index), finalStatus = if (isFinal) game.status else null)
+            onCheckpoint(evals.toList())
+            onProgress(index + 1, total)
         }
+        return evals
     }
 
     private suspend fun evaluatePosition(position: Position, finalStatus: GameStatus?): PositionEval {

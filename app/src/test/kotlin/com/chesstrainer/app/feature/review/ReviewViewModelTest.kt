@@ -1,6 +1,7 @@
 package com.chesstrainer.app.feature.review
 
 import androidx.lifecycle.viewModelScope
+import com.chesstrainer.app.data.JobJournal
 import com.chesstrainer.app.data.ReviewJob
 import com.chesstrainer.app.data.ReviewQueue
 import com.chesstrainer.app.data.SavedReviews
@@ -15,8 +16,10 @@ import com.chesstrainer.engine.SearchLimit
 import com.chesstrainer.engine.SearchResult
 import com.chesstrainer.gamestore.GameInfo
 import com.chesstrainer.gamestore.GameStore
+import com.chesstrainer.gamestore.ProgressKind
 import com.chesstrainer.review.GameAnalyzer
 import com.chesstrainer.review.OpeningBook
+import com.chesstrainer.review.ReviewCodec
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -110,6 +113,26 @@ class ReviewViewModelTest {
         queue.request(id) // already reviewed: no new engine work
         advanceUntilIdle()
         assertEquals(4, engine.searches)
+    }
+
+    @Test
+    fun unfinishedReviewResumesWhereItStopped() = runTest(dispatcher) {
+        val id = savedGameId()
+        val firstTwo = GameAnalyzer(engine).evaluate(reviews.gameOf(store.load(id)!!)!!).take(2)
+        engine.searches = 0
+        store.saveProgress(id, ProgressKind.REVIEW, ReviewCodec.encode(firstTwo))
+        val journal = JobJournal(Files.createTempDirectory("jobs").resolve("review-jobs.txt").toFile())
+        journal.add(id)
+
+        // A fresh queue, as after Android closed the app.
+        val resumed = ReviewQueue(store, reviews, GameAnalyzer(engine), CoroutineScope(dispatcher), journal)
+        resumed.resumeUnfinished()
+        advanceUntilIdle()
+
+        assertEquals(ReviewJob.Done, resumed.jobs.value[id])
+        assertEquals(2, engine.searches) // 5 positions, 2 saved, final position needs no engine
+        assertTrue(journal.entries().isEmpty())
+        assertEquals(null, store.loadProgress(id, ProgressKind.REVIEW))
     }
 
     @Test

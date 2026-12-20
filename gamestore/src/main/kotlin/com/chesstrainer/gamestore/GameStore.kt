@@ -50,6 +50,12 @@ data class StoredGame(
     val hasTutor: Boolean = false,
 )
 
+/** Unfinished background work saved next to a game. */
+enum class ProgressKind(internal val suffix: String) {
+    REVIEW(".review.part"),
+    TUTOR(".tutor.part"),
+}
+
 /**
  * Keeps the newest [capacity] games on disk, one PGN file each, plus an optional review file.
  * Saving a game beyond the limit deletes the oldest games together with their reviews, so the
@@ -130,6 +136,19 @@ class GameStore(
     @Synchronized
     fun loadTutor(id: String): String? = loadSidecar(id, TUTOR_SUFFIX)
 
+    /** Saves unfinished work on a game, so it can resume after the app is closed; false when the game is gone. */
+    @Synchronized
+    fun saveProgress(id: String, kind: ProgressKind, text: String): Boolean = saveSidecar(id, kind.suffix, text)
+
+    @Synchronized
+    fun loadProgress(id: String, kind: ProgressKind): String? = loadSidecar(id, kind.suffix)
+
+    /** Drops unfinished work, once it is finished or no longer wanted. */
+    @Synchronized
+    fun clearProgress(id: String, kind: ProgressKind) {
+        if (isValidId(id)) sidecarFile(id, kind.suffix).delete()
+    }
+
     @Synchronized
     fun delete(id: String) {
         if (!isValidId(id)) return
@@ -143,14 +162,14 @@ class GameStore(
     private fun write(game: Game, info: GameInfo, termination: String, playedAt: Long): StoredGame {
         val id = newId(playedAt)
         val pgn = Pgn.write(game, tagsFor(info, playedAt, termination))
-        writeAtomically(pgnFile(id), pgn)
+        AtomicFile.write(pgnFile(id), pgn)
         return StoredGame(id, playedAt, info, game.result, termination, pgn, hasReview = false)
     }
 
     private fun saveSidecar(id: String, suffix: String, text: String): Boolean {
         if (!isValidId(id) || !pgnFile(id).exists()) return false
         listCache = null
-        writeAtomically(sidecarFile(id, suffix), text)
+        AtomicFile.write(sidecarFile(id, suffix), text)
         return true
     }
 
@@ -172,7 +191,7 @@ class GameStore(
                 ?.filter { it.name.removeSuffix(suffix) !in ids }
                 ?.forEach { it.delete() }
         }
-        directory.listFiles { f -> f.name.endsWith(TEMP_SUFFIX) }?.forEach { it.delete() }
+        directory.listFiles { f -> f.name.endsWith(AtomicFile.TEMP_SUFFIX) }?.forEach { it.delete() }
     }
 
     private fun gameIds(): List<String> = directory.listFiles { f -> f.isFile && f.name.endsWith(PGN_SUFFIX) }
@@ -236,16 +255,6 @@ class GameStore(
         if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Cannot create $directory")
     }
 
-    /** Writes to a temp file and renames it, so a crash never leaves a half-written file. */
-    private fun writeAtomically(target: File, text: String) {
-        val temp = File(target.parentFile, target.name + TEMP_SUFFIX)
-        temp.writeText(text)
-        if (!temp.renameTo(target)) {
-            target.delete()
-            if (!temp.renameTo(target)) throw IOException("Cannot write $target")
-        }
-    }
-
     companion object {
         const val DEFAULT_CAPACITY = 100
         private const val PGN_SUFFIX = ".pgn"
@@ -253,8 +262,7 @@ class GameStore(
         private const val TUTOR_SUFFIX = ".tutor"
 
         /** Files stored next to a game's PGN; deleted with it. */
-        private val SIDECAR_SUFFIXES = listOf(REVIEW_SUFFIX, TUTOR_SUFFIX)
-        private const val TEMP_SUFFIX = ".tmp"
+        private val SIDECAR_SUFFIXES = listOf(REVIEW_SUFFIX, TUTOR_SUFFIX) + ProgressKind.entries.map { it.suffix }
         private const val TAG_PLAYED_AT = "PlayedAt"
 
         /** Tag used by earlier versions for the same value; still read so their games keep their order. */

@@ -3,6 +3,7 @@ package com.chesstrainer.app.di
 import android.content.Context
 import android.util.Log
 import com.chesstrainer.app.BuildConfig
+import com.chesstrainer.app.data.JobJournal
 import com.chesstrainer.app.data.ReviewQueue
 import com.chesstrainer.app.data.SavedReviews
 import com.chesstrainer.app.data.TutorQueue
@@ -73,18 +74,26 @@ class AppContainer(context: Context) {
     val savedReviews: SavedReviews by lazy { SavedReviews(gameStore) { openingBook } }
 
     /** Game reviews that keep running after the review screen is closed. */
-    val reviewQueue: ReviewQueue by lazy { ReviewQueue(gameStore, savedReviews, gameAnalyzer, backgroundScope) }
+    val reviewQueue: ReviewQueue by lazy {
+        ReviewQueue(gameStore, savedReviews, gameAnalyzer, backgroundScope, journal(REVIEW_JOURNAL))
+    }
 
     /** Post-game tutor sessions prepared in the background, after the game's review. */
     val tutorQueue: TutorQueue by lazy {
-        TutorQueue(
-            gameStore,
-            savedReviews,
-            reviewQueue,
-            tutorAnalyzer,
-            backgroundScope,
-        )
+        TutorQueue(gameStore, savedReviews, reviewQueue, tutorAnalyzer, backgroundScope, journal(TUTOR_JOURNAL))
     }
+
+    /** Continues reviews and tutor sessions that were unfinished when Android last closed the app. */
+    fun resumeBackgroundWork() {
+        backgroundScope.launch {
+            runCatching {
+                reviewQueue.resumeUnfinished()
+                tutorQueue.resumeUnfinished()
+            }.onFailure { Log.w(TAG, "Could not resume background work", it) }
+        }
+    }
+
+    private fun journal(name: String) = JobJournal(File(appContext.filesDir, name))
 
     val gameSaver: FinishedGameSaver = FinishedGameSaver { game, info, termination ->
         withContext(Dispatchers.IO) {
@@ -131,6 +140,8 @@ class AppContainer(context: Context) {
     private companion object {
         const val TAG = "AppContainer"
         const val GAMES_DIRECTORY = "games"
+        const val REVIEW_JOURNAL = "review-jobs.txt"
+        const val TUTOR_JOURNAL = "tutor-jobs.txt"
         val QUICK_ANALYSIS = AnalysisSettings(depth = 12, maxMillisPerPosition = 300)
     }
 }
