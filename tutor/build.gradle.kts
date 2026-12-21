@@ -18,10 +18,11 @@ kotlin {
 
 dependencies {
     api(project(":review"))
+    // In-depth training is built as a lesson, so it plays in the lesson screen.
+    api(project(":lessons"))
 
     testImplementation(libs.kotlin.test.junit5)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(project(":lessons"))
 }
 
 tasks.test {

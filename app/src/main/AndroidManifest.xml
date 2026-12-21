@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Importing public games from chess.com, and the one-time AI coach model download. -->
+    <!-- Only for importing public games from chess.com. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -12,10 +12,6 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.ChessTrainer">
-
-        <!-- Let the AI coach run its model on the GPU where the phone allows it; CPU otherwise. -->
-        <uses-native-library android:name="libvndksupport.so" android:required="false" />
-        <uses-native-library android:name="libOpenCL.so" android:required="false" />
 
         <activity
             android:name=".MainActivity"

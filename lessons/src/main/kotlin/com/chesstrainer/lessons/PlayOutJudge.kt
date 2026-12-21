@@ -42,6 +42,8 @@ object PlayOutJudge {
             )
 
             is PlayGoal.Hold -> holdVerdict(goal, advantage, movesUsed)
+
+            is PlayGoal.KeepEdge -> keepEdgeVerdict(goal, advantage, movesUsed)
         }
     }
 
@@ -66,6 +68,18 @@ object PlayOutJudge {
     private fun holdVerdict(goal: PlayGoal.Hold, advantage: Int?, movesUsed: Int): PlayOutVerdict = when {
         advantage != null && advantage < -HOLD_LOST_CP -> PlayOutVerdict.Failed("That move loses. Try again.")
         movesUsed >= goal.maxUserMoves -> PlayOutVerdict.Passed("Held for ${goal.maxUserMoves} moves. Well defended.")
+        else -> PlayOutVerdict.Ongoing
+    }
+
+    private fun keepEdgeVerdict(goal: PlayGoal.KeepEdge, advantage: Int?, movesUsed: Int): PlayOutVerdict = when {
+        advantage != null && advantage < goal.minAdvantageCp -> PlayOutVerdict.Failed(
+            "Your advantage slipped. Try again.",
+        )
+
+        movesUsed >= goal.maxUserMoves -> PlayOutVerdict.Passed(
+            "Advantage kept for ${goal.maxUserMoves} moves. Well played.",
+        )
+
         else -> PlayOutVerdict.Ongoing
     }
 

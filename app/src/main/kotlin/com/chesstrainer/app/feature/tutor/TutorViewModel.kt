@@ -51,7 +51,6 @@ class TutorViewModel(
     private val reviews: SavedReviews,
     private val queue: TutorQueue,
     private val username: () -> String,
-    private val voice: CoachVoice = CoachVoice.None,
     private val mode: TutorModeSetting = TutorModeSetting.QUICK,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
@@ -60,7 +59,6 @@ class TutorViewModel(
     val state: StateFlow<TutorUiState> = _state.asStateFlow()
 
     private var loadJob: Job? = null
-    private var aiJob: Job? = null
 
     init {
         load(::openSaved)
@@ -86,7 +84,6 @@ class TutorViewModel(
                 )
                 step(game)
             }.getOrElse { TutorUiState.Failed(it.userMessage) }
-            askAiCoach()
         }
     }
 
@@ -138,7 +135,6 @@ class TutorViewModel(
             summary = CoachScript.summary(moments),
             advice = GameAdvice.build(game, review, saved.userColor, moments),
             inDepth = mode.isInDepth(),
-            aiReady = voice.isAvailable,
         )
     }
 
@@ -211,7 +207,6 @@ class TutorViewModel(
                 session.copy(index = session.index + 1, phase = MomentPhase.Quiz(), input = MoveInputState.Idle)
             }
         }
-        askAiCoach()
     }
 
     /** Starts the session again from the first moment. */
@@ -219,55 +214,14 @@ class TutorViewModel(
         updateSession {
             it.copy(index = 0, phase = MomentPhase.Quiz(), input = MoveInputState.Idle, isFinished = false)
         }
-        askAiCoach()
     }
 
-    // ---- AI coach ------------------------------------------------------------------------------------
+    // ---- Lesson mode -------------------------------------------------------------------------------
 
-    /**
-     * Starts the AI coach on the current moment while the player is still thinking, so the explanation
-     * is usually ready when the answer is shown. Moments it cannot explain keep the template.
-     */
-    private fun askAiCoach() {
-        val session = session()?.takeUnless { it.isFinished || !it.inDepth } ?: return
-        val index = session.index
-        if (!voice.isAvailable || session.aiNotes.containsKey(index)) return
-        aiJob?.cancel()
-        setAiNote(index, AiNote.Writing)
-        aiJob = viewModelScope.launch {
-            var text: String? = null
-            try {
-                text = voice.explain(session.current.brief)
-            } finally {
-                setAiNote(index, text?.let(AiNote::Ready))
-            }
-        }
-    }
-
-    /** Switches between the quick lesson and the in-depth lesson with the AI coach. */
+    /** Switches between the quick lesson and the in-depth lesson (theory and training). */
     fun setInDepth(inDepth: Boolean) {
         mode.setInDepth(inDepth)
-        updateSession { it.copy(inDepth = inDepth, aiReady = voice.isAvailable) }
-        if (inDepth) {
-            askAiCoach()
-        } else {
-            aiJob?.cancel()
-            voice.releaseSoon()
-        }
-    }
-
-    /** Back from the AI coach settings: a model may have been set up meanwhile. */
-    fun refreshAiCoach() {
-        updateSession { it.copy(aiReady = voice.isAvailable) }
-        askAiCoach()
-    }
-
-    override fun onCleared() {
-        voice.releaseSoon()
-    }
-
-    private fun setAiNote(index: Int, note: AiNote?) = updateSession {
-        it.copy(aiNotes = if (note == null) it.aiNotes - index else it.aiNotes + (index to note))
+        updateSession { it.copy(inDepth = inDepth) }
     }
 
     private fun session(): TutorUiState.Session? = _state.value as? TutorUiState.Session
@@ -286,10 +240,9 @@ class TutorViewModel(
             reviews: SavedReviews,
             queue: TutorQueue,
             username: () -> String,
-            voice: CoachVoice,
             mode: TutorModeSetting,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TutorViewModel(gameId, store, reviews, queue, username, voice, mode) }
+            initializer { TutorViewModel(gameId, store, reviews, queue, username, mode) }
         }
     }
 }

@@ -70,17 +70,36 @@ class SpotCluesTest {
     }
 
     @Test
-    fun replyCheckKeepsOnlyFactsFromTheBrief() {
+    fun trainingTeachesThenDrillsThenPlaysOut() {
         val previous = Position.fromFen("4k3/8/2n5/8/1b6/8/8/1R5K b - - 0 1")
         val last = LastMove(move("c6e5"), "Ne5", previous)
-        val moment = moment(previous.play(last.move), "h1g1", listOf("b1b4"), MotifHit(Motif.FREE_PIECE), last)
-        val brief = CoachBrief.of(moment, CoachScript.notesFor(moment), SpotClues.of(moment))
-        val good = "Kg1 let the bishop go. After Ne5 the bishop on b4 had no guard, so Rxb4 simply wins it. " +
-            "Next time, ask what each move stops guarding."
-        assertNotNull(CoachReplyCheck.accept("<think>hmm</think>\n**$good**", brief))
-        assertNull(CoachReplyCheck.accept(good.replace("Rxb4", "Qh5"), brief), "invented move")
-        assertNull(CoachReplyCheck.accept(good.replace("b4 had", "g7 had"), brief), "invented square")
-        assertNull(CoachReplyCheck.accept("Rxb4.", brief), "too short")
-        assertEquals(Color.WHITE, moment.review.color)
+        val moment = moment(
+            previous.play(last.move),
+            "h1g1",
+            listOf("b1b4", "e5c6", "b4b8"),
+            MotifHit(Motif.FREE_PIECE),
+            last,
+        )
+            .copy(bestScore = com.chesstrainer.engine.EngineScore.Centipawns(350))
+        val lesson = TrainingBuilder.build("training-test", moment, otherMoments = listOf(moment))
+
+        val kinds = lesson.steps.map { it::class.simpleName }
+        assertEquals(listOf("Explain", "Explain", "Explain", "FindMove"), kinds.take(4), kinds.toString())
+        val own = lesson.steps[3] as com.chesstrainer.lessons.LessonStep.FindMove
+        assertEquals(listOf(move("b1b4"), move("b4b8")), own.solution.map { it.mainMove })
+        assertEquals(move("e5c6"), own.solution.first().reply)
+        assertTrue(
+            lesson.steps.count { it is com.chesstrainer.lessons.LessonStep.FindMove } >= 2,
+            "lesson drills added",
+        )
+        val playOut = lesson.steps.last() as com.chesstrainer.lessons.LessonStep.PlayOut
+        assertEquals(com.chesstrainer.lessons.PlayGoal.KeepEdge(6, 175), playOut.goal)
+        assertTrue("Loose piece" in (lesson.steps.first() as com.chesstrainer.lessons.LessonStep.Explain).text)
+    }
+
+    @Test
+    fun everyGuideHasTheory() {
+        val guides = Motif.entries.map(PatternGuide::of) + Plan.entries.map(PatternGuide::of)
+        guides.forEach { assertTrue(it.id in TheoryLibrary.ids, "no theory for ${it.id}") }
     }
 }

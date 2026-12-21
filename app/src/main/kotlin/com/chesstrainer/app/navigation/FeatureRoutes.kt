@@ -1,23 +1,15 @@
 package com.chesstrainer.app.navigation
 
-import android.app.ActivityManager
 import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
-import com.chesstrainer.app.ai.CoachModels
-import com.chesstrainer.app.ai.ModelState
 import com.chesstrainer.app.di.LocalAppContainer
-import com.chesstrainer.app.feature.aicoach.AiCoachActions
-import com.chesstrainer.app.feature.aicoach.AiCoachScreen
-import com.chesstrainer.app.feature.aicoach.AiCoachScreenState
-import com.chesstrainer.app.feature.aicoach.ModelRow
 import com.chesstrainer.app.feature.botgame.BotGameScreen
 import com.chesstrainer.app.feature.botgame.BotGameViewModel
 import com.chesstrainer.app.feature.game.PostGameLinks
@@ -27,14 +19,17 @@ import com.chesstrainer.app.feature.home.HomeScreen
 import com.chesstrainer.app.feature.importer.DocumentTextReader
 import com.chesstrainer.app.feature.importer.ImportScreen
 import com.chesstrainer.app.feature.importer.ImportViewModel
+import com.chesstrainer.app.feature.learn.LessonProgressStore
 import com.chesstrainer.app.feature.lesson.LessonActions
 import com.chesstrainer.app.feature.lesson.LessonScreen
 import com.chesstrainer.app.feature.lesson.LessonViewModel
-import com.chesstrainer.app.feature.more.MoreLinks
 import com.chesstrainer.app.feature.more.MoreScreen
 import com.chesstrainer.app.feature.more.MoreSettings
 import com.chesstrainer.app.feature.review.ReviewScreen
 import com.chesstrainer.app.feature.review.ReviewViewModel
+import com.chesstrainer.app.feature.training.TrainingStatusScreen
+import com.chesstrainer.app.feature.training.TrainingUiState
+import com.chesstrainer.app.feature.training.TrainingViewModel
 import com.chesstrainer.app.feature.tutor.TutorActions
 import com.chesstrainer.app.feature.tutor.TutorModeSetting
 import com.chesstrainer.app.feature.tutor.TutorScreen
@@ -66,12 +61,9 @@ internal fun MoreRoute(navController: NavHostController) {
             boardTheme = boardTheme,
             onBoardTheme = appearance::setBoardTheme,
         ),
-        links = MoreLinks(
-            onOpenProfile = { navController.navigate(Routes.PROFILE) },
-            onOpenImport = { navController.navigate(Routes.IMPORT) },
-            onOpenAiCoach = { navController.navigate(Routes.AI_COACH) },
-            onOpenAbout = { navController.navigate(Routes.ABOUT) },
-        ),
+        onOpenProfile = { navController.navigate(Routes.PROFILE) },
+        onOpenImport = { navController.navigate(Routes.IMPORT) },
+        onOpenAbout = { navController.navigate(Routes.ABOUT) },
     )
 }
 
@@ -193,70 +185,52 @@ internal fun TutorRoute(arguments: Bundle?, navController: NavHostController) {
             container.savedReviews,
             container.tutorQueue,
             username = { container.importSettings.username },
-            voice = container.aiCoach,
             mode = TutorModeSetting(
-                isInDepth = { container.aiCoachSettings.inDepthTutor.value },
-                setInDepth = container.aiCoachSettings::setInDepthTutor,
+                isInDepth = { container.tutorSettings.inDepth },
+                setInDepth = { container.tutorSettings.inDepth = it },
             ),
         ),
     )
-    LifecycleResumeEffect(viewModel) {
-        viewModel.refreshAiCoach()
-        onPauseOrDispose {}
-    }
     TutorScreen(
         viewModel = viewModel,
         actions = TutorActions(
             onBack = navController::popBackStack,
             onOpenLesson = { id -> navController.navigate(Routes.lesson(id)) },
             lessonTitle = { id -> LessonCatalog.byId(id)?.title },
-            onOpenAiCoach = { navController.navigate(Routes.AI_COACH) },
+            onTrain = { index -> navController.navigate(Routes.training(gameId, index)) },
         ),
     )
 }
 
-/** On-device AI coach settings: on/off and the model download. */
+/** In-depth training for one tutor moment, played in the lesson screen once it is built. */
 @Composable
-internal fun AiCoachRoute(onBack: () -> Unit) {
+internal fun TrainingRoute(arguments: Bundle?, onBack: () -> Unit) {
+    val gameId = arguments?.getString(Routes.ARG_GAME_ID)
+    val momentIndex = arguments?.getInt(Routes.ARG_MOMENT, -1) ?: -1
+    if (gameId == null || momentIndex < 0) {
+        LaunchedEffect(Unit) { onBack() }
+        return
+    }
     val container = LocalAppContainer.current
-    val settings = container.aiCoachSettings
-    val manager = container.coachModels
-    val enabled by settings.enabled.collectAsStateWithLifecycle()
-    val activeId by settings.modelId.collectAsStateWithLifecycle()
-    val states by manager.states.collectAsStateWithLifecycle()
-    val totalRam = rememberTotalRam()
-    val recommended = CoachModels.recommendedFor(totalRam)
-    val rows = CoachModels.ALL.map { spec ->
-        ModelRow(
-            spec = spec,
-            state = states[spec.id] ?: ModelState.Missing(),
-            isActive = spec.id == activeId,
-            isRecommended = spec == recommended,
-            fitsMemory = totalRam <= 0 || totalRam >= spec.minRamBytes,
-        )
-    }
-    AiCoachScreen(
-        state = AiCoachScreenState(enabled = enabled, models = rows),
-        actions = AiCoachActions(
-            onBack = onBack,
-            onEnabled = settings::setEnabled,
-            onDownload = manager::download,
-            onCancel = manager::cancel,
-            onDelete = manager::delete,
-            onUse = { spec ->
-                container.releaseAiCoach()
-                settings.setModel(spec.id)
-            },
+    val training: TrainingViewModel = viewModel(
+        factory = TrainingViewModel.factory(
+            gameId,
+            momentIndex,
+            container.gameStore,
+            container.savedReviews,
+            container.tutorQueue,
         ),
     )
-}
-
-/** The phone's total memory in bytes; 0 when unknown. */
-@Composable
-private fun rememberTotalRam(): Long {
-    val context = LocalContext.current
-    return remember(context) {
-        val manager = context.getSystemService(ActivityManager::class.java) ?: return@remember 0L
-        ActivityManager.MemoryInfo().also(manager::getMemoryInfo).totalMem
+    val state by training.state.collectAsStateWithLifecycle()
+    val ready = state as? TrainingUiState.Ready
+    if (ready == null) {
+        TrainingStatusScreen(state, onBack)
+        return
     }
+    // Training lessons are built per moment, so they are not recorded as finished catalogue lessons.
+    val lesson: LessonViewModel = viewModel(
+        key = ready.lesson.id,
+        factory = LessonViewModel.factory(ready.lesson, container.engine, LessonProgressStore.NONE),
+    )
+    LessonScreen(viewModel = lesson, actions = LessonActions(onBack = onBack, onNextLesson = null))
 }

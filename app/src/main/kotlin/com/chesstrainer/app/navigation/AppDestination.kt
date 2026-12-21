@@ -21,7 +21,6 @@ object Routes {
     const val BOARD = "board"
     const val ABOUT = "about"
     const val BOTS = "bots"
-    const val AI_COACH = "aicoach"
 
     const val GAMES = "games"
     const val IMPORT = "import"
@@ -34,6 +33,11 @@ object Routes {
     const val TUTOR = "tutor/{$ARG_GAME_ID}"
 
     fun tutor(gameId: String): String = "tutor/${Uri.encode(gameId)}"
+
+    const val ARG_MOMENT = "moment"
+    const val TRAINING = "training/{$ARG_GAME_ID}/{$ARG_MOMENT}"
+
+    fun training(gameId: String, momentIndex: Int): String = "training/${Uri.encode(gameId)}/$momentIndex"
 
     const val ARG_LESSON_ID = "lessonId"
     const val LESSON = "lesson/{$ARG_LESSON_ID}"

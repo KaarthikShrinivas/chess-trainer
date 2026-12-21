@@ -4,7 +4,6 @@ import com.chesstrainer.app.feature.game.MoveInputState
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.core.model.Move
 import com.chesstrainer.core.position.Position
-import com.chesstrainer.tutor.CoachBrief
 import com.chesstrainer.tutor.CoachNotes
 import com.chesstrainer.tutor.CoachScript
 import com.chesstrainer.tutor.Motif
@@ -13,6 +12,8 @@ import com.chesstrainer.tutor.PatternGuide
 import com.chesstrainer.tutor.Plan
 import com.chesstrainer.tutor.SpotClues
 import com.chesstrainer.tutor.SpotHint
+import com.chesstrainer.tutor.TheoryCard
+import com.chesstrainer.tutor.TheoryLibrary
 import com.chesstrainer.tutor.TutorMoment
 
 /** What the tutor screen shows. */
@@ -46,15 +47,10 @@ sealed interface TutorUiState {
         /** Whole-game advice for the summary: accuracy, weakest phase, threats, focus. */
         val advice: List<String> = emptyList(),
         val isFinished: Boolean = false,
-        /** The AI coach's explanations by moment index; a missing moment uses the template. */
-        val aiNotes: Map<Int, AiNote> = emptyMap(),
-        /** In-depth lesson (AI coach) instead of the quick lesson. */
+        /** In-depth lesson (theory and training) instead of the quick lesson. */
         val inDepth: Boolean = false,
-        /** An AI model is downloaded and switched on, so the in-depth lesson can run. */
-        val aiReady: Boolean = false,
     ) : TutorUiState {
         val current: MomentLesson get() = lessons[index]
-        val currentAiNote: AiNote? get() = aiNotes[index]
         val isLastMoment: Boolean get() = index == lessons.lastIndex
 
         /** Position on the board: the moment itself while quizzing, the best line while explaining. */
@@ -81,9 +77,11 @@ sealed interface TutorUiState {
  * One key moment with the coach's notes.
  *
  * @property spot how the best move could have been spotted over the board.
- * @property brief the checked facts the AI coach may use.
  */
-data class MomentLesson(val moment: TutorMoment, val notes: CoachNotes, val spot: SpotHint, val brief: CoachBrief) {
+data class MomentLesson(val moment: TutorMoment, val notes: CoachNotes, val spot: SpotHint) {
+    /** The chess theory behind this moment's pattern or plan, for the in-depth lesson. */
+    val theory: TheoryCard get() = TheoryLibrary.of(notes.guide)
+
     val lineLength: Int get() = moment.best.moves.size
 
     /** A nudge towards the answer: the pattern to look for and the piece that starts it. */
@@ -110,11 +108,18 @@ data class MomentLesson(val moment: TutorMoment, val notes: CoachNotes, val spot
         moment.best.moves.take(plies).fold(moment.before) { position, move -> position.play(move) }
 }
 
-/** Builds a lesson with its coach's notes, board clues and AI brief. */
+/** Builds a lesson with its coach's notes and board clues. */
 fun lessonOf(moment: TutorMoment): MomentLesson {
     val notes = CoachScript.notesFor(moment)
-    val spot = SpotClues.of(moment)
-    return MomentLesson(moment, notes, spot, CoachBrief.of(moment, notes, spot))
+    return MomentLesson(moment, notes, SpotClues.of(moment))
+}
+
+/** Which kind of lesson the tutor gives; remembered between sessions. */
+class TutorModeSetting(val isInDepth: () -> Boolean, val setInDepth: (Boolean) -> Unit) {
+    companion object {
+        /** Always the quick lesson; for tests and previews. */
+        val QUICK = TutorModeSetting({ false }, {})
+    }
 }
 
 /** Where the player is within one moment. */

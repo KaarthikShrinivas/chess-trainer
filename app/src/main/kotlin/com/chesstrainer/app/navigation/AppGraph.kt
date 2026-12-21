@@ -28,7 +28,19 @@ internal fun NavGraphBuilder.appGraph(navController: NavHostController) {
     homeRoutes(navController)
     playRoutes(navController)
     learnRoutes(navController)
+    trainingRoutes(navController)
     moreRoutes(navController)
+}
+
+/** In-depth training opened from the tutor. */
+private fun NavGraphBuilder.trainingRoutes(navController: NavHostController) {
+    composable(
+        Routes.TRAINING,
+        arguments = listOf(
+            navArgument(Routes.ARG_GAME_ID) { type = NavType.StringType },
+            navArgument(Routes.ARG_MOMENT) { type = NavType.IntType },
+        ),
+    ) { entry -> TrainingRoute(entry.arguments, onBack = navController::popBackStack) }
 }
 
 /** Home, saved games, import, review, profile and play style. */
@@ -143,6 +155,5 @@ private fun NavGraphBuilder.learnRoutes(navController: NavHostController) {
 /** Settings and about. */
 private fun NavGraphBuilder.moreRoutes(navController: NavHostController) {
     composable(Routes.MORE) { MoreRoute(navController) }
-    composable(Routes.AI_COACH) { AiCoachRoute(onBack = navController::popBackStack) }
     composable(Routes.ABOUT) { AboutScreen(onBack = navController::popBackStack) }
 }

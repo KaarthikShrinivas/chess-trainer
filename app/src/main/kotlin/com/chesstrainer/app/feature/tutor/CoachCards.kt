@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,7 +31,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.chesstrainer.app.ui.components.RookThinking
 import com.chesstrainer.app.ui.theme.Alpha
 import com.chesstrainer.app.ui.theme.ChessColors
 import com.chesstrainer.app.ui.theme.Spacing
@@ -97,12 +97,9 @@ internal fun QuizCard(lesson: MomentLesson, phase: MomentPhase.Quiz) {
     }
 }
 
-/**
- * Why the played move was a problem and what the best move does: in the AI coach's words when it has
- * written them, otherwise the tutor's own explanation (with a note while the AI coach is still writing).
- */
+/** Why the played move was a problem and what the best move does. */
 @Composable
-internal fun ExplanationCard(lesson: MomentLesson, phase: MomentPhase.Explained, aiNote: AiNote?) {
+internal fun ExplanationCard(lesson: MomentLesson, phase: MomentPhase.Explained) {
     val notes = lesson.notes
     val bestSan = lesson.moment.best.san.first()
     CoachSurface {
@@ -112,49 +109,13 @@ internal fun ExplanationCard(lesson: MomentLesson, phase: MomentPhase.Explained,
         } else {
             Text("The move was $bestSan.", fontWeight = FontWeight.SemiBold)
         }
-        when (aiNote) {
-            is AiNote.Ready -> AiExplanation(aiNote.text)
-
-            AiNote.Writing -> {
-                TemplateExplanation(notes)
-                AiWriting()
-            }
-
-            null -> TemplateExplanation(notes)
-        }
+        notes.threat?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = ChessColors.Loss) }
+        Text(notes.whatWentWrong, style = MaterialTheme.typography.bodyLarge)
+        Text(notes.betterIdea, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
-@Composable
-private fun TemplateExplanation(notes: CoachNotes) {
-    notes.threat?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = ChessColors.Loss) }
-    Text(notes.whatWentWrong, style = MaterialTheme.typography.bodyLarge)
-    Text(notes.betterIdea, style = MaterialTheme.typography.bodyLarge)
-}
-
-@Composable
-private fun AiExplanation(text: String) {
-    text.split("\n\n").forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-    Text(
-        "Written by the on-device AI coach from Stockfish's checked lines.",
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-@Composable
-private fun AiWriting() {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        RookThinking()
-        Text(
-            "The AI coach is putting this into words…",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-/** Quick lesson (the tutor's own notes) or in-depth lesson (the AI coach explains each moment). */
+/** Quick lesson (the coach's notes) or in-depth lesson (theory, then training on the board). */
 @Composable
 internal fun LessonModeSwitch(inDepth: Boolean, onChange: (Boolean) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -170,17 +131,30 @@ internal fun LessonModeSwitch(inDepth: Boolean, onChange: (Boolean) -> Unit) {
 
 private val LESSON_MODES = listOf("Quick lesson" to false, "In-depth coach" to true)
 
-/** Shown in the in-depth lesson until a model is downloaded: the quick notes are used meanwhile. */
+/** The theory behind the moment and the way into training it on the board. */
 @Composable
-internal fun AiCoachSetupCard(onOpenAiCoach: () -> Unit) {
+internal fun TheoryPanel(lesson: MomentLesson, onTrain: () -> Unit) {
+    val theory = lesson.theory
     CoachSurface {
+        Text("The theory", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        Text(lesson.notes.guide.name, style = MaterialTheme.typography.titleMedium)
+        TheorySection("The idea", theory.principle)
+        TheorySection("Why it works", theory.whyItWorks)
+        TheorySection("When to look for it", theory.whenToLook)
+        TheorySection("Common mistake", theory.commonMistake)
+        Button(onClick = onTrain, modifier = Modifier.fillMaxWidth()) { Text("Train this idea") }
         Text(
-            "The in-depth coach uses an AI model on your phone. Download it once to start; " +
-                "until then you get the quick lesson.",
-            style = MaterialTheme.typography.bodyMedium,
+            "Your position again, the same idea from your other games, lesson exercises, then play it out against Stockfish.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FilledTonalButton(onClick = onOpenAiCoach) { Text("Set up the AI coach") }
     }
+}
+
+@Composable
+private fun TheorySection(title: String, body: String) {
+    Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Spacing.xs))
+    Text(body, style = MaterialTheme.typography.bodyMedium)
 }
 
 /** How the best move could have been found over the board: this position's clues, then the habit. */

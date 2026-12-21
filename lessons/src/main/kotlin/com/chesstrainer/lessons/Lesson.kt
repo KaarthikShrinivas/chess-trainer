@@ -109,4 +109,7 @@ sealed interface PlayGoal {
 
     /** Avoid a lost position for this many moves. */
     data class Hold(override val maxUserMoves: Int) : PlayGoal
+
+    /** Keep at least [minAdvantageCp] (user's view) for this many moves: convert an advantage without letting it slip. */
+    data class KeepEdge(override val maxUserMoves: Int, val minAdvantageCp: Int) : PlayGoal
 }

@@ -7,6 +7,7 @@ import com.chesstrainer.core.notation.San
 import com.chesstrainer.core.position.Fen
 import com.chesstrainer.core.position.Position
 import com.chesstrainer.engine.ChessEngine
+import com.chesstrainer.engine.EngineScore
 import com.chesstrainer.engine.SearchLimit
 import com.chesstrainer.review.GameReview
 import com.chesstrainer.review.MoveReview
@@ -24,6 +25,7 @@ import com.chesstrainer.review.MoveReview
  * @property threat the tactic in [threatLine]: what the opponent was threatening; null when nothing.
  * @property plan the strategic idea behind a quiet best move; null when [missed] is a tactic or no plan fits.
  * @property opponentLast the opponent's move that led to [before]; null at the start of the game.
+ * @property bestScore the engine's score of [best], from the player's side; null when unknown.
  */
 data class TutorMoment(
     val review: MoveReview,
@@ -36,6 +38,7 @@ data class TutorMoment(
     val threat: MotifHit? = null,
     val plan: PlanAdvice? = null,
     val opponentLast: LastMove? = null,
+    val bestScore: EngineScore? = null,
 ) {
     val bestMove: Move get() = best.moves.first()
 }
@@ -178,6 +181,7 @@ object TutorBuilder {
             threatLine = threatLine,
             threat = threat,
             opponentLast = lastMove(game, move.ply - 1),
+            bestScore = lines.best.score,
         )
         if (missed.motif.isTactical) return moment
         // A threat the played move already dealt with is not the lesson.
