@@ -1,11 +1,5 @@
 package com.chesstrainer.app.feature.board
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -17,6 +11,8 @@ import com.chesstrainer.app.feature.game.GameScreenModel
 import com.chesstrainer.app.feature.game.PlayerInfo
 import com.chesstrainer.app.feature.game.shownAt
 import com.chesstrainer.core.model.Color
+import com.chesstrainer.core.model.Piece
+import com.chesstrainer.core.model.PieceType
 import com.chesstrainer.core.position.MaterialBalance
 
 /** Analysis board screen: both sides are moved by hand. */
@@ -46,6 +42,7 @@ private fun BoardUiState.toScreenModel(viewModel: BoardViewModel, onOpenReview: 
         name = if (color == Color.WHITE) "White" else "Black",
         isToMove = !shownIsOver && shown.position.sideToMove == color,
         captured = CapturedInfo.of(material, color),
+        emblem = Piece(color, PieceType.KING),
     )
     return GameScreenModel(
         position = shown.position,
@@ -59,9 +56,9 @@ private fun BoardUiState.toScreenModel(viewModel: BoardViewModel, onOpenReview: 
         topPlayer = player(orientation.opposite),
         bottomPlayer = player(orientation),
         actions = listOf(
-            GameAction("New", Icons.Filled.Add, onClick = viewModel::newGame),
-            GameAction("Undo", Icons.AutoMirrored.Filled.Undo, enabled = canUndo, onClick = viewModel::undo),
-            GameAction("Flip", Icons.Filled.SwapVert, onClick = viewModel::flipBoard),
+            GameAction("New", onClick = viewModel::newGame),
+            GameAction("Undo", enabled = canUndo, onClick = viewModel::undo),
+            GameAction("Flip", onClick = viewModel::flipBoard),
             saveOrReview(viewModel, onOpenReview),
         ),
     )
@@ -71,8 +68,8 @@ private fun BoardUiState.toScreenModel(viewModel: BoardViewModel, onOpenReview: 
 private fun BoardUiState.saveOrReview(viewModel: BoardViewModel, onOpenReview: (String) -> Unit): GameAction {
     val savedId = saved?.gameId
     return if (isSavedUpToDate && savedId != null) {
-        GameAction("Review", Icons.Filled.Insights) { onOpenReview(savedId) }
+        GameAction("Review") { onOpenReview(savedId) }
     } else {
-        GameAction("Save", Icons.Filled.Save, enabled = canSave, onClick = viewModel::save)
+        GameAction("Save", enabled = canSave, onClick = viewModel::save)
     }
 }

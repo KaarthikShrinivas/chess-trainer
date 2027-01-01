@@ -1,14 +1,17 @@
 package com.chesstrainer.app.feature.game
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -19,7 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import com.chesstrainer.app.ui.theme.Spacing
 import com.chesstrainer.ui.board.MoveMarkIcon
 
 /**
@@ -48,7 +53,7 @@ fun rowIndexOfPly(ply: Int, numbering: MoveNumbering = MoveNumbering.STANDARD): 
     if (ply <= 0) 0 else numbering.moveNumber(ply) - numbering.firstMoveNumber
 
 /**
- * Vertical move list: number, White, Black per row, striped, scrolling to the move on screen.
+ * Vertical move list: number, White, Black per row, scrolling to the move on screen.
  * Tapping a move shows the position after it.
  */
 @Composable
@@ -66,25 +71,20 @@ fun MoveTable(
     }
     LazyColumn(
         state = listState,
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainer),
+        modifier = modifier.fillMaxWidth(),
     ) {
-        itemsIndexed(rows, key = { _, row -> row.number }) { index, row ->
-            MoveTableRow(row, isStriped = index % 2 == 1, shownPly = shownPly, onGoToPly = onGoToPly)
+        items(rows, key = { it.number }) { row ->
+            MoveTableRow(row, shownPly, onGoToPly)
         }
     }
 }
 
 @Composable
-private fun MoveTableRow(row: MoveRow, isStriped: Boolean, shownPly: Int, onGoToPly: (Int) -> Unit) {
+private fun MoveTableRow(row: MoveRow, shownPly: Int, onGoToPly: (Int) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                if (isStriped) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f) else Color.Transparent,
-            )
-            .padding(horizontal = 12.dp, vertical = 2.dp),
+            .padding(horizontal = Spacing.edge),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -101,7 +101,7 @@ private fun MoveTableRow(row: MoveRow, isStriped: Boolean, shownPly: Int, onGoTo
                 Text(
                     "...",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp),
+                    modifier = Modifier.padding(horizontal = Spacing.s),
                 )
             }
         }
@@ -124,16 +124,15 @@ fun MoveStrip(
     tagOf: (ply: Int) -> MoveTag? = { null },
     numbering: MoveNumbering = MoveNumbering.STANDARD,
 ) {
-    val listState = rememberLazyListState()
-    LaunchedEffect(shownPly, moves.size) {
-        if (moves.isNotEmpty()) listState.animateScrollToItem((shownPly - STRIP_LEAD_IN).coerceAtLeast(0))
+    val first = (shownPly - STRIP_LEAD_IN).coerceAtLeast(0)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = first)
+    LaunchedEffect(first, moves.size) {
+        if (moves.isNotEmpty()) listState.animateScrollToItem(first)
     }
     LazyRow(
         state = listState,
-        modifier = modifier.fillMaxWidth().background(
-            MaterialTheme.colorScheme.surfaceContainer,
-            MaterialTheme.shapes.small,
-        ),
+        modifier = modifier.fillMaxWidth().heightIn(min = STRIP_HEIGHT),
+        contentPadding = PaddingValues(horizontal = Spacing.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         itemsIndexed(moves) { index, san ->
@@ -144,7 +143,7 @@ fun MoveStrip(
                         numbering.prefix(ply),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(start = 8.dp),
+                        modifier = Modifier.padding(start = Spacing.s),
                     )
                 }
                 MoveCell(san, ply, shownPly, onGoToPly, tagOf(ply))
@@ -152,6 +151,8 @@ fun MoveStrip(
         }
     }
 }
+
+private val STRIP_HEIGHT = 48.dp
 
 /** Moves kept visible before the current one when the strip scrolls. */
 private const val STRIP_LEAD_IN = 2
@@ -171,17 +172,16 @@ private fun MoveCell(
             text = san,
             color = if (isShown) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (isShown) FontWeight.Bold else FontWeight.Medium,
+            fontWeight = if (isShown) FontWeight.Bold else FontWeight.Normal,
             modifier = Modifier
-                .background(
-                    if (isShown) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
-                    MaterialTheme.shapes.extraSmall,
-                )
                 .clickable { onGoToPly(ply) }
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .padding(horizontal = Spacing.s, vertical = MOVE_PADDING),
         )
         tag?.let { MoveMarkIcon(it.symbol, it.color, size = TAG_SIZE) }
     }
 }
+
+/** Above and below a move, so it is easy to tap. */
+private val MOVE_PADDING = 10.dp
 
 private val TAG_SIZE = 14.dp

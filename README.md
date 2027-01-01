@@ -11,13 +11,13 @@ Design doc: https://claude.ai/artifact/AdESdS3QcVQhvFok93EbBC
 | --- | --- |
 | `chess-core`: rules, FEN, SAN, PGN, game end detection | Done, unit + perft tested |
 | `ui-board`: Compose board, tap-to-move logic, cburnett pieces | Done |
-| `app`: bottom menu (Home, Play, Learn, More), profile, analysis board (portrait + landscape) | Done |
+| `app`: bottom menu (Home, Play, Learn, You), settings, analysis board (portrait + landscape) | Done |
 | `engine`: Stockfish 19 over UCI (separate process) | Done, unit + real-engine tested |
 | `bots`: 9 bots (250 to 3000), 3 styles, play vs bot screen | Done (ratings approximate) |
 | Board feel: last-move highlight, pieces glide on moves, undo and history jumps | Done |
 | Move history: arrows (hold to jump to start/end), tap a move to view it | Done |
 | Captured pieces and material lead (+N) in player bars | Done |
-| Sounds: move, capture, castle, check, promote, game end; on/off in More | Done |
+| Sounds: move, capture, castle, check, promote, game end; on/off in Settings | Done |
 | Time controls: Bullet, Blitz, Rapid (with increment) or no timer; clocks, loss on time | Done |
 | Game review: accuracy, move classes (Brilliant to Blunder), eval bar and graph, best-move arrow, opening name | Done |
 | Saved games: newest 100 kept on the phone (with their reviews); older ones deleted automatically | Done |
@@ -66,9 +66,10 @@ See `docs/screenshots/`.
 
 GPL v3 (see `LICENSE`), matching Stockfish 19, which the app bundles (source: https://github.com/official-stockfish/Stockfish, tag sf_19).
 
-Chess pieces: "cburnett" set by Colin M.L. Burnett, GPLv2 or later, as distributed by lichess.org.
+Chess pieces: "cburnett" set by Colin M.L. Burnett, recoloured, GPLv2 or later, as distributed by lichess.org.
 Opening names: lichess-org/chess-openings (CC0), bundled in `review/src/main/resources/openings.tsv`.
 Play style traits and personalities are the app's own scoring, not taken from any site.
 Move classes and accuracy use the app's own thresholds (win-chance based), not Chess.com's formulas.
 Sounds: original, synthesised by `scripts/generate-sounds.py` (GPL v3).
+Fonts: Schibsted Grotesk and Newsreader, SIL Open Font License 1.1 (see `licenses/`).
 This app is not affiliated with Chess.com or Lichess.

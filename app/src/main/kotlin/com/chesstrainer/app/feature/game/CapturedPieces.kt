@@ -12,13 +12,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import com.chesstrainer.app.feature.review.color
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.core.model.Piece
 import com.chesstrainer.core.model.PieceType
 import com.chesstrainer.core.position.MaterialBalance
 import com.chesstrainer.ui.board.OutlinedPieceImage
 import com.chesstrainer.ui.board.PieceImage
+import kotlinx.coroutines.flow.map
 import androidx.compose.ui.graphics.Color as UiColor
 
 /** Pieces one player has taken, plus their material lead (0 when not ahead). */

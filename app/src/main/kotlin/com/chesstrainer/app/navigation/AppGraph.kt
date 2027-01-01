@@ -11,17 +11,13 @@ import androidx.navigation.navArgument
 import com.chesstrainer.app.di.LocalAppContainer
 import com.chesstrainer.app.feature.board.BoardScreen
 import com.chesstrainer.app.feature.board.BoardViewModel
-import com.chesstrainer.app.feature.bots.BotPickerScreen
 import com.chesstrainer.app.feature.game.PostGameLinks
 import com.chesstrainer.app.feature.games.GameJobs
 import com.chesstrainer.app.feature.games.GamesScreen
 import com.chesstrainer.app.feature.games.GamesViewModel
 import com.chesstrainer.app.feature.learn.LearnScreen
-import com.chesstrainer.app.feature.more.AboutScreen
-import com.chesstrainer.app.feature.play.PlayScreen
-import com.chesstrainer.app.feature.profile.ProfileScreen
+import com.chesstrainer.app.feature.settings.AboutScreen
 import com.chesstrainer.app.feature.style.PlayStyleScreen
-import com.chesstrainer.app.feature.style.PlayStyleViewModel
 
 /** Every screen's route, grouped by the part of the app it belongs to. */
 internal fun NavGraphBuilder.appGraph(navController: NavHostController) {
@@ -29,7 +25,7 @@ internal fun NavGraphBuilder.appGraph(navController: NavHostController) {
     playRoutes(navController)
     learnRoutes(navController)
     trainingRoutes(navController)
-    moreRoutes(navController)
+    youRoutes(navController)
 }
 
 /** In-depth training opened from the tutor. */
@@ -43,7 +39,7 @@ private fun NavGraphBuilder.trainingRoutes(navController: NavHostController) {
     ) { entry -> TrainingRoute(entry.arguments, onBack = navController::popBackStack) }
 }
 
-/** Home, saved games, import, review, profile and play style. */
+/** Home, saved games, import, review and play style. */
 private fun NavGraphBuilder.homeRoutes(navController: NavHostController) {
     composable(Routes.HOME) { HomeRoute(navController) }
     composable(Routes.GAMES) {
@@ -73,26 +69,9 @@ private fun NavGraphBuilder.homeRoutes(navController: NavHostController) {
         route = Routes.TUTOR,
         arguments = listOf(navArgument(Routes.ARG_GAME_ID) { type = NavType.StringType }),
     ) { entry -> TutorRoute(entry.arguments, navController) }
-    composable(Routes.PROFILE) {
-        ProfileScreen(
-            onBack = navController::popBackStack,
-            onOpenStyle = { navController.navigate(Routes.STYLE) },
-            onOpenGames = { navController.navigate(Routes.GAMES) },
-            onOpenImport = { navController.navigate(Routes.IMPORT) },
-        )
-    }
     composable(Routes.STYLE) {
-        val container = LocalAppContainer.current
         PlayStyleScreen(
-            viewModel = viewModel(
-                factory = PlayStyleViewModel.factory(
-                    container.gameStore,
-                    container.savedReviews,
-                    container.quickAnalyzer,
-                ) {
-                    container.openingBook
-                },
-            ),
+            viewModel = playStyleViewModel(),
             onBack = navController::popBackStack,
             onOpenImport = { navController.navigate(Routes.IMPORT) },
         )
@@ -102,14 +81,7 @@ private fun NavGraphBuilder.homeRoutes(navController: NavHostController) {
 /** Bots, bot games and the analysis board. */
 private fun NavGraphBuilder.playRoutes(navController: NavHostController) {
     composable(Routes.PLAY) {
-        PlayScreen(
-            onOpenBots = { navController.navigate(Routes.BOTS) },
-            onOpenBoard = { navController.navigate(Routes.BOARD) },
-        )
-    }
-    composable(Routes.BOTS) {
-        BotPickerScreen(
-            onBack = navController::popBackStack,
+        PlayRoute(
             onPlay = { botId, color, time -> navController.navigate(Routes.botGame(botId, color.name, time?.id)) },
         )
     }
@@ -152,8 +124,9 @@ private fun NavGraphBuilder.learnRoutes(navController: NavHostController) {
     ) { entry -> LessonRoute(entry.arguments, navController) }
 }
 
-/** Settings and about. */
-private fun NavGraphBuilder.moreRoutes(navController: NavHostController) {
-    composable(Routes.MORE) { MoreRoute(navController) }
+/** The You tab, settings and about. */
+private fun NavGraphBuilder.youRoutes(navController: NavHostController) {
+    composable(Routes.YOU) { YouRoute(navController) }
+    composable(Routes.SETTINGS) { SettingsRoute(navController) }
     composable(Routes.ABOUT) { AboutScreen(onBack = navController::popBackStack) }
 }

@@ -1,14 +1,20 @@
 package com.chesstrainer.app.feature.game
 
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.size
 import com.chesstrainer.core.game.Game
 import com.chesstrainer.core.game.GameResult
 import com.chesstrainer.core.game.GameStatus
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.core.model.Move
+import com.chesstrainer.core.model.Piece
 import com.chesstrainer.core.position.Position
 
-/** One player bar above or below the board. */
+/**
+ * One player above or below the board.
+ *
+ * @property subtitle a short line under the name, such as the rating.
+ * @property emblem the piece that stands for a bot; null for the user.
+ */
 data class PlayerInfo(
     val name: String,
     val subtitle: String? = null,
@@ -16,15 +22,15 @@ data class PlayerInfo(
     val isThinking: Boolean = false,
     val clock: ClockDisplay? = null,
     val captured: CapturedInfo = CapturedInfo.NONE,
+    val emblem: Piece? = null,
 )
 
 /**
- * A button in the bar under the board. With [confirmText], tapping first asks "are you sure"
+ * An action in the bar under the board. With [confirmText], tapping first asks "are you sure"
  * (used for Resign, so a stray tap can't lose the game).
  */
 data class GameAction(
     val label: String,
-    val icon: ImageVector,
     val enabled: Boolean = true,
     val confirmText: String? = null,
     val onClick: () -> Unit,
@@ -64,6 +70,9 @@ fun GameScreenModel.historyStatus(): String {
     return "Viewing ${numbering.prefix(shownPly)} ${moves[shownPly - 1]} (move $shownPly of ${moves.size})"
 }
 
+/** What is going on now, or which move is on screen while browsing history. */
+fun GameScreenModel.statusLine(): String = if (isLive) statusText else historyStatus()
+
 /** Human-readable status line for a game. */
 fun describeStatus(game: Game): String {
     val side = if (game.position.sideToMove == Color.WHITE) "White" else "Black"
@@ -90,12 +99,12 @@ private fun winnerText(result: GameResult): String = when (result) {
 /** Result card for a finished game from [user]'s side; null while the game is still on. */
 fun gameOverInfo(game: Game, user: Color, actions: List<GameAction>): GameOverInfo? {
     if (!game.isOver) return null
-    val (title, tone) = when (game.result) {
-        GameResult.winFor(user) -> "You won!" to GameOverTone.WIN
-        GameResult.winFor(user.opposite) -> "You lost" to GameOverTone.LOSS
-        else -> "Draw" to GameOverTone.DRAW
+    val title = when (game.result) {
+        GameResult.winFor(user) -> "You won"
+        GameResult.winFor(user.opposite) -> "You lost"
+        else -> "Draw"
     }
-    return GameOverInfo(title, reasonText(game.status), tone, actions, gameKey = System.identityHashCode(game))
+    return GameOverInfo(title, reasonText(game.status), actions, gameKey = System.identityHashCode(game))
 }
 
 /** How a game ended, to follow a result: "by checkmate", "on time". */

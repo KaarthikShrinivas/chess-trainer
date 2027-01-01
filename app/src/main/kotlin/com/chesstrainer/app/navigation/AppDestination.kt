@@ -1,26 +1,16 @@
 package com.chesstrainer.app.navigation
 
 import android.net.Uri
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.School
-import androidx.compose.ui.graphics.vector.ImageVector
 
 /** Navigation routes. */
 object Routes {
     const val HOME = "home"
     const val PLAY = "play"
     const val LEARN = "learn"
-    const val MORE = "more"
-    const val PROFILE = "profile"
+    const val YOU = "you"
+    const val SETTINGS = "settings"
     const val BOARD = "board"
     const val ABOUT = "about"
-    const val BOTS = "bots"
 
     const val GAMES = "games"
     const val IMPORT = "import"
@@ -56,12 +46,12 @@ object Routes {
         "botgame/$botId/$userColor/${Uri.encode(timeControlId ?: UNTIMED)}"
 }
 
-/** Tabs in the bottom menu, in display order. Material 3: filled icon when selected, outlined otherwise. */
-enum class TopLevelTab(val route: String, val label: String, val selectedIcon: ImageVector, val icon: ImageVector) {
-    HOME(Routes.HOME, "Home", Icons.Filled.Home, Icons.Outlined.Home),
-    PLAY(Routes.PLAY, "Play", Icons.Filled.PlayCircle, Icons.Outlined.PlayCircle),
-    LEARN(Routes.LEARN, "Learn", Icons.Filled.School, Icons.Outlined.School),
-    MORE(Routes.MORE, "More", Icons.Filled.MoreHoriz, Icons.Filled.MoreHoriz),
+/** Tabs in the bottom menu, in display order. */
+enum class TopLevelTab(val route: String, val label: String) {
+    HOME(Routes.HOME, "Home"),
+    PLAY(Routes.PLAY, "Play"),
+    LEARN(Routes.LEARN, "Learn"),
+    YOU(Routes.YOU, "You"),
     ;
 
     companion object {

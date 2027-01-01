@@ -1,19 +1,16 @@
 package com.chesstrainer.app.feature.bots
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,39 +20,39 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.chesstrainer.app.ui.components.ChoiceChip
+import com.chesstrainer.app.ui.components.MutedText
 import com.chesstrainer.app.ui.theme.Spacing
 import com.chesstrainer.core.clock.TimeControl
 import com.chesstrainer.core.clock.TimeControls
+import com.chesstrainer.core.game.label
+import kotlinx.coroutines.flow.map
 
 private const val UNTIMED_LABEL = "No timer"
 
 /** Label for an optional time control. */
-fun TimeControl?.displayLabel(): String = this?.let { "${it.category.label} · ${it.label}" } ?: UNTIMED_LABEL
+fun TimeControl?.displayLabel(): String = this?.label ?: UNTIMED_LABEL
 
-/** Row showing the chosen time control; tapping it opens a picker grouped by Bullet, Blitz and Rapid. */
+/** A setting shown as its name and value; tapping it opens the choices. */
 @Composable
-fun TimeControlSelector(selected: TimeControl?, onSelect: (TimeControl?) -> Unit, modifier: Modifier = Modifier) {
-    var showDialog by remember { mutableStateOf(false) }
-    OutlinedCard(
-        onClick = { showDialog = true },
-        modifier = modifier.padding(horizontal = Spacing.l).fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
+internal fun SettingButton(name: String, value: String, onClick: () -> Unit) {
+    Row(
+        Modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
-        Row(
-            Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Filled.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Text(
-                "Time",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = Spacing.m).weight(1f),
-            )
-            Text(selected.displayLabel(), style = MaterialTheme.typography.titleSmall)
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
-        }
+        MutedText(name, style = MaterialTheme.typography.bodyLarge)
+        Text(value, style = MaterialTheme.typography.titleSmall)
     }
+}
+
+/** The chosen time control; tapping it opens a picker grouped by Bullet, Blitz and Rapid. */
+@Composable
+internal fun TimeControlSetting(selected: TimeControl?, onSelect: (TimeControl?) -> Unit) {
+    var showDialog by remember { mutableStateOf(false) }
+    SettingButton("Time", selected.displayLabel()) { showDialog = true }
     if (showDialog) {
         TimeControlDialog(
             selected = selected,
@@ -72,9 +69,12 @@ fun TimeControlSelector(selected: TimeControl?, onSelect: (TimeControl?) -> Unit
 private fun TimeControlDialog(selected: TimeControl?, onSelect: (TimeControl?) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Time control") },
+        title = { Text("Time control", style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Spacing.l),
+            ) {
                 TimeControls.byCategory.forEach { (category, controls) ->
                     ChipGroup(category.label, controls.map { it to it.label }, selected, onSelect)
                 }
@@ -93,16 +93,13 @@ private fun ChipGroup(
     selected: TimeControl?,
     onSelect: (TimeControl?) -> Unit,
 ) {
-    Column {
-        Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            options.forEach { (control, label) ->
-                FilterChip(
-                    selected = control == selected,
-                    onClick = { onSelect(control) },
-                    label = { Text(label) },
-                )
-            }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        MutedText(title)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            options.forEach { (control, label) -> ChoiceChip(label, control == selected) { onSelect(control) } }
         }
     }
 }

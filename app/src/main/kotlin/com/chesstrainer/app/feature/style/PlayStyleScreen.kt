@@ -1,10 +1,12 @@
 package com.chesstrainer.app.feature.style
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,30 +14,36 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.chesstrainer.app.ui.components.AppCard
+import com.chesstrainer.app.ui.components.CoachText
+import com.chesstrainer.app.ui.components.Figure
+import com.chesstrainer.app.ui.components.Hairline
+import com.chesstrainer.app.ui.components.MutedText
+import com.chesstrainer.app.ui.components.PrimaryButton
 import com.chesstrainer.app.ui.components.RookLoader
 import com.chesstrainer.app.ui.components.ScreenTopBar
-import com.chesstrainer.app.ui.components.SectionTitle
+import com.chesstrainer.app.ui.components.SecondaryButton
+import com.chesstrainer.app.ui.components.Section
+import com.chesstrainer.app.ui.components.TextLink
 import com.chesstrainer.app.ui.components.fullScreen
 import com.chesstrainer.app.ui.components.readableWidth
 import com.chesstrainer.app.ui.components.rememberCountUp
+import com.chesstrainer.app.ui.theme.Spacing
+import com.chesstrainer.core.game.label
 import com.chesstrainer.playstyle.GamePhase
 import com.chesstrainer.playstyle.OpeningStat
 import com.chesstrainer.playstyle.PlayStyleReport
@@ -48,12 +56,20 @@ private const val SECONDS_PER_POSITION = 0.35
 private const val SECONDS_PER_MINUTE = 60
 private const val MAX_TRAIT_SCORE = 100f
 
+private val TRAIT_MARK = 12.dp
+private val TRAIT_LINE = 2.dp
+
+/** Share of a trait row's width for the name; the scale gets the rest. */
+private const val TRAIT_NAME_SHARE = 0.42f
+private val SCORE_COLUMN = 32.dp
+private val PHASE_COLUMN = 76.dp
+
 /** Play style profile: personality, traits, openings, accuracy by phase and advice. */
 @Composable
 fun PlayStyleScreen(viewModel: PlayStyleViewModel, onBack: () -> Unit, onOpenImport: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(Modifier.fullScreen()) {
-        ScreenTopBar("Play style", onBack = onBack)
+        ScreenTopBar("Openings, phases and advice", onBack = onBack)
         when (val current = state) {
             PlayStyleUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 RookLoader(progress = null, modifier = Modifier.padding(horizontal = 48.dp))
@@ -70,28 +86,16 @@ fun PlayStyleScreen(viewModel: PlayStyleViewModel, onBack: () -> Unit, onOpenImp
 
 @Composable
 private fun NotEnoughGames(state: PlayStyleUiState.NotEnoughGames, onOpenImport: () -> Unit) {
-    Column(Modifier.padding(16.dp)) {
-        Text(
-            "Your play style profile needs ${state.need} games where we know your side. You have ${state.have}.",
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        LinearProgressIndicator(
-            progress = { state.have.toFloat() / state.need },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            "Play bots, or import your chess.com games.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        TextButton(onClick = onOpenImport) { Text("Import games", color = MaterialTheme.colorScheme.primary) }
+    Column(Modifier.padding(horizontal = Spacing.edge), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        CoachText("I need ${state.need} games where I know your side. You have ${state.have}.")
+        MutedText("Play bots, or import your chess.com games.")
+        PrimaryButton("Import games", onOpenImport)
     }
 }
 
 @Composable
 private fun Message(text: String) {
-    Text(text, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
+    Text(text, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = Spacing.edge))
 }
 
 @Composable
@@ -99,101 +103,65 @@ private fun ReadyContent(state: PlayStyleUiState.Ready, viewModel: PlayStyleView
     val report = state.report
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(Modifier.readableWidth()) {
-            PersonalityCard(report)
-            AnalysisCard(state, viewModel)
-            SectionTitle("Traits")
-            AppCard { Column(Modifier.padding(12.dp)) { report.traits.forEach { TraitBar(it) } } }
-            SectionTitle("Results")
-            ResultsCard(report.metrics)
+            StyleHeader(report)
+            AnalysisSection(state, viewModel)
+            Section("Traits") { TraitList(report.traits) }
+            Section("Results") { ResultFigures(report.metrics) }
+            AdviceSection("Strengths", report.strengths)
+            AdviceSection("To work on", report.weaknesses)
+            AdviceSection("Training tips", report.tips)
             OpeningsSection(report.metrics)
             PhaseSection(report.metrics)
-            AdviceSection("STRENGTHS", report.strengths)
-            AdviceSection("TO WORK ON", report.weaknesses)
-            AdviceSection("TRAINING TIPS", report.tips)
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Spacing.l))
         }
     }
 }
 
+/** The player's type in large, with the coach's description of it. */
 @Composable
-private fun PersonalityCard(report: PlayStyleReport) {
-    AppCard(Modifier.padding(top = 4.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                report.archetype.title,
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                report.archetype.summary,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-            val m = report.metrics
-            Text(
-                "Based on ${m.games} games, ${m.reviewedGames} with an engine review.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
+fun StyleHeader(report: PlayStyleReport) {
+    val metrics = report.metrics
+    Column(
+        Modifier.padding(start = Spacing.edge, end = Spacing.edge, top = Spacing.xl, bottom = Spacing.edge),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+    ) {
+        MutedText("Your style, from ${metrics.games} games (${metrics.reviewedGames} reviewed)")
+        Text(report.archetype.title, style = MaterialTheme.typography.displayMedium)
+        CoachText(report.archetype.summary)
     }
 }
 
 /** Offers to analyse unreviewed games, or shows that analysis running. */
 @Composable
-private fun AnalysisCard(state: PlayStyleUiState.Ready, viewModel: PlayStyleViewModel) {
+private fun AnalysisSection(state: PlayStyleUiState.Ready, viewModel: PlayStyleViewModel) {
     val batch = state.batch
     if (state.unreviewed == 0 && batch == null && state.batchError == null) return
-    Spacer(Modifier.height(12.dp))
-    AppCard {
-        Column(Modifier.padding(12.dp)) {
-            when {
-                batch != null -> {
-                    Text(
-                        "Analysing game ${batch.game} of ${batch.games}...",
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    RookLoader(
-                        progress = batch.positionsDone.toFloat() / batch.positions.coerceAtLeast(1),
-                        modifier = Modifier.padding(vertical = 8.dp),
-                    )
-                    TextButton(onClick = viewModel::stopAnalysis) {
-                        Text(
-                            "Stop",
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-
-                else -> {
-                    state.batchError?.let {
-                        Text(
-                            "Analysis stopped: $it",
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                    if (state.unreviewed > 0) {
-                        Text(
-                            "${state.unreviewed} games have no engine review. Analysing them adds Tactics, Opening and accuracy by phase.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Button(
-                            onClick = viewModel::analyseUnreviewed,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                            ),
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        ) { Text("Analyse ${state.unreviewed} games (about ${estimateMinutes(state)} min)") }
-                    }
-                }
+    Section(title = null) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            if (batch != null) {
+                Text("Analysing game ${batch.game} of ${batch.games}", style = MaterialTheme.typography.bodyLarge)
+                RookLoader(progress = batch.positionsDone.toFloat() / batch.positions.coerceAtLeast(1))
+                TextLink("Stop", viewModel::stopAnalysis)
+            } else {
+                AnalysisOffer(state, viewModel::analyseUnreviewed)
             }
         }
     }
+}
+
+@Composable
+private fun AnalysisOffer(state: PlayStyleUiState.Ready, onAnalyse: () -> Unit) {
+    state.batchError?.let { Text("Analysis stopped: $it", color = MaterialTheme.colorScheme.error) }
+    if (state.unreviewed == 0) return
+    MutedText(
+        "${gamesLabel(state.unreviewed)} not reviewed yet. " +
+            "Analysing them adds tactics, opening and accuracy by phase.",
+    )
+    SecondaryButton(
+        "Analyse ${gamesLabel(state.unreviewed)}, about ${estimateMinutes(state)} min",
+        onAnalyse,
+        Modifier.fillMaxWidth(),
+    )
 }
 
 private fun estimateMinutes(state: PlayStyleUiState.Ready): Int {
@@ -202,183 +170,132 @@ private fun estimateMinutes(state: PlayStyleUiState.Ready): Int {
     return (seconds / SECONDS_PER_MINUTE).roundToInt().coerceAtLeast(1)
 }
 
-/** Label and score on one line, bar below: nothing truncates at large font sizes. */
+/** Each trait on a 0 to 100 scale, strongest first; traits that can't be scored yet come last. */
 @Composable
-private fun TraitBar(trait: TraitScore) {
+fun TraitList(traits: List<TraitScore>, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        traits.sortedByDescending { it.score ?: -1 }.forEach { TraitRow(it) }
+    }
+}
+
+@Composable
+private fun TraitRow(trait: TraitScore) {
     val score = trait.score
-    val shown = rememberCountUp(score?.toFloat() ?: 0f)
-    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                trait.kind.label,
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                score?.let { shown.roundToInt().toString() } ?: "Needs reviewed games",
-                color = if (score ==
-                    null
-                ) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-                fontWeight = if (score == null) FontWeight.Normal else FontWeight.Bold,
-                style = if (score == null) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-            )
-        }
-        Box(
-            Modifier.fillMaxWidth().padding(top = 4.dp).height(8.dp).background(
-                MaterialTheme.colorScheme.surfaceContainerHigh,
-                MaterialTheme.shapes.extraSmall,
-            ),
-        ) {
-            if (score != null) {
-                Box(
-                    Modifier.fillMaxWidth(shown / MAX_TRAIT_SCORE).height(8.dp).background(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.shapes.extraSmall,
-                    ),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ResultsCard(m: StyleMetrics) {
-    AppCard {
-        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            Stat("Won", "${m.wins}")
-            Stat("Drawn", "${m.draws}")
-            Stat("Lost", "${m.losses}")
-            Stat("Avg moves", "${m.averageLength.roundToInt()}")
-        }
-    }
-}
-
-@Composable
-private fun Stat(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            value,
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            trait.kind.label,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(TRAIT_NAME_SHARE),
         )
-        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-@Composable
-private fun OpeningsSection(m: StyleMetrics) {
-    if (m.openingsAsWhite.isEmpty() && m.openingsAsBlack.isEmpty()) return
-    SectionTitle("Openings")
-    AppCard {
-        Column(Modifier.padding(12.dp)) {
-            m.favouriteFirstMove?.let {
-                Text(
-                    "Favourite first move: 1. $it",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            OpeningList("As White", m.openingsAsWhite)
-            OpeningList("As Black", m.openingsAsBlack)
+        Row(Modifier.weight(1f - TRAIT_NAME_SHARE), verticalAlignment = Alignment.CenterVertically) {
+            if (score == null) MutedText("Needs reviewed games") else TraitValue(score)
         }
     }
 }
 
 @Composable
-private fun OpeningList(title: String, openings: List<OpeningStat>) {
-    if (openings.isEmpty()) return
+private fun RowScope.TraitValue(score: Int) {
+    val shown = rememberCountUp(score.toFloat())
+    TraitScale(shown / MAX_TRAIT_SCORE, Modifier.weight(1f))
     Text(
-        title,
-        color = MaterialTheme.colorScheme.onSurface,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(top = 8.dp),
+        shown.roundToInt().toString(),
+        style = MaterialTheme.typography.titleSmall,
+        textAlign = TextAlign.End,
+        modifier = Modifier.padding(start = Spacing.m).widthIn(min = SCORE_COLUMN),
     )
+}
+
+/** A thin line with a square mark at [share] of its length. */
+@Composable
+private fun TraitScale(share: Float, modifier: Modifier) {
+    val line = MaterialTheme.colorScheme.outlineVariant
+    val mark = MaterialTheme.colorScheme.primary
+    Canvas(modifier.height(TRAIT_MARK)) {
+        val side = TRAIT_MARK.toPx()
+        drawLine(line, Offset(0f, center.y), Offset(size.width, center.y), TRAIT_LINE.toPx())
+        drawRect(mark, Offset((size.width - side) * share.coerceIn(0f, 1f), 0f), Size(side, side))
+    }
+}
+
+@Composable
+fun ResultFigures(metrics: StyleMetrics, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Figure("${metrics.wins}", "Won", Modifier.weight(1f))
+        Figure("${metrics.draws}", "Drawn", Modifier.weight(1f))
+        Figure("${metrics.losses}", "Lost", Modifier.weight(1f))
+        Figure("${metrics.averageLength.roundToInt()}", "Avg moves", Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun OpeningsSection(metrics: StyleMetrics) {
+    if (metrics.openingsAsWhite.isEmpty() && metrics.openingsAsBlack.isEmpty()) return
+    Section("Openings", note = metrics.favouriteFirstMove?.let { "You like 1. $it" }) {
+        OpeningList("As White", metrics.openingsAsWhite)
+        OpeningList("As Black", metrics.openingsAsBlack)
+    }
+}
+
+@Composable
+private fun ColumnScope.OpeningList(title: String, openings: List<OpeningStat>) {
+    if (openings.isEmpty()) return
+    MutedText(title, Modifier.padding(top = Spacing.s, bottom = Spacing.xs))
     openings.forEach { opening ->
-        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        TableRow {
             Text(
                 opening.name,
-                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).padding(end = Spacing.m),
             )
-            Text(
-                "${gamesLabel(opening.games)} · ${opening.scorePercent}%",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            MutedText("${opening.scorePercent}% in ${gamesLabel(opening.games)}")
         }
     }
 }
 
 @Composable
-private fun PhaseSection(m: StyleMetrics) {
-    if (m.phaseAccuracy.isEmpty() && m.errorsByPhase.isEmpty()) return
-    SectionTitle("By game phase")
-    AppCard {
-        Column(Modifier.padding(12.dp)) {
-            Row(Modifier.fillMaxWidth()) {
-                Text("", modifier = Modifier.weight(1f))
+private fun PhaseSection(metrics: StyleMetrics) {
+    if (metrics.phaseAccuracy.isEmpty() && metrics.errorsByPhase.isEmpty()) return
+    Section("By game phase") {
+        TableRow {
+            Spacer(Modifier.weight(1f))
+            MutedText("Accuracy", Modifier.width(PHASE_COLUMN))
+            MutedText("Errors", Modifier.width(PHASE_COLUMN))
+        }
+        GamePhase.entries.forEach { phase ->
+            TableRow {
+                Text(phase.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Text(
-                    "Accuracy",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.width(72.dp),
+                    metrics.phaseAccuracy[phase]?.roundToInt()?.toString() ?: "–",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.width(PHASE_COLUMN),
                 )
                 Text(
-                    "Errors",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.width(56.dp),
+                    "${metrics.errorsByPhase[phase] ?: 0}",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.width(PHASE_COLUMN),
                 )
-            }
-            GamePhase.entries.forEach { phase ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                    Text(
-                        phase.label,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        m.phaseAccuracy[phase]?.roundToInt()?.toString() ?: "--",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.width(72.dp),
-                    )
-                    Text(
-                        "${m.errorsByPhase[phase] ?: 0}",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.width(56.dp),
-                    )
-                }
             }
         }
     }
+}
+
+@Composable
+private fun TableRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = Spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+    Hairline()
 }
 
 @Composable
 private fun AdviceSection(title: String, lines: List<String>) {
     if (lines.isEmpty()) return
-    SectionTitle(title)
-    AppCard {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            lines.forEach {
-                Text(
-                    "• $it",
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
+    Section(title) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) { lines.forEach { CoachText(it) } }
     }
 }
 

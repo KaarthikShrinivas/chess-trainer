@@ -4,6 +4,7 @@ import com.chesstrainer.app.feature.game.ClockDisplay
 import com.chesstrainer.app.feature.game.HistoryView
 import com.chesstrainer.app.feature.game.MoveInputState
 import com.chesstrainer.app.feature.game.clockDisplay
+import com.chesstrainer.app.feature.game.isLive
 import com.chesstrainer.app.feature.game.reasonText
 import com.chesstrainer.bots.BotProfile
 import com.chesstrainer.core.clock.ChessClock

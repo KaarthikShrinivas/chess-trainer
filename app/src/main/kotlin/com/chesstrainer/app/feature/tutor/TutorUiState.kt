@@ -1,5 +1,6 @@
 package com.chesstrainer.app.feature.tutor
 
+import androidx.compose.foundation.layout.size
 import com.chesstrainer.app.feature.game.MoveInputState
 import com.chesstrainer.core.model.Color
 import com.chesstrainer.core.model.Move

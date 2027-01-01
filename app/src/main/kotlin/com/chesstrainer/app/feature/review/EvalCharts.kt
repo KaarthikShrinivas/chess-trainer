@@ -2,109 +2,92 @@ package com.chesstrainer.app.feature.review
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.chesstrainer.review.GameReview
 import kotlin.math.roundToInt
 
-/** Colours for White's and Black's side; the same in light and dark themes. */
-internal val WHITE_SIDE = Color(0xFFEDEFF1)
-internal val BLACK_SIDE = Color(0xFF3A4149)
-private val MID_LINE = Color(0x55A7B0B8)
-private val MARKER = Color(0xFF3FB5A3)
-private val BAR_LABEL_SIZE = 9.dp
+/** Height of the evaluation bar under the board. */
+val EVAL_BAR_HEIGHT = 6.dp
 
-/**
- * Vertical evaluation bar beside the board: White's share fills from White's side.
- * [whiteWin] is White's winning chance (0..1); it animates between moves.
- */
+/** White's and Black's share of the bar: boxwood and ebony, clear on light and dark screens. */
+private val WHITE_SIDE = Color(0xFFEBDDC1)
+private val BLACK_SIDE = Color(0xFF3B332D)
+
+private val GRAPH_HEIGHT = 84.dp
+private val GRAPH_LINE = 2.dp
+private val ERROR_DOT = 4.dp
+
+/** Thin evaluation bar: White's winning chance ([whiteWin], 0..1) fills it from the left. */
 @Composable
-fun EvalBar(whiteWin: Double, label: String, whiteAtBottom: Boolean, height: Dp, modifier: Modifier = Modifier) {
+fun EvalBar(whiteWin: Double, description: String) {
     val share by animateFloatAsState(whiteWin.toFloat().coerceIn(0f, 1f), label = "eval")
-    // Label size in dp, not sp: it must fit the fixed-width bar even with large system fonts.
-    val labelSize = with(LocalDensity.current) { BAR_LABEL_SIZE.toSp() }
-    Box(modifier.size(width = EVAL_BAR_WIDTH, height = height)) {
-        Canvas(Modifier.matchParentSize()) {
-            drawRect(BLACK_SIDE)
-            val whiteHeight = size.height * share
-            val top = if (whiteAtBottom) size.height - whiteHeight else 0f
-            drawRect(WHITE_SIDE, Offset(0f, top), Size(size.width, whiteHeight))
-        }
-        val whiteAhead = whiteWin >= 0.5
-        Text(
-            text = label,
-            fontSize = labelSize,
-            fontWeight = FontWeight.Bold,
-            color = if (whiteAhead) BLACK_SIDE else WHITE_SIDE,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier
-                .align(if (whiteAhead == whiteAtBottom) Alignment.BottomCenter else Alignment.TopCenter)
-                .padding(vertical = 2.dp),
-        )
+    Canvas(Modifier.fillMaxWidth().height(EVAL_BAR_HEIGHT).semantics { contentDescription = description }) {
+        drawRect(BLACK_SIDE)
+        drawRect(WHITE_SIDE, size = Size(size.width * share, size.height))
     }
 }
 
 /**
- * Evaluation over the whole game: White's winning chance after each move, with a marker on the
- * move on screen and coloured dots on errors. Tapping jumps to the nearest move.
+ * The course of the game as a line: White's winning chance after each move, with dots on errors
+ * and a marker on the move on screen. Tapping jumps to the nearest move.
  */
 @Composable
 fun EvalGraph(review: GameReview, shownPly: Int, onGoToPly: (Int) -> Unit, modifier: Modifier = Modifier) {
     val plies = review.evals.size
     val currentOnGoToPly by rememberUpdatedState(onGoToPly)
+    val colors = MaterialTheme.colorScheme
     Canvas(
         modifier
             .fillMaxWidth()
-            .height(72.dp)
-            .background(BLACK_SIDE)
+            .height(GRAPH_HEIGHT)
+            .semantics { contentDescription = "Course of the game. Tap to go to a move." }
             .pointerInput(plies) {
-                detectTapGestures { offset ->
-                    if (plies > 1) {
-                        currentOnGoToPly(
-                            (offset.x / size.width * (plies - 1)).roundToInt().coerceIn(0, plies - 1),
-                        )
-                    }
-                }
+                detectTapGestures { offset -> plyAt(offset.x, size.width, plies)?.let(currentOnGoToPly) }
             },
     ) {
         if (plies < 2) return@Canvas
-        val stepX = size.width / (plies - 1)
-        fun point(ply: Int) = Offset(ply * stepX, size.height * (1f - review.whiteWinChance(ply).toFloat()))
-
-        val area = Path().apply {
-            moveTo(0f, size.height)
-            for (ply in 0 until plies) lineTo(point(ply).x, point(ply).y)
-            lineTo(size.width, size.height)
-            close()
+        // Room for a dot at the very top, bottom and ends.
+        val inset = ERROR_DOT.toPx()
+        val stepX = (size.width - inset * 2) / (plies - 1)
+        fun point(ply: Int): Offset {
+            val y = inset + (size.height - inset * 2) * (1f - review.whiteWinChance(ply).toFloat())
+            return Offset(inset + ply * stepX, y)
         }
-        drawPath(area, WHITE_SIDE)
-        drawLine(MID_LINE, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), strokeWidth = 1.dp.toPx())
 
-        review.moves.filter { it.moveClass.isError }.forEach { move ->
-            drawCircle(move.moveClass.color, 3.dp.toPx(), point(move.ply))
+        drawLine(colors.outlineVariant, Offset(0f, center.y), Offset(size.width, center.y), 1.dp.toPx())
+        val marker = point(shownPly).x
+        drawLine(colors.onSurfaceVariant, Offset(marker, 0f), Offset(marker, size.height), 1.dp.toPx())
+        val line = Path().apply {
+            moveTo(point(0).x, point(0).y)
+            for (ply in 1 until plies) lineTo(point(ply).x, point(ply).y)
         }
-        val x = shownPly * stepX
-        drawLine(MARKER, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
+        drawPath(line, colors.onSurface, style = Stroke(GRAPH_LINE.toPx(), join = StrokeJoin.Round))
+        review.moves.filter { it.moveClass.isError }.forEach {
+            drawCircle(colors.error, ERROR_DOT.toPx(), point(it.ply))
+        }
     }
+}
+
+private fun plyAt(x: Float, width: Int, plies: Int): Int? {
+    if (plies < 2 || width <= 0) return null
+    return (x / width * (plies - 1)).roundToInt().coerceIn(0, plies - 1)
 }

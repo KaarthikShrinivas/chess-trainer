@@ -22,16 +22,19 @@ class MoveClassStyleTest {
     }
 
     @Test
-    fun explanationNamesTheBetterMove() {
-        val move =
-            MoveReview(
-                6, Color.BLACK, Move.parseUci("g8f6")!!, "Nf6", MoveClass.BLUNDER, 5.0, 0.5, 0.0,
-                Move.parseUci(
-                    "g7g6",
-                ),
-                "g6",
-            )
-        assertEquals("Nf6 is a blunder. Best was g6.", explain(move, null))
-        assertEquals("g6 is the best move.", explain(move.copy(san = "g6", moveClass = MoveClass.BEST), null))
+    fun verdictNamesTheBetterMoveAndTheAccuracy() {
+        val played = Move.parseUci("g8f6")!!
+        val best = Move.parseUci("g7g6")!!
+        val move = MoveReview(6, Color.BLACK, played, "Nf6", MoveClass.BLUNDER, 5.0, 0.5, 0.0, best, "g6")
+        assertEquals("is a blunder", move.moveClass.verdict)
+        assertEquals("Best was g6. Accuracy 5", verdictDetail(move, null))
+        assertEquals("Accuracy 5", verdictDetail(move.copy(san = "g6", moveClass = MoveClass.BEST), null))
+        assertEquals("g6 was much better", momentText(move))
+    }
+
+    @Test
+    fun accuracyIsAWholeNumberOrADash() {
+        assertEquals("88", accuracyText(87.6))
+        assertEquals("–", accuracyText(null))
     }
 }

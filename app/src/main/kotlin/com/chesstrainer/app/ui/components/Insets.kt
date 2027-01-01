@@ -15,8 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 
 /** Widest a column of text and cards may grow on tablets and in landscape. */
@@ -38,10 +36,3 @@ fun Modifier.fullScreen(): Modifier = fillMaxSize()
 fun Modifier.readableWidth(): Modifier = fillMaxWidth()
     .wrapContentWidth(Alignment.CenterHorizontally)
     .widthIn(max = READABLE_WIDTH)
-
-/** Board corners rounded slightly with a soft shadow, so the board reads as a physical object. */
-@Composable
-fun Modifier.boardFrame(): Modifier = shadow(BOARD_ELEVATION, MaterialTheme.shapes.extraSmall)
-    .clip(MaterialTheme.shapes.extraSmall)
-
-private val BOARD_ELEVATION = 6.dp
