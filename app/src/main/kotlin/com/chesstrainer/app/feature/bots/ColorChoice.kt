@@ -15,4 +15,8 @@ enum class ColorChoice(val label: String) {
         BLACK -> Color.BLACK
         RANDOM -> if (random.nextBoolean()) Color.WHITE else Color.BLACK
     }
+
+    companion object {
+        fun of(color: Color): ColorChoice = if (color == Color.WHITE) WHITE else BLACK
+    }
 }

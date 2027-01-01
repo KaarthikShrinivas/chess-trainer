@@ -18,18 +18,18 @@ data class BoardTheme(
     val coordinateOnDark: Color,
 ) {
     companion object {
-        /** Sea green and pale linen: the default board. */
+        /** The green and buff of a club's roll-up board: the default. */
         val Forest = BoardTheme(
             id = "forest",
             name = "Forest",
-            lightSquare = Color(0xFFEDEBD9),
-            darkSquare = Color(0xFF5E8B6E),
-            lastMoveTint = Color(0x99E9D25C),
+            lightSquare = Color(0xFFE8E3D3),
+            darkSquare = Color(0xFF64836D),
+            lastMoveTint = Color(0x9ED9BF5B),
             selectedTint = Color(0x80F3DE6A),
             legalTargetDot = Color(0x4D0B1A12),
             checkTint = Color(0xF0E0533D),
-            coordinateOnLight = Color(0xFF5E8B6E),
-            coordinateOnDark = Color(0xFFEDEBD9),
+            coordinateOnLight = Color(0xFF64836D),
+            coordinateOnDark = Color(0xFFE8E3D3),
         )
 
         /** Warm maple and walnut wood. */

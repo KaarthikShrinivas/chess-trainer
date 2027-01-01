@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.chesstrainer.app.ui.theme.Alpha
 
 /**
  * Back and forward arrows for move history, shared by game and review screens.
@@ -59,9 +60,7 @@ private fun HistoryButton(
             tint = if (enabled) {
                 MaterialTheme.colorScheme.onSurface
             } else {
-                MaterialTheme.colorScheme.onSurface.copy(
-                    alpha = 0.38f,
-                )
+                MaterialTheme.colorScheme.onSurface.copy(alpha = Alpha.DISABLED)
             },
         )
     }

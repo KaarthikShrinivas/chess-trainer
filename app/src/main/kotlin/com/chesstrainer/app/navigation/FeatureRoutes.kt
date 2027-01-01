@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -12,10 +13,13 @@ import androidx.navigation.NavHostController
 import com.chesstrainer.app.di.LocalAppContainer
 import com.chesstrainer.app.feature.botgame.BotGameScreen
 import com.chesstrainer.app.feature.botgame.BotGameViewModel
+import com.chesstrainer.app.feature.bots.BotPickerScreen
+import com.chesstrainer.app.feature.bots.BotRecord
 import com.chesstrainer.app.feature.game.PostGameLinks
-import com.chesstrainer.app.feature.games.GamesViewModel
 import com.chesstrainer.app.feature.home.HomeActions
 import com.chesstrainer.app.feature.home.HomeScreen
+import com.chesstrainer.app.feature.home.HomeViewModel
+import com.chesstrainer.app.feature.home.StoryAction
 import com.chesstrainer.app.feature.importer.DocumentTextReader
 import com.chesstrainer.app.feature.importer.ImportScreen
 import com.chesstrainer.app.feature.importer.ImportViewModel
@@ -23,10 +27,11 @@ import com.chesstrainer.app.feature.learn.LessonProgressStore
 import com.chesstrainer.app.feature.lesson.LessonActions
 import com.chesstrainer.app.feature.lesson.LessonScreen
 import com.chesstrainer.app.feature.lesson.LessonViewModel
-import com.chesstrainer.app.feature.more.MoreScreen
-import com.chesstrainer.app.feature.more.MoreSettings
 import com.chesstrainer.app.feature.review.ReviewScreen
 import com.chesstrainer.app.feature.review.ReviewViewModel
+import com.chesstrainer.app.feature.settings.SettingsScreen
+import com.chesstrainer.app.feature.settings.SettingsState
+import com.chesstrainer.app.feature.style.PlayStyleViewModel
 import com.chesstrainer.app.feature.training.TrainingStatusScreen
 import com.chesstrainer.app.feature.training.TrainingUiState
 import com.chesstrainer.app.feature.training.TrainingViewModel
@@ -34,15 +39,64 @@ import com.chesstrainer.app.feature.tutor.TutorActions
 import com.chesstrainer.app.feature.tutor.TutorModeSetting
 import com.chesstrainer.app.feature.tutor.TutorScreen
 import com.chesstrainer.app.feature.tutor.TutorViewModel
+import com.chesstrainer.app.feature.you.YouActions
+import com.chesstrainer.app.feature.you.YouScreen
 import com.chesstrainer.bots.BotCatalog
 import com.chesstrainer.core.clock.TimeControl
 import com.chesstrainer.core.model.Color
+import com.chesstrainer.gamestore.StoredGame
 import com.chesstrainer.lessons.LessonCatalog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 // Screen entry points: each resolves its arguments and dependencies, then shows its screen.
 
+/** The Play tab, set up like the last bot game. Nothing shows until that game is read, so the choice never jumps. */
 @Composable
-internal fun MoreRoute(navController: NavHostController) {
+internal fun PlayRoute(onPlay: (botId: String, userColor: Color, timeControl: TimeControl?) -> Unit) {
+    val store = LocalAppContainer.current.gameStore
+    val games by produceState<List<StoredGame>?>(null) {
+        value = withContext(Dispatchers.IO) { runCatching { store.list() }.getOrDefault(emptyList()) }
+    }
+    games?.let { BotPickerScreen(last = BotRecord.latest(it), onPlay = onPlay) }
+}
+
+@Composable
+internal fun playStyleViewModel(): PlayStyleViewModel {
+    val container = LocalAppContainer.current
+    return viewModel(
+        factory = PlayStyleViewModel.factory(
+            container.gameStore,
+            container.savedReviews,
+            container.quickAnalyzer,
+        ) { container.openingBook },
+    )
+}
+
+@Composable
+internal fun YouRoute(navController: NavHostController) {
+    val container = LocalAppContainer.current
+    val viewModel = playStyleViewModel()
+    val style by viewModel.state.collectAsStateWithLifecycle()
+    // Refreshed each time the tab shows, so new games count at once.
+    LaunchedEffect(Unit) { viewModel.refresh() }
+    YouScreen(
+        style = style,
+        chessComName = container.importSettings.username.trim().ifEmpty { null },
+        actions = remember(navController) {
+            YouActions(
+                openStyle = { navController.navigate(Routes.STYLE) },
+                openGames = { navController.navigate(Routes.GAMES) },
+                openImport = { navController.navigate(Routes.IMPORT) },
+                openBoard = { navController.navigate(Routes.BOARD) },
+                openSettings = { navController.navigate(Routes.SETTINGS) },
+            )
+        },
+    )
+}
+
+@Composable
+internal fun SettingsRoute(navController: NavHostController) {
     val container = LocalAppContainer.current
     val sound = container.soundSettings
     val appearance = container.appearanceSettings
@@ -50,8 +104,8 @@ internal fun MoreRoute(navController: NavHostController) {
     val haptics by appearance.haptics.collectAsStateWithLifecycle()
     val themeMode by appearance.themeMode.collectAsStateWithLifecycle()
     val boardTheme by appearance.boardTheme.collectAsStateWithLifecycle()
-    MoreScreen(
-        settings = MoreSettings(
+    SettingsScreen(
+        settings = SettingsState(
             soundsEnabled = soundsEnabled,
             onSoundsChanged = sound::setEnabled,
             hapticsEnabled = haptics,
@@ -61,8 +115,7 @@ internal fun MoreRoute(navController: NavHostController) {
             boardTheme = boardTheme,
             onBoardTheme = appearance::setBoardTheme,
         ),
-        onOpenProfile = { navController.navigate(Routes.PROFILE) },
-        onOpenImport = { navController.navigate(Routes.IMPORT) },
+        onBack = navController::popBackStack,
         onOpenAbout = { navController.navigate(Routes.ABOUT) },
     )
 }
@@ -70,22 +123,31 @@ internal fun MoreRoute(navController: NavHostController) {
 @Composable
 internal fun HomeRoute(navController: NavHostController) {
     val container = LocalAppContainer.current
-    val gamesViewModel: GamesViewModel = viewModel(factory = GamesViewModel.factory(container.gameStore))
-    val games by gamesViewModel.games.collectAsStateWithLifecycle()
+    val viewModel: HomeViewModel = viewModel(
+        factory = HomeViewModel.factory(container.gameStore, container.homeStoryteller),
+    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val completed by container.lessonProgress.completed.collectAsStateWithLifecycle()
     // Refreshed each time Home shows, so a finished or imported game appears at once.
-    LaunchedEffect(Unit) { gamesViewModel.refresh() }
+    LaunchedEffect(Unit) { viewModel.refresh() }
     val actions = remember(navController) {
         HomeActions(
-            openProfile = { navController.navigate(Routes.PROFILE) },
-            openBots = { navController.navigate(Routes.BOTS) },
-            openBoard = { navController.navigate(Routes.BOARD) },
-            openGames = { navController.navigate(Routes.GAMES) },
-            openImport = { navController.navigate(Routes.IMPORT) },
-            openStyle = { navController.navigate(Routes.STYLE) },
-            openGame = { id -> navController.navigate(Routes.review(id)) },
+            onStory = { navController.navigate(routeOf(it)) },
+            onPlayAgain = { last ->
+                navController.navigate(Routes.botGame(last.bot.id, last.userColor.name, last.timeControl?.id))
+            },
+            onChooseBot = { navController.navigateToTab(TopLevelTab.PLAY) },
+            onOpenLesson = { id -> navController.navigate(Routes.lesson(id)) },
         )
     }
-    HomeScreen(games = games.orEmpty(), actions = actions)
+    state?.let { HomeScreen(it, completed, actions) }
+}
+
+private fun routeOf(action: StoryAction): String = when (action) {
+    is StoryAction.FindMove -> Routes.tutor(action.gameId)
+    is StoryAction.StudyGame -> Routes.tutor(action.gameId)
+    is StoryAction.OpenReview -> Routes.review(action.gameId)
+    StoryAction.Import -> Routes.IMPORT
 }
 
 /** Resolves navigation arguments into a bot game; unknown arguments fall back to going back. */

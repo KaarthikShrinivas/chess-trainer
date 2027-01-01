@@ -2,6 +2,6 @@
 <resources>
     <!-- Window colour before Compose draws; the app starts in its default dark theme. -->
     <style name="Theme.ChessTrainer" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#FF0F1213</item>
+        <item name="android:windowBackground">#FF191614</item>
     </style>
 </resources>

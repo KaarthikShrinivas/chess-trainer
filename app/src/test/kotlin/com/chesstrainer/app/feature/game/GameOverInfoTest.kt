@@ -15,8 +15,7 @@ class GameOverInfoTest {
         val asWhite = gameOverInfo(foolsMate, Color.WHITE, emptyList())!!
         assertEquals("You lost", asWhite.title)
         assertEquals("by checkmate", asWhite.reason)
-        assertEquals(GameOverTone.LOSS, asWhite.tone)
-        assertEquals(GameOverTone.WIN, gameOverInfo(foolsMate, Color.BLACK, emptyList())!!.tone)
+        assertEquals("You won", gameOverInfo(foolsMate, Color.BLACK, emptyList())!!.title)
         assertEquals("by resignation", gameOverInfo(Game.new().resign(Color.BLACK), Color.WHITE, emptyList())!!.reason)
     }
 

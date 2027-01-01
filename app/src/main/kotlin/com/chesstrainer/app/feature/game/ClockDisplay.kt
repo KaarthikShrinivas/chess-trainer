@@ -1,5 +1,6 @@
 package com.chesstrainer.app.feature.game
 
+import androidx.compose.ui.unit.coerceAtLeast
 import java.util.Locale
 
 /** What a player bar shows for one side's clock. */

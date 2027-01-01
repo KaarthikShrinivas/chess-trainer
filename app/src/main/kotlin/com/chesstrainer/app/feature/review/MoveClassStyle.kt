@@ -1,5 +1,7 @@
 package com.chesstrainer.app.feature.review
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.chesstrainer.engine.EngineScore
 import com.chesstrainer.review.MoveClass
@@ -8,6 +10,7 @@ import com.chesstrainer.review.Opening
 import com.chesstrainer.review.PositionEval
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** The app's own colour for each move class: cool colours for good moves, warm for errors. */
 val MoveClass.color: Color
@@ -24,23 +27,42 @@ val MoveClass.color: Color
         MoveClass.BLUNDER -> Color(0xFFD9413B)
     }
 
-/** One-line coach comment for a reviewed move. */
-fun explain(move: MoveReview, opening: Opening?): String {
-    val best = move.bestSan?.takeIf { it != move.san }
-    val bestHint = best?.let { " Best was $it." } ?: ""
-    return when (move.moveClass) {
-        MoveClass.BOOK -> "${move.san} is a book move." + (opening?.let { " ${it.name}." } ?: "")
-        MoveClass.BRILLIANT -> "${move.san} is brilliant! A strong sacrifice."
-        MoveClass.GREAT -> "${move.san} is a great move, the only good one here."
-        MoveClass.BEST -> "${move.san} is the best move."
-        MoveClass.EXCELLENT -> "${move.san} is excellent.$bestHint"
-        MoveClass.GOOD -> "${move.san} is good.$bestHint"
-        MoveClass.INACCURACY -> "${move.san} is an inaccuracy.$bestHint"
-        MoveClass.MISTAKE -> "${move.san} is a mistake.$bestHint"
-        MoveClass.MISS -> "${move.san} misses a chance to punish the last move.$bestHint"
-        MoveClass.BLUNDER -> "${move.san} is a blunder.$bestHint"
-    }
+/** Colour for words about a move; the class colours above are too light for text on a light screen. */
+@Composable
+fun MoveClass.textColor(): Color = when {
+    isError -> MaterialTheme.colorScheme.error
+    this == MoveClass.GOOD || this == MoveClass.BOOK -> MaterialTheme.colorScheme.onSurface
+    else -> MaterialTheme.colorScheme.tertiary
 }
+
+/** Ends a sentence that starts with the move: "Nf6 is a blunder". */
+val MoveClass.verdict: String
+    get() = when (this) {
+        MoveClass.BRILLIANT -> "is brilliant"
+        MoveClass.GREAT -> "is a great move"
+        MoveClass.BEST -> "is the best move"
+        MoveClass.EXCELLENT -> "is excellent"
+        MoveClass.GOOD -> "is good"
+        MoveClass.BOOK -> "is a book move"
+        MoveClass.INACCURACY -> "is an inaccuracy"
+        MoveClass.MISTAKE -> "is a mistake"
+        MoveClass.MISS -> "is a missed chance"
+        MoveClass.BLUNDER -> "is a blunder"
+    }
+
+/** The line under the verdict: why, or what was better, and the move's accuracy. */
+fun verdictDetail(move: MoveReview, opening: Opening?): String {
+    val reason = when (move.moveClass) {
+        MoveClass.BOOK -> opening?.name
+        MoveClass.BRILLIANT -> "A strong sacrifice"
+        MoveClass.GREAT -> "The only good move here"
+        else -> move.bestSan?.takeIf { it != move.san }?.let { "Best was $it" }
+    }
+    return listOfNotNull(reason, "Accuracy ${move.accuracy.toInt()}").joinToString(". ")
+}
+
+/** Accuracy of a player as a whole number, or a dash when they made too few moves. */
+fun accuracyText(accuracy: Double?): String = accuracy?.roundToInt()?.toString() ?: "–"
 
 /**
  * Evaluation as players read it, from White's side: "+1.3", "-0.4", "M3" (White mates),
@@ -64,20 +86,4 @@ fun evalText(eval: PositionEval, whiteToMove: Boolean): String {
             }
         }
     }
-}
-
-/** Pawn advantage from which the bar drops decimals ("16" rather than "16.4"), so labels stay short. */
-private const val WHOLE_PAWNS_FROM = 10.0
-
-/**
- * Short label for the eval bar: the size of the advantage without a sign ("1.3", "16", "M2",
- * "1-0"), like other review apps; the bar's fill already shows who is ahead.
- */
-fun evalBarText(eval: PositionEval, whiteToMove: Boolean): String {
-    val score = eval.score
-    if (score is EngineScore.Centipawns) {
-        val pawns = abs(score.value) / 100.0
-        if (pawns >= WHOLE_PAWNS_FROM) return pawns.toInt().toString()
-    }
-    return evalText(eval, whiteToMove).removePrefix("+").removePrefix("-")
 }

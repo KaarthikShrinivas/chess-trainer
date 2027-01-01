@@ -2,6 +2,7 @@ package com.chesstrainer.app.di
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.runtime.getValue
 import com.chesstrainer.app.BuildConfig
 import com.chesstrainer.app.data.BackgroundGate
 import com.chesstrainer.app.data.GatedEngine
@@ -12,9 +13,9 @@ import com.chesstrainer.app.data.TutorQueue
 import com.chesstrainer.app.engine.EngineFactory
 import com.chesstrainer.app.engine.StockfishInstaller
 import com.chesstrainer.app.feature.games.FinishedGameSaver
+import com.chesstrainer.app.feature.home.HomeStoryteller
 import com.chesstrainer.app.feature.importer.ImportSettings
 import com.chesstrainer.app.feature.learn.LessonProgress
-import com.chesstrainer.app.feature.profile.ProfileSource
 import com.chesstrainer.app.settings.AppearanceSettings
 import com.chesstrainer.app.settings.TutorSettings
 import com.chesstrainer.app.sound.SoundPlayer
@@ -128,7 +129,8 @@ class AppContainer(context: Context) {
 
     val importSettings: ImportSettings by lazy { ImportSettings(appContext) }
 
-    val profileSource: ProfileSource by lazy { ProfileSource(importSettings, gameStore) }
+    /** Chooses what Home opens with from the saved games. */
+    val homeStoryteller: HomeStoryteller by lazy { HomeStoryteller(savedReviews, tutorQueue::saved) }
 
     val soundSettings: SoundSettings by lazy { SoundSettings(appContext) }
 

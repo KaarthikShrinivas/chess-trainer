@@ -16,14 +16,13 @@ private const val LANDSCAPE_MAX_WIDTH_SHARE = 0.55f
 
 /**
  * Board size for a screen with the board above (portrait) or beside (landscape) a panel, on a
- * [width] x [height] area. [horizontalChrome] and [verticalChrome] are the fixed widths and heights
- * next to the board in its row or column (margins, an eval bar). The board and chrome always fit.
+ * [width] x [height] area. [chrome] is the height drawn directly under the board; both always fit.
  */
-fun panelBoardSize(width: Dp, height: Dp, horizontalChrome: Dp, verticalChrome: Dp): Dp {
+fun panelBoardSize(width: Dp, height: Dp, chrome: Dp = 0.dp): Dp {
     val fit = if (width > height) {
-        min(height - verticalChrome, width * LANDSCAPE_MAX_WIDTH_SHARE - horizontalChrome)
+        min(height - chrome, width * LANDSCAPE_MAX_WIDTH_SHARE)
     } else {
-        min(width - horizontalChrome, height * PORTRAIT_MAX_HEIGHT_SHARE)
+        min(width, height * PORTRAIT_MAX_HEIGHT_SHARE)
     }
     return fit.coerceAtLeast(MIN_BOARD)
 }

@@ -2,6 +2,7 @@ package com.chesstrainer.app.feature.importer
 
 import android.content.ContentResolver
 import android.net.Uri
+import androidx.compose.foundation.layout.size
 import com.chesstrainer.importer.ImportException
 import com.chesstrainer.importer.readAtMost
 import java.io.IOException
