@@ -22,6 +22,7 @@ Design doc: https://claude.ai/artifact/AdESdS3QcVQhvFok93EbBC
 | Game review: accuracy, move classes (Brilliant to Blunder), eval bar and graph, best-move arrow, opening name | Done |
 | Saved games: newest 100 kept on the phone (with their reviews); older ones deleted automatically | Done |
 | Import: chess.com username (public API, latest 25/50/100) or PGN file; duplicates skipped; newest 100 by play date kept | Done |
+| Export: newest 50 saved games as one PGN file, from Your games | Done |
 | Review layout adapts to any screen: small phones, large fonts, tablets, landscape | Done |
 | Play style profile: personality, 5 traits, openings, accuracy by phase, strengths, weaknesses, tips (min 10 games) | Done |
 | Lessons | Planned |

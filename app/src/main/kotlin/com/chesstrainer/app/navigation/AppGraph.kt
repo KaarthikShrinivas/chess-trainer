@@ -1,6 +1,7 @@
 package com.chesstrainer.app.navigation
 
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
@@ -12,6 +13,7 @@ import com.chesstrainer.app.di.LocalAppContainer
 import com.chesstrainer.app.feature.board.BoardScreen
 import com.chesstrainer.app.feature.board.BoardViewModel
 import com.chesstrainer.app.feature.game.PostGameLinks
+import com.chesstrainer.app.feature.games.DocumentTextWriter
 import com.chesstrainer.app.feature.games.GameJobs
 import com.chesstrainer.app.feature.games.GamesScreen
 import com.chesstrainer.app.feature.games.GamesViewModel
@@ -46,11 +48,13 @@ private fun NavGraphBuilder.homeRoutes(navController: NavHostController) {
         val container = LocalAppContainer.current
         val reviewJobs by container.reviewQueue.jobs.collectAsStateWithLifecycle()
         val tutorJobs by container.tutorQueue.jobs.collectAsStateWithLifecycle()
+        val writer = DocumentTextWriter(LocalContext.current.contentResolver)
         GamesScreen(
             viewModel = viewModel(factory = GamesViewModel.factory(container.gameStore)),
             onBack = navController::popBackStack,
             onOpenGame = { id -> navController.navigate(Routes.review(id)) },
             onOpenImport = { navController.navigate(Routes.IMPORT) },
+            writeDocument = writer::write,
             jobs = GameJobs(review = reviewJobs, tutor = tutorJobs),
         )
     }

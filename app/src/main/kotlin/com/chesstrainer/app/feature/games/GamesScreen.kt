@@ -1,5 +1,6 @@
 package com.chesstrainer.app.feature.games
 
+import android.net.Uri
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,16 +50,24 @@ import java.text.DateFormat
 import java.util.Date
 import com.chesstrainer.core.model.Color as ChessColor
 
-/** Saved games, newest first. Tap one to review it. */
+/**
+ * Saved games, newest first. Tap one to review it.
+ * @param writeDocument saves text to a file the user chose; called off the main thread.
+ */
 @Composable
 fun GamesScreen(
     viewModel: GamesViewModel,
     onBack: () -> Unit,
     onOpenGame: (id: String) -> Unit,
     onOpenImport: () -> Unit,
+    writeDocument: (Uri, String) -> Unit,
     jobs: GameJobs = GameJobs(),
 ) {
     val games by viewModel.games.collectAsStateWithLifecycle()
+    val exportStatus by viewModel.export.collectAsStateWithLifecycle()
+    val pickExportFile = rememberExportPicker { uri ->
+        viewModel.exportPgn { text -> writeDocument(uri, text) }
+    }
     var pendingDelete by remember { mutableStateOf<StoredGame?>(null) }
     pendingDelete?.let { game ->
         DeleteDialog(
@@ -85,7 +94,13 @@ fun GamesScreen(
                     MutedText(
                         "Your last ${viewModel.capacity} games are kept; older ones are removed automatically. " +
                             "Press and hold a game to delete it.",
-                        Modifier.padding(start = Spacing.edge, end = Spacing.edge, bottom = Spacing.m),
+                        Modifier.padding(start = Spacing.edge, end = Spacing.edge),
+                    )
+                    ExportGames(
+                        savedGames = list.size,
+                        status = exportStatus,
+                        onExport = pickExportFile,
+                        modifier = Modifier.padding(start = Spacing.edge, end = Spacing.edge, bottom = Spacing.m),
                     )
                 }
                 items(list, key = { it.id }) { game ->
